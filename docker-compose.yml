@@ -77,6 +77,14 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
+      # Google IdP (realm-awing.json): placeholder ${GOOGLE_CLIENT_ID} /
+      # ${GOOGLE_CLIENT_SECRET} chỉ resolve được khi biến có trong env của
+      # CONTAINER — đặt trong .env thôi chưa đủ, phải qua block này.
+      # Để trống thì placeholder resolve thành chuỗi rỗng (IdP google đang
+      # TẮT nên vô hại); thiếu 2 dòng này mà bật IdP thì Keycloak giữ
+      # nguyên chuỗi ${...} làm clientId/secret (xem SETUP.md §6.19).
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
     ports:

@@ -979,8 +979,14 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   CV 6MB từ chối, OAuth state qua proxy (Set-Cookie HttpOnly, sai state →
   400), bundle client không còn địa chỉ backend.
 
-### 6.19. Keycloak tự host (R2-3, BE 39 / FE 68 — 30/11/2026)
+### 6.19. Keycloak tự host (R2-3, BE 39 / FE 68 — 30/11/2026; cập nhật FE 40c — 30/11/2026: Keycloak làm hết identity)
 
+- **Quyết định identity (FE 40c):** Keycloak làm hết phần identity —
+  mật khẩu, đăng nhập, tài khoản đều ở Keycloak; BE **không lưu bảng
+  user nữa**, khi cần user thì BE gọi Keycloak Admin API bằng client
+  `awing-be` (xem dưới). Phân quyền 3 lớp vẫn do BE quản lý
+  server-side; Keycloak chỉ gánh phía Tài khoản qua 2 role realm
+  `account` / `customer`.
 - **Service trong Compose** (`docker-compose.yml`): `keycloak-db`
   (Postgres 16 riêng, volume `keycloak-db-data`, không dùng chung DB
   Strapi) + `keycloak` (image `quay.io/keycloak/keycloak:26.8.2`,
@@ -988,34 +994,84 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   cổng quản trị 9000). Keycloak cần ~1GB RAM và 30–60s để lên lần đầu.
 - **Realm import sẵn:** `./keycloak/realm-awing.json` — realm `awing`
   (locale mặc định vi, đăng ký tự do TẮT, đăng nhập bằng email BẬT) +
-  client `awing-web` (confidential, chỉ Authorization Code flow,
-  `directAccessGrants` TẮT). Import chạy khi container lên lần đầu;
-  realm đã tồn tại thì bỏ qua — sửa realm sau đó làm trong Admin Console.
-  Redirect URI đã đăng ký (dev): `http://localhost:3000` và
-  `http://127.0.0.1:3100` (+ các biến thể 127.0.0.1:3000, localhost:3100),
-  path `/api/backend/auth/keycloak/callback` (qua proxy BFF, theo mẫu
-  Google R1). Production thêm `https://awing.vn/api/backend/auth/keycloak/callback`
-  trong Admin Console (Clients → awing-web → Valid redirect URIs).
+  client `awing-web` (confidential, direct grant BẬT, xem dưới) +
+  client `awing-be` (confidential, chỉ client credentials) + role realm
+  `account` (mặc định cho user mới) / `customer` (BE gán khi lead thành
+  tài khoản) + IdP Google (TẮT mặc định, xem dưới). Import chạy khi
+  container lên lần đầu; realm đã tồn tại thì bỏ qua — sửa realm sau đó
+  làm trong Admin Console.
+- **Client `awing-web` — đăng nhập bằng direct grant:** BE gửi
+  username/password của user tới
+  `POST /realms/awing/protocol/openid-connect/token`
+  (`grant_type=password`, Resource Owner Password Credentials) rồi phát
+  JWT 24h của mình. Direct grant **đã deprecated ở OAuth 2.1**; mẫu
+  này được chọn để giữ nguyên form đăng nhập của FE (không redirect
+  sang Keycloak). Phương án thay thế là Authorization Code flow với
+  redirect — redirect URI vẫn đăng ký sẵn trong realm, path
+  `/api/backend/auth/keycloak/callback` (qua proxy BFF, theo mẫu
+  Google R1): `http://localhost:3000` và `http://127.0.0.1:3100`
+  (+ các biến thể 127.0.0.1:3000, localhost:3100). Production thêm
+  `https://awing.vn/api/backend/auth/keycloak/callback` trong Admin
+  Console (Clients → awing-web → Valid redirect URIs).
+- **Client `awing-be` — BE gọi Admin API:** confidential, chỉ client
+  credentials (`standardFlowEnabled: false`,
+  `directAccessGrantsEnabled: false`, `serviceAccountsEnabled: true`).
+  Service account `service-account-awing-be` được gán sẵn trong realm
+  JSON quyền của client `realm-management`: `manage-users`,
+  `view-users`, `query-users` (đủ cho BE tạo/tìm/đọc user; KHÔNG có
+  quyền quản lý client hay realm). Kiểm tra quyền đã gán: Admin Console
+  → Users → `service-account-awing-be` → Role mapping → tab Client
+  Roles → `realm-management` phải có đủ 3 role; nếu thiếu (import
+  không áp role) thì gán tay: Clients → `awing-be` → Service Account
+  Roles → Client Roles → `realm-management` → add `manage-users` /
+  `view-users` / `query-users`.
 - **Biến môi trường** (`.env`, xem `.env.example`): `KEYCLOAK_ADMIN_USER`
   / `KEYCLOAK_ADMIN_PASSWORD` (tài khoản bootstrap, chỉ tạo lần đầu khi
   DB trống — đổi mật khẩu trong console sau lần đăng nhập đầu),
-  `KEYCLOAK_DB_NAME` / `KEYCLOAK_DB_USER` / `KEYCLOAK_DB_PASSWORD`.
-  Thiếu 1 trong 2 password thì `docker compose up` báo lỗi rõ tên biến
-  (theo quy ước `:?` của file Compose).
-- **Lấy client secret cho BE (làm khi tới BE 39):** secret KHÔNG nằm
-  trong repo — Keycloak tự sinh khi import realm. Vào Admin Console
-  `http://localhost:8080/admin` → realm `awing` → Clients → `awing-web`
-  → Credentials → copy secret, đặt vào `BE_inventory/.env` làm
-  `KEYCLOAK_CLIENT_SECRET`, cùng `KEYCLOAK_URL=http://localhost:8080`
-  (BE chạy trên host), `KEYCLOAK_REALM=awing`,
-  `KEYCLOAK_CLIENT_ID=awing-web`.
+  `KEYCLOAK_DB_NAME` / `KEYCLOAK_DB_USER` / `KEYCLOAK_DB_PASSWORD`,
+  `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (để trống cho tới khi tạo
+  OAuth client Google, xem dưới). Thiếu 1 trong 2 password thì
+  `docker compose up` báo lỗi rõ tên biến (theo quy ước `:?` của file
+  Compose).
+- **Lấy client secret cho BE:** secret KHÔNG nằm trong repo — Keycloak
+  tự sinh khi import realm. Vào Admin Console
+  `http://localhost:8080/admin` → realm `awing` → Clients →
+  `awing-web` → Credentials → copy secret, đặt vào
+  `BE_inventory/.env` làm `KEYCLOAK_CLIENT_SECRET`, cùng
+  `KEYCLOAK_URL=http://localhost:8080` (BE chạy trên host),
+  `KEYCLOAK_REALM=awing`, `KEYCLOAK_CLIENT_ID=awing-web`. Tương tự cho
+  `awing-be`: Clients → `awing-be` → Credentials → copy secret, đặt
+  vào `BE_inventory/.env` làm `KEYCLOAK_BE_CLIENT_SECRET` với
+  `KEYCLOAK_BE_CLIENT_ID=awing-be`.
+- **Google IdP (TẮT mặc định, chưa từng verify live):** IdP `google`
+  khai sẵn trong realm JSON với `enabled: false` — kể cả import mới
+  cũng không bật. Để bật: (1) tạo OAuth client trong Google Cloud
+  Console (APIs & Services → Credentials → Create Credentials → OAuth
+  client ID, loại Web application), Authorized redirect URI điền
+  `http://localhost:8080/realms/awing/broker/google/endpoint`
+  (production đổi host theo `KC_HOSTNAME`); (2) điền Client ID/Secret
+  vào `.env` làm `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (xem
+  `.env.example`); (3) bật trong Admin Console: Identity Providers →
+  `google` → điền lại Client ID/Secret (phòng khi import trước đó chưa
+  có env) → Enabled ON → Save. Realm đã tồn tại thì import bị bỏ qua
+  nên bước (3) làm tay là bắt buộc; chỉ import mới (DB trống) mới đọc
+  placeholder từ env. Lưu ý placeholder: Keycloak thay `${VAR}` bằng
+  env của **container** lúc import; nếu biến thiếu, Keycloak giữ
+  nguyên chuỗi `${VAR}` làm giá trị và vẫn báo import thành công,
+  KHÔNG cảnh báo (hành vi đã kiểm chứng trên 26.8.0 — xem báo cáo
+  FE 40c). Vì vậy IdP mới để `enabled: false` trong file, và 2 biến
+  `GOOGLE_CLIENT_*` đã được đưa vào block `environment` của service
+  `keycloak` trong `docker-compose.yml` — chỉ đặt trong `.env` mà
+  không có 2 dòng đó thì container không thấy biến.
 - **Kiểm tra nhanh sau `docker compose up -d`:**
   ```bash
   docker compose ps keycloak            # phải healthy (chờ 30–60s)
   curl http://localhost:8080/realms/awing   # trả JSON realm, có "realm":"awing"
   ```
   Mở `http://localhost:8080/admin`, đăng nhập bằng tài khoản bootstrap,
-  chọn realm `awing` phải thấy client `awing-web`.
+  chọn realm `awing` phải thấy client `awing-web` + `awing-be`, Realm
+  roles có `account` / `customer`, Identity Providers có `google`
+  (Disabled).
 - **Production (chưa làm):** đổi command `start-dev` thành `start` +
   `KC_HOSTNAME=https://<domain>` + TLS ở reverse proxy; KHÔNG chạy
   `start-dev` ngoài local (HTTP, không kiểm tra hostname). Dữ liệu
