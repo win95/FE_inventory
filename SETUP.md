@@ -1041,8 +1041,8 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   `KEYCLOAK_URL=http://localhost:8080` (BE chạy trên host),
   `KEYCLOAK_REALM=awing`, `KEYCLOAK_CLIENT_ID=awing-web`. Tương tự cho
   `awing-be`: Clients → `awing-be` → Credentials → copy secret, đặt
-  vào `BE_inventory/.env` làm `KEYCLOAK_BE_CLIENT_SECRET` với
-  `KEYCLOAK_BE_CLIENT_ID=awing-be`.
+  vào `BE_inventory/.env` làm `KEYCLOAK_SERVICE_CLIENT_SECRET` với
+  `KEYCLOAK_SERVICE_CLIENT_ID=awing-be`.
 - **Google IdP (TẮT mặc định, chưa từng verify live):** IdP `google`
   khai sẵn trong realm JSON với `enabled: false` — kể cả import mới
   cũng không bật. Để bật: (1) tạo OAuth client trong Google Cloud
@@ -1055,14 +1055,16 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   `google` → điền lại Client ID/Secret (phòng khi import trước đó chưa
   có env) → Enabled ON → Save. Realm đã tồn tại thì import bị bỏ qua
   nên bước (3) làm tay là bắt buộc; chỉ import mới (DB trống) mới đọc
-  placeholder từ env. Lưu ý placeholder: Keycloak thay `${VAR}` bằng
-  env của **container** lúc import; nếu biến thiếu, Keycloak giữ
-  nguyên chuỗi `${VAR}` làm giá trị và vẫn báo import thành công,
-  KHÔNG cảnh báo (hành vi đã kiểm chứng trên 26.8.0 — xem báo cáo
-  FE 40c). Vì vậy IdP mới để `enabled: false` trong file, và 2 biến
-  `GOOGLE_CLIENT_*` đã được đưa vào block `environment` của service
-  `keycloak` trong `docker-compose.yml` — chỉ đặt trong `.env` mà
-  không có 2 dòng đó thì container không thấy biến.
+  placeholder từ env. Lưu ý placeholder (đã sửa 30/11/2026, Minor 15):
+  `docker-compose.yml` truyền `GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}`
+  nên khi `.env` trống, container nhận **chuỗi rỗng** (không phải chuỗi
+  literal `${VAR}` như ghi chú cũ) — Keycloak lưu clientId/secret rỗng,
+  vô hại vì IdP đang `enabled: false`; khi bật IdP phải điền giá trị
+  thật vào `.env` TRƯỚC (bước 2), không thì Google login fail. Vì vậy
+  IdP mới để `enabled: false` trong file, và 2 biến `GOOGLE_CLIENT_*`
+  đã được đưa vào block `environment` của service `keycloak` trong
+  `docker-compose.yml` — chỉ đặt trong `.env` mà không có 2 dòng đó thì
+  container không thấy biến.
 - **Kiểm tra nhanh sau `docker compose up -d`:**
   ```bash
   docker compose ps keycloak            # phải healthy (chờ 30–60s)
@@ -1072,6 +1074,19 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   chọn realm `awing` phải thấy client `awing-web` + `awing-be`, Realm
   roles có `account` / `customer`, Identity Providers có `google`
   (Disabled).
+- **Brute-force + password policy (M5, fix sau review lần 2):** realm
+  bật `bruteForceProtected: true` (khoá tạm sau 5 lần sai, thời gian
+  khoá tăng dần tới tối đa 900s) + `passwordPolicy:
+  "length(8) and notUsername"` (mật khẩu tối thiểu 8 ký tự, khác
+  username). Kiểm tra trong Admin Console: Realm Settings → Security
+  Defenses → Brute Force Detection ON; Authentication → Policies →
+  Password policy. BE cũng giới hạn đăng nhập 5/phút/email+IP
+  (`TRUSTED_PROXY_CIDRS` trong BE `.env` — chỉ tin `X-Forwarded-For`
+  từ proxy tin cậy; xem BE `docs/r2-3-auth.md` §BE 40c). Lưu ý: nếu
+  Keycloak R2-3 đã chạy rồi thì import realm bị bỏ qua — các thay đổi
+  realm lần này (client `awing-be`, roles, brute-force, password
+  policy, `directAccessGrantsEnabled`) phải làm tay trong Admin Console
+  hoặc xoá volume `keycloak-db-data` để import lại.
 - **Production (chưa làm):** đổi command `start-dev` thành `start` +
   `KC_HOSTNAME=https://<domain>` + TLS ở reverse proxy; KHÔNG chạy
   `start-dev` ngoài local (HTTP, không kiểm tra hostname). Dữ liệu
