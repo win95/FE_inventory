@@ -29,6 +29,11 @@ const PUBLIC_ACTIONS = [
   'api::customer.customer.findOne',
   'api::faq.faq.find',
   'api::faq.faq.findOne',
+  // COMP-01 (About): team + timeline — Frontend chỉ đọc bản published.
+  'api::team-member.team-member.find',
+  'api::team-member.team-member.findOne',
+  'api::timeline-item.timeline-item.find',
+  'api::timeline-item.timeline-item.findOne',
   // Single type chỉ có find (không có findOne).
   'api::data-snapshot.data-snapshot.find',
   'api::global.global.find',

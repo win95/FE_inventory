@@ -239,31 +239,40 @@ trong `package.json` — image Docker không build native module này (trong
 Compose Strapi dùng Postgres); chỉ khi chạy thử bằng SQLite trên host mới
 cần cài tay (mục 6.4).
 
-### 6.1. Content types (R1-1, BE 1-10 — 13 loại, xem chi tiết `cms/README.md`)
+### 6.1. Content types (R1-1, BE 1-10 — 15 loại, xem chi tiết `cms/README.md`)
 
 | Loại | Kiểu | Trường chính |
 |---|---|---|
-| Article (= News) | Collection Type | title, slug, cover (media), content (rich text), category, publishedDate, market, SEO |
+| Article (= News) | Collection Type | title, slug, cover (media), content (rich text), category, tags (JSON), publishedDate, market, SEO |
 | Case Study | Collection Type | title, industry, metricLabel, metricValue, cover, summary, market, SEO |
-| Product | Collection Type | name, slug, tagline, goal, description, color (enum 6 màu sản phẩm), order, cover, link, solutions (relation), blocks (dynamic zone), market, SEO |
+| Product | Collection Type | name, slug, tagline, goal, description, color (enum 6 màu sản phẩm), order, cover, link, solutions (relation), resources (relation), blocks (dynamic zone), market, SEO |
 | Solution | Collection Type | name, slug, product (relation), summary, blocks (dynamic zone), market, SEO |
 | Ad Format | Collection Type | name, slug, durationSeconds, metricLabel, metricValue, description, solution (relation), market, SEO |
-| Resource | Collection Type | title, slug, type (report/paper/case-study), summary, content, cover, file (PDF), publishedDate, market, SEO |
-| Event | Collection Type | title, slug, description, startDate, endDate, mode, location, agenda, speakers, cover, market, SEO |
+| Resource | Collection Type | title, slug, type (report/paper/case-study), summary, content, cover, file (PDF), product (relation), publishedDate, market, SEO |
+| Event | Collection Type | title, slug, description, startDate, endDate, mode, location, agenda, speakers, slides (media), videoUrl, cover, market, SEO |
 | Job | Collection Type | title, slug, department, location, type, description, requirements, deadline, market, SEO |
 | Partner | Collection Type | name, slug, logo, website, category, description, market |
 | Customer | Collection Type | name, slug, logo, industry, testimonial, caseStudy (relation), market |
+| Team Member | Collection Type | name, role, photo (media), bio, order, market |
+| Timeline Item | Collection Type | year, title, description, order, market |
 | Data Snapshot | Single Type | snapshotDate, metrics (JSON), note |
-| Global | Single Type | siteName, contactEmail, defaultSeo, socialLinks |
+| Global | Single Type | siteName, contactEmail, hotline, offices (component lặp), defaultSeo, socialLinks |
 | Home | Single Type | heroTitle, heroSubtitle, statsNote, howItWorks (component lặp: stepTitle, stepText), SEO |
 
 Định nghĩa nằm trong `cms/src/api/<tên>/content-types/`, component dùng
 chung trong `cms/src/components/shared/` (`seo`, `how-it-works-step`,
-`event-agenda-item`, `event-speaker`, `social-link`) và block components
+`event-agenda-item`, `event-speaker`, `social-link`, `office`) và block components
 trong `cms/src/components/blocks/` (10 block của FE 9).
 Tất cả đều bật **Draft & Publish**: chỉ bản published mới tới Frontend.
 Muốn thêm/sửa trường thì sửa file schema rồi khởi động lại Strapi (hoặc
 dùng Content-Type Builder trong admin — Strapi tự ghi lại file schema).
+**Thêm content type mới bằng tay (không qua admin):** sau khi tạo
+schema + controller + routes + service, chạy `npx strapi ts:generate-types`
+trong `cms/` trước khi chạy Strapi — nếu không `compileStrapi()` kẹt ở lỗi
+kiểu `ContentType` vì `cms/types/generated/contentTypes.d.ts` chưa biết UID
+mới (gặp 30/11/2026 khi thêm team-member/timeline-item). File generated này
+được commit cùng repo. Quyền public cho loại mới phải thêm vào
+`PUBLIC_ACTIONS` trong `cms/src/index.ts` (bootstrap tự cấp + thu hồi).
 i18n EN + VI đã bật cho mọi loại (xem §6.6); trường `market` (enum
 vn/global/id/th, mặc định vn) có trên mọi Collection Type.
 

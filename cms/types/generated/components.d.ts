@@ -339,6 +339,30 @@ export interface SharedHowItWorksStep extends Struct.ComponentSchema {
   };
 }
 
+export interface SharedOffice extends Struct.ComponentSchema {
+  collectionName: 'components_shared_offices';
+  info: {
+    description: 'V\u0103n ph\u00F2ng trong Global (footer) \u2014 th\u00E0nh ph\u1ED1, \u0111\u1ECBa ch\u1EC9, \u0111i\u1EC7n tho\u1EA1i.';
+    displayName: 'office';
+  };
+  attributes: {
+    address: Schema.Attribute.Text &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    city: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    phone: Schema.Attribute.String;
+  };
+}
+
 export interface SharedSeo extends Struct.ComponentSchema {
   collectionName: 'components_shared_seos';
   info: {
@@ -403,6 +427,7 @@ declare module '@strapi/strapi' {
       'shared.event-agenda-item': SharedEventAgendaItem;
       'shared.event-speaker': SharedEventSpeaker;
       'shared.how-it-works-step': SharedHowItWorksStep;
+      'shared.office': SharedOffice;
       'shared.seo': SharedSeo;
       'shared.social-link': SharedSocialLink;
     }

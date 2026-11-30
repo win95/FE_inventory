@@ -256,6 +256,8 @@ export interface CmsResource {
   type: string;
   /** Ngành — trường mới thêm R1-4 (backfill 23/11) để lọc ở /resources. */
   industry: string | null;
+  /** Sản phẩm liên quan — trường mới (RES-01: lọc theo sản phẩm). */
+  productSlug: string | null;
   publishedDate: string | null;
   /** Nội dung đầy đủ (richtext dạng string). */
   content: string;
@@ -285,6 +287,10 @@ export interface CmsEvent {
   location: string | null;
   agenda: CmsEventAgendaItem[];
   speakers: CmsEventSpeaker[];
+  /** Slide sau sự kiện — trường mới (EVT-02), file đính kèm. */
+  slides: { url: string; name: string }[];
+  /** Video ghi hình sau sự kiện — trường mới (EVT-02). */
+  videoUrl: string | null;
 }
 
 export interface CmsArticle {
@@ -296,6 +302,8 @@ export interface CmsArticle {
   content: string;
   publishedDate: string | null;
   category: string | null;
+  /** Tags — trường mới để lọc đa nhãn (hiện chỉ có category). */
+  tags: string[];
 }
 
 export interface CmsJob {
@@ -373,9 +381,20 @@ export interface CmsSocialLink {
   url: string;
 }
 
+/** Văn phòng trong Global (footer) — component shared.office. */
+export interface CmsOffice {
+  city: string;
+  address: string | null;
+  phone: string | null;
+}
+
 /** Single Global (FE 48, SOC.01): tên site, email liên hệ, link mạng xã hội. */
 export interface CmsGlobal {
   siteName: string;
   contactEmail: string;
+  /** Hotline footer — trường mới (Figma Make 11/2026). */
+  hotline: string;
   socialLinks: CmsSocialLink[];
+  /** Văn phòng footer — trường mới (Figma Make 11/2026). */
+  offices: CmsOffice[];
 }

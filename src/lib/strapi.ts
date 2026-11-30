@@ -400,6 +400,7 @@ interface StrapiResourceItem {
   industry?: string;
   publishedDate?: string | null;
   content?: string;
+  product?: { slug?: string } | null;
 }
 
 interface StrapiEventItem {
@@ -412,6 +413,8 @@ interface StrapiEventItem {
   location?: string;
   agenda?: { time?: string; title?: string }[];
   speakers?: { name?: string; role?: string; company?: string }[];
+  slides?: { url?: string; name?: string }[];
+  videoUrl?: string;
 }
 
 interface StrapiArticleItem {
@@ -420,6 +423,7 @@ interface StrapiArticleItem {
   publishedDate?: string | null;
   category?: string;
   content?: string;
+  tags?: string[] | null;
 }
 
 interface StrapiJobItem {
@@ -480,7 +484,9 @@ interface StrapiSnapshotItem {
 interface StrapiGlobalItem {
   siteName?: string;
   contactEmail?: string;
+  hotline?: string;
   socialLinks?: { platform?: string; url?: string }[];
+  offices?: { city?: string; address?: string; phone?: string }[];
 }
 
 // --- Map dynamic-zone blocks sang kiểu Block của BlockRenderer -------------
@@ -753,6 +759,7 @@ export async function fetchAdFormats(locale: Locale = "vi", cache?: StrapiCacheM
 export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsResource[]> {
   const items = await strapiList<StrapiResourceItem>("resources", {
     locale,
+    populate: "product",
     tag: "strapi:resources",
     cache,
     pageSize: Math.min(limit, 100),
@@ -766,13 +773,14 @@ export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: 
     industry: item.industry ?? null,
     publishedDate: item.publishedDate ?? null,
     content: item.content ?? "",
+    productSlug: item.product?.slug ?? null,
   }));
 }
 
 export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsEvent[]> {
   const items = await strapiList<StrapiEventItem>("events", {
     locale,
-    populate: "agenda,speakers",
+    populate: "agenda,speakers,slides",
     tag: "strapi:events",
     cache,
     pageSize: Math.min(limit, 100),
@@ -793,6 +801,8 @@ export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: str
       role: sp.role ?? "",
       company: sp.company ?? "",
     })),
+    slides: (item.slides ?? []).map((f) => ({ url: f.url ?? "", name: f.name ?? "" })).filter((f) => f.url !== ""),
+    videoUrl: item.videoUrl ?? null,
   }));
 }
 
@@ -821,6 +831,7 @@ export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: s
     content: item.content ?? "",
     publishedDate: item.publishedDate ?? null,
     category: item.category ?? null,
+    tags: Array.isArray(item.tags) ? item.tags.filter((t): t is string => typeof t === "string") : [],
   }));
 }
 
@@ -874,7 +885,7 @@ export async function fetchGlobal(
   const item = await strapiSingle<StrapiGlobalItem>("global", {
     locale,
     inUseCache,
-    populate: "socialLinks",
+    populate: "socialLinks,offices",
     tag: "strapi:global",
     // Layout (tĩnh) đọc Global — phải cache, nếu không build lỗi
     // prerender ở trang tĩnh (/advertisers). Revalidate bằng tag khi
@@ -885,9 +896,13 @@ export async function fetchGlobal(
   return {
     siteName: item.siteName ?? "AWING",
     contactEmail: item.contactEmail ?? "",
+    hotline: item.hotline ?? "",
     socialLinks: (item.socialLinks ?? [])
       .map((s) => ({ platform: s.platform ?? "", url: s.url ?? "" }))
       .filter((s) => s.platform !== "" && s.url !== ""),
+    offices: (item.offices ?? [])
+      .map((o) => ({ city: o.city ?? "", address: o.address ?? null, phone: o.phone ?? null }))
+      .filter((o) => o.city !== ""),
   };
 }
 
@@ -941,13 +956,15 @@ function mapEvent(item: StrapiEventItem): CmsEvent {
       role: sp.role ?? "",
       company: sp.company ?? "",
     })),
+    slides: (item.slides ?? []).map((f) => ({ url: f.url ?? "", name: f.name ?? "" })).filter((f) => f.url !== ""),
+    videoUrl: item.videoUrl ?? null,
   };
 }
 
 export async function fetchEventBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsEvent | null> {
   const item = await strapiBySlug<StrapiEventItem>("events", slug, {
     locale,
-    populate: "agenda,speakers",
+    populate: "agenda,speakers,slides",
     tag: "strapi:events",
     cache,
   });
@@ -957,6 +974,7 @@ export async function fetchEventBySlug(locale: Locale, slug: string, cache?: Str
 export async function fetchResourceBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsResource | null> {
   const item = await strapiBySlug<StrapiResourceItem>("resources", slug, {
     locale,
+    populate: "product",
     tag: "strapi:resources",
     cache,
   });
@@ -969,6 +987,7 @@ export async function fetchResourceBySlug(locale: Locale, slug: string, cache?: 
     industry: item.industry ?? null,
     publishedDate: item.publishedDate ?? null,
     content: item.content ?? "",
+    productSlug: item.product?.slug ?? null,
   };
 }
 
@@ -986,6 +1005,7 @@ export async function fetchArticleBySlug(locale: Locale, slug: string, cache?: S
     content: item.content ?? "",
     publishedDate: item.publishedDate ?? null,
     category: item.category ?? null,
+    tags: Array.isArray(item.tags) ? item.tags.filter((t): t is string => typeof t === "string") : [],
   };
 }
 
