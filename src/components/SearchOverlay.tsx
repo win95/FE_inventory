@@ -244,29 +244,13 @@ export default function SearchOverlay({
       role="dialog"
       aria-modal="true"
       aria-label={t("search.title")}
-      className="fixed inset-0 z-[60] bg-white/95 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] bg-white p-4"
     >
-      <div className="mx-auto max-w-3xl px-4 pt-24 sm:px-6">
-        <div className="flex items-center gap-3 border-b-2 border-brand pb-3">
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shrink-0 text-muted"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+      <div className="mx-auto max-w-3xl">
+        <div>
           <input
             autoFocus
-            type="text"
+            type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             onKeyDown={onKeyDown}
@@ -277,81 +261,52 @@ export default function SearchOverlay({
             role="combobox"
             aria-controls={shown.length > 0 ? "search-suggestions" : undefined}
             aria-autocomplete="list"
-            className="w-full bg-transparent text-lg text-ink outline-none placeholder:text-muted"
+            className="w-full border-b py-2"
           />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("search.closeLabel")}
-            className="rounded-lg border border-border px-3 py-1.5 text-sm text-muted hover:text-ink"
-          >
+          <button type="button" onClick={onClose} aria-label={t("search.closeLabel")}>
             ESC
           </button>
         </div>
 
-        <div className="mt-3 flex items-center gap-2" role="group" aria-label={t("search.scopeLabel")}>
-          <button
-            type="button"
-            onClick={() => setScope("current")}
-            aria-pressed={scope === "current"}
-            className={`rounded-full border px-3 py-1 text-xs ${scope === "current" ? "border-brand bg-brand text-white" : "border-border text-muted hover:text-ink"}`}
-          >
+        <div role="group" aria-label={t("search.scopeLabel")}>
+          <button type="button" onClick={() => setScope("current")} aria-pressed={scope === "current"}>
             {t("search.scopeCurrent")}
           </button>
-          <button
-            type="button"
-            onClick={() => setScope("all")}
-            aria-pressed={scope === "all"}
-            className={`rounded-full border px-3 py-1 text-xs ${scope === "all" ? "border-brand bg-brand text-white" : "border-border text-muted hover:text-ink"}`}
-          >
+          <button type="button" onClick={() => setScope("all")} aria-pressed={scope === "all"}>
             {t("search.scopeAll")}
           </button>
         </div>
 
         {q === "" && (
-          <div className="mt-6">
-            <p className="text-sm text-muted">{t("search.presets")}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {SEARCH_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setQuery(preset)}
-                  className="rounded-full border border-border bg-white px-4 py-1.5 text-sm text-muted hover:border-brand hover:text-brand"
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
-            <p className="mt-6 text-xs text-muted">{t("search.hint")}</p>
+          <div>
+            <p>{t("search.presets")}</p>
+            {SEARCH_PRESETS.map((preset) => (
+              <button key={preset} type="button" onClick={() => setQuery(preset)}>
+                {preset}
+              </button>
+            ))}
+            <p>{t("search.hint")}</p>
           </div>
         )}
 
-        {q !== "" && loading && <p className="mt-6 text-sm text-muted">{t("search.loading")}</p>}
+        {q !== "" && loading && <p>{t("search.loading")}</p>}
 
-        {q !== "" && !loading && shown.length === 0 && (
-          <p className="mt-6 text-sm text-muted">{t("search.noResults", { q })}</p>
-        )}
+        {q !== "" && !loading && shown.length === 0 && <p>{t("search.noResults", { q })}</p>}
 
         {shown.length > 0 && (
-          <ul id="search-suggestions" role="listbox" className="mt-6 space-y-1">
+          <ul id="search-suggestions" role="listbox">
             {shown.map((item, i) => {
               const typeLabel = TYPE_KEYS[item.type] ? t(TYPE_KEYS[item.type]) : item.type;
               return (
-                <li key={`${item.type}-${item.slug}-${item.locale}`} id={`search-item-${i}`} role="option" aria-selected={active === i}>
-                  <Link
-                    href={itemHref(item)}
-                    onClick={onClose}
-                    onMouseEnter={() => setActive(i)}
-                    className={`block rounded-lg px-3 py-2 ${active === i ? "bg-surface" : "hover:bg-surface"}`}
-                  >
-                    <span className="block text-sm font-medium text-ink">
-                      {item.title}
-                      <span className="ml-2 text-xs font-normal text-muted">{typeLabel}</span>
-                    </span>
-                    {item.summary !== "" && (
-                      <span className="block text-xs text-muted">{item.summary}</span>
-                    )}
+                <li
+                  key={`${item.type}-${item.slug}-${item.locale}`}
+                  id={`search-item-${i}`}
+                  role="option"
+                  aria-selected={active === i}
+                >
+                  <Link href={itemHref(item)} onClick={onClose} onMouseEnter={() => setActive(i)}>
+                    {item.title} ({typeLabel})
+                    {item.summary !== "" ? ` — ${item.summary}` : null}
                   </Link>
                 </li>
               );
@@ -362,7 +317,6 @@ export default function SearchOverlay({
                   href={searchPageHref}
                   onClick={onClose}
                   onMouseEnter={() => setActive(shown.length)}
-                  className={`block rounded-lg px-3 py-2 text-sm font-medium text-brand ${active === shown.length ? "bg-surface" : "hover:bg-surface"}`}
                 >
                   {t("search.viewAll", { n: String(total), q })}
                 </Link>
@@ -370,9 +324,7 @@ export default function SearchOverlay({
             )}
           </ul>
         )}
-        {apiDown && shown.length > 0 && (
-          <p className="mt-4 text-xs text-muted">{t("search.offlineNote")}</p>
-        )}
+        {apiDown && shown.length > 0 && <p>{t("search.offlineNote")}</p>}
       </div>
     </div>
   );

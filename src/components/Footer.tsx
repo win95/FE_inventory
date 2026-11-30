@@ -39,15 +39,7 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
   if (pathname === withLocale("/advertisers", locale)) return null;
 
   const link = (label: string, href: string | null) =>
-    href ? (
-      <Link href={href} className="hover:text-brand">
-        {label}
-      </Link>
-    ) : (
-      <span className="cursor-not-allowed text-muted/50" title={t("nav.noDestination")}>
-        {label}
-      </span>
-    );
+    href ? <Link href={href}>{label}</Link> : <span title={t("nav.noDestination")}>{label}</span>;
 
   const submitNewsletter = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -70,15 +62,12 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
   };
 
   return (
-    <footer className="border-t border-border bg-white">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-5">
+    <footer className="border-t px-4 py-8">
+      <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <p className="font-display text-[22px] font-black tracking-tight">
-            <span className="text-ink">A</span>
-            <span className="text-brand">WING</span>
-          </p>
-          <p className="mt-2 text-sm leading-6 text-muted">{t("footer.about")}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <p>AWING</p>
+          <p>{t("footer.about")}</p>
+          <div>
             {socials.length > 0
               ? socials.map((s) => (
                   <a
@@ -86,17 +75,12 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
                     href={s.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted hover:border-brand hover:text-brand"
                   >
                     {SOCIAL_LABELS[s.platform] ?? s.platform}
                   </a>
                 ))
               : SOCIALS.map((name) => (
-                  <span
-                    key={name}
-                    title={t("footer.socialSoon")}
-                    className="cursor-not-allowed rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted/50"
-                  >
+                  <span key={name} title={t("footer.socialSoon")}>
                     {name}
                   </span>
                 ))}
@@ -104,8 +88,8 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
         </div>
 
         <nav aria-label={t("footer.products")}>
-          <p className="text-sm font-semibold text-ink">{t("footer.products")}</p>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
+          <p>{t("footer.products")}</p>
+          <ul>
             {PRODUCTS.map((product) => (
               <li key={product.slug}>{link(product.name, withLocale(`/products/${product.slug}`, locale))}</li>
             ))}
@@ -113,8 +97,8 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
         </nav>
 
         <nav aria-label={t("footer.dataResources")}>
-          <p className="text-sm font-semibold text-ink">{t("footer.dataResources")}</p>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
+          <p>{t("footer.dataResources")}</p>
+          <ul>
             {/* Data: chỉ Bản đồ nhiệt có trang ở R1; 3 mục còn lại thuộc R2. */}
             <li>{link(t("nav.dataHeatmap"), withLocale("/locations", locale))}</li>
             <li>{link(t("nav.resReports"), withLocale("/resources?type=report", locale))}</li>
@@ -127,8 +111,8 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
 
         <div>
           <nav aria-label={t("footer.company")}>
-            <p className="text-sm font-semibold text-ink">{t("footer.company")}</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted">
+            <p>{t("footer.company")}</p>
+            <ul>
               <li>{link(t("nav.compAbout"), withLocale("/about", locale))}</li>
               <li>{link(t("nav.compPartners"), withLocale("/partners", locale))}</li>
               <li>{link(t("nav.compCustomers"), withLocale("/customers", locale))}</li>
@@ -137,19 +121,15 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
               <li>{link(t("nav.compContact"), withLocale("/contact", locale))}</li>
             </ul>
           </nav>
-          <nav aria-label={t("footer.support")} className="mt-6">
-            <p className="text-sm font-semibold text-ink">{t("footer.support")}</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted">
+          <nav aria-label={t("footer.support")}>
+            <p>{t("footer.support")}</p>
+            <ul>
               <li>{link(t("footer.faq"), withLocale("/faq", locale))}</li>
               <li>{link(t("footer.privacy"), withLocale("/privacy", locale))}</li>
               <li>{link(t("footer.terms"), withLocale("/terms", locale))}</li>
               <li>{link(t("footer.cookies"), withLocale("/cookies", locale))}</li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => setCookieOpen(true)}
-                  className="hover:text-brand"
-                >
+                <button type="button" onClick={() => setCookieOpen(true)}>
                   {t("footer.cookieSettings")}
                 </button>
               </li>
@@ -158,62 +138,37 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-ink">{t("footer.contact")}</p>
-          <div className="mt-3">
-            <ContactInfo />
-          </div>
-          <form onSubmit={submitNewsletter} className="mt-5">
-            <label htmlFor="footer-newsletter" className="text-sm font-medium text-ink">
-              {t("footer.newsletter")}
-            </label>
-            <div className="mt-2 flex gap-2">
+          <p>{t("footer.contact")}</p>
+          <ContactInfo />
+          <form onSubmit={submitNewsletter}>
+            <label htmlFor="footer-newsletter">{t("footer.newsletter")}</label>
+            <div>
               <input
                 id="footer-newsletter"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t("footer.newsletterPlaceholder")}
-                className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-white px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
               />
-              <button
-                type="submit"
-                disabled={newsState === "sending" || newsState === "done"}
-                className="h-10 shrink-0 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:bg-muted/40"
-              >
+              <button type="submit" disabled={newsState === "sending" || newsState === "done"}>
                 {t("footer.newsletterButton")}
               </button>
             </div>
-            {newsState === "done" && (
-              <p className="mt-2 text-xs text-green-700">{t("footer.newsletterDone")}</p>
-            )}
+            {newsState === "done" && <p>{t("footer.newsletterDone")}</p>}
             {newsState === "error" && (
-              <p role="alert" className="mt-2 text-xs text-brand">
-                {t("footer.newsletterError")}
-              </p>
+              <p role="alert">{t("footer.newsletterError")}</p>
             )}
           </form>
-          <div className="mt-5">
-            <p className="text-xs text-muted">{t("footer.market")}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink">
-                awing.vn
-              </span>
-              <button
-                type="button"
-                onClick={() => setLocale(locale === "vi" ? "en" : "vi")}
-                className="rounded-full border border-border px-3 py-1 text-xs text-muted hover:text-ink"
-              >
-                {locale === "vi" ? "English" : "Tiếng Việt"}
-              </button>
-            </div>
-          </div>
+          <p>{t("footer.market")}</p>
+          <span>awing.vn</span>{" "}
+          <button type="button" onClick={() => setLocale(locale === "vi" ? "en" : "vi")}>
+            {locale === "vi" ? "English" : "Tiếng Việt"}
+          </button>
         </div>
       </div>
-      <div className="border-t border-divider py-4 text-center text-xs text-muted">
-        © {year} AWING
-      </div>
+      <p>© {year} AWING</p>
       <Modal open={cookieOpen} onClose={() => setCookieOpen(false)} title={t("footer.cookieTitle")}>
-        <p className="text-sm leading-6 text-muted">{t("footer.cookieBody")}</p>
+        <p>{t("footer.cookieBody")}</p>
       </Modal>
     </footer>
   );
