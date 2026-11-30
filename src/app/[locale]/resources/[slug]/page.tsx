@@ -1,13 +1,11 @@
-// Chi tiết tài nguyên (R1-4, FE 34): mẫu T.Article + schema Article.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import ArticleTemplate from "@/components/ArticleTemplate";
-import ContentCard from "@/components/content/ContentCard";
+import RichText from "@/components/RichText";
+import { EntityList, PageShell } from "@/components/page-shell";
 import { fetchResourceBySlug, fetchResources } from "@/lib/strapi";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
-import { localizedUrl, pageMetadata } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
-
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -26,42 +24,42 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
   if (!item) notFound();
 
   const related = (await fetchResources(loc, 100, undefined, "force-cache")).filter((r) => r.slug !== slug && r.type === item.type).slice(0, 3);
-  const meta = [formatDate(item.publishedDate, loc), item.industry].filter(Boolean).join(" · ");
   const typeLabel = translate(loc, TYPE_LABEL[item.type] ?? "res.typeReport");
 
   return (
-    <ArticleTemplate
-      locale={loc}
-      eyebrow={typeLabel}
-      title={item.title}
-      meta={meta || null}
-      shareUrl={localizedUrl(loc, `/resources/${slug}`)}
-      content={item.content || item.summary}
-      breadcrumb={[
-        { label: translate(loc, "footer.home"), href: withLocale("/", loc) },
-        { label: translate(loc, "res.title"), href: withLocale("/resources", loc) },
-        { label: item.title },
-      ]}
-      backHref="/resources"
-      backLabel={translate(loc, "res.backToList")}
-      jsonLd={{
-        "@context": "https://schema.org",
-        "@type": "Article",
-        headline: item.title,
-        description: item.summary,
-        datePublished: item.publishedDate ?? undefined,
-        author: { "@type": "Organization", name: "AWING" },
-        publisher: { "@type": "Organization", name: "AWING" },
-      }}
-      relatedTitle={related.length > 0 ? translate(loc, "res.relatedTitle") : undefined}
-    >
+    <PageShell title={item.title}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Article",
+            headline: item.title,
+            description: item.summary,
+            datePublished: item.publishedDate ?? undefined,
+            author: { "@type": "Organization", name: "AWING" },
+            publisher: { "@type": "Organization", name: "AWING" },
+          }),
+        }}
+      />
+      <p>{typeLabel}</p>
+      <p>{formatDate(item.publishedDate, loc)}</p>
+      <p>{item.summary}</p>
+      <RichText text={item.content || item.summary} />
+      <p>
+        <a href={withLocale("/resources", loc)}>{translate(loc, "res.backToList")}</a>
+      </p>
       {related.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {related.map((r) => (
-            <ContentCard key={r.slug} typeLabel={typeLabel} title={r.title} description={r.summary} date={formatDate(r.publishedDate, loc)} href={withLocale(`/resources/${r.slug}`, loc)} />
-          ))}
-        </div>
+        <>
+          <h2>{translate(loc, "res.relatedTitle")}</h2>
+          <EntityList
+            items={related.map((r) => ({
+              href: withLocale(`/resources/${r.slug}`, loc),
+              label: r.title,
+            }))}
+          />
+        </>
       )}
-    </ArticleTemplate>
+    </PageShell>
   );
 }

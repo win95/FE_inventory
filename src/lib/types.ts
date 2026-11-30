@@ -222,8 +222,7 @@ export interface CmsProduct {
   coverUrl: string | null;
   /** Solutions của sản phẩm (relation, đã populate). */
   solutions: CmsSolutionSummary[];
-  /** Dynamic-zone blocks đã map sang kiểu Block của BlockRenderer. */
-  blocks: import("@/components/blocks/BlockRenderer").Block[];
+  blocks: import("@/lib/blocks").Block[];
 }
 
 export interface CmsSolution {
@@ -232,7 +231,7 @@ export interface CmsSolution {
   summary: string;
   productSlug: string;
   productName: string;
-  blocks: import("@/components/blocks/BlockRenderer").Block[];
+  blocks: import("@/lib/blocks").Block[];
 }
 
 export type AdFormatType = "video" | "banner" | "text";
