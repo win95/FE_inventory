@@ -1,0 +1,56 @@
+{
+  "clients": [
+    {
+      "clientId": "awing-web",
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "email",
+        "roles"
+      ],
+      "description": "Website AWING — đăng nhập qua BE (BFF): BE đổi code lấy token rồi phát JWT 24h của mình (mẫu Google R1). Client secret KHÔNG có trong file này: Keycloak tự sinh khi import, lấy trong Admin Console (Clients → awing-web → Credentials) rồi đặt vào BE_inventory/.env làm KEYCLOAK_CLIENT_SECRET (xem SETUP.md §6.19).",
+      "directAccessGrantsEnabled": false,
+      "enabled": true,
+      "implicitFlowEnabled": false,
+      "name": "AWING Website",
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access"
+      ],
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "redirectUris": [
+        "http://localhost:3000/api/backend/auth/keycloak/callback",
+        "http://127.0.0.1:3000/api/backend/auth/keycloak/callback",
+        "http://localhost:3100/api/backend/auth/keycloak/callback",
+        "http://127.0.0.1:3100/api/backend/auth/keycloak/callback"
+      ],
+      "rootUrl": "http://localhost:3000",
+      "serviceAccountsEnabled": false,
+      "standardFlowEnabled": true,
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3100",
+        "http://127.0.0.1:3100"
+      ]
+    }
+  ],
+  "defaultLocale": "vi",
+  "displayName": "AWING",
+  "duplicateEmailsAllowed": false,
+  "enabled": true,
+  "loginWithEmailAllowed": true,
+  "realm": "awing",
+  "registrationAllowed": false,
+  "rememberMe": false,
+  "resetPasswordAllowed": true,
+  "sslRequired": "external",
+  "supportedLocales": [
+    "vi",
+    "en"
+  ],
+  "verifyEmail": false
+}

@@ -970,13 +970,57 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   CV 6MB từ chối, OAuth state qua proxy (Set-Cookie HttpOnly, sai state →
   400), bundle client không còn địa chỉ backend.
 
+### 6.19. Keycloak tự host (R2-3, BE 39 / FE 68 — 30/11/2026)
+
+- **Service trong Compose** (`docker-compose.yml`): `keycloak-db`
+  (Postgres 16 riêng, volume `keycloak-db-data`, không dùng chung DB
+  Strapi) + `keycloak` (image `quay.io/keycloak/keycloak:26.8.2`,
+  `start-dev --import-realm`, cổng `8080`, healthcheck `/health/ready`
+  cổng quản trị 9000). Keycloak cần ~1GB RAM và 30–60s để lên lần đầu.
+- **Realm import sẵn:** `./keycloak/realm-awing.json` — realm `awing`
+  (locale mặc định vi, đăng ký tự do TẮT, đăng nhập bằng email BẬT) +
+  client `awing-web` (confidential, chỉ Authorization Code flow,
+  `directAccessGrants` TẮT). Import chạy khi container lên lần đầu;
+  realm đã tồn tại thì bỏ qua — sửa realm sau đó làm trong Admin Console.
+  Redirect URI đã đăng ký (dev): `http://localhost:3000` và
+  `http://127.0.0.1:3100` (+ các biến thể 127.0.0.1:3000, localhost:3100),
+  path `/api/backend/auth/keycloak/callback` (qua proxy BFF, theo mẫu
+  Google R1). Production thêm `https://awing.vn/api/backend/auth/keycloak/callback`
+  trong Admin Console (Clients → awing-web → Valid redirect URIs).
+- **Biến môi trường** (`.env`, xem `.env.example`): `KEYCLOAK_ADMIN_USER`
+  / `KEYCLOAK_ADMIN_PASSWORD` (tài khoản bootstrap, chỉ tạo lần đầu khi
+  DB trống — đổi mật khẩu trong console sau lần đăng nhập đầu),
+  `KEYCLOAK_DB_NAME` / `KEYCLOAK_DB_USER` / `KEYCLOAK_DB_PASSWORD`.
+  Thiếu 1 trong 2 password thì `docker compose up` báo lỗi rõ tên biến
+  (theo quy ước `:?` của file Compose).
+- **Lấy client secret cho BE (làm khi tới BE 39):** secret KHÔNG nằm
+  trong repo — Keycloak tự sinh khi import realm. Vào Admin Console
+  `http://localhost:8080/admin` → realm `awing` → Clients → `awing-web`
+  → Credentials → copy secret, đặt vào `BE_inventory/.env` làm
+  `KEYCLOAK_CLIENT_SECRET`, cùng `KEYCLOAK_URL=http://localhost:8080`
+  (BE chạy trên host), `KEYCLOAK_REALM=awing`,
+  `KEYCLOAK_CLIENT_ID=awing-web`.
+- **Kiểm tra nhanh sau `docker compose up -d`:**
+  ```bash
+  docker compose ps keycloak            # phải healthy (chờ 30–60s)
+  curl http://localhost:8080/realms/awing   # trả JSON realm, có "realm":"awing"
+  ```
+  Mở `http://localhost:8080/admin`, đăng nhập bằng tài khoản bootstrap,
+  chọn realm `awing` phải thấy client `awing-web`.
+- **Production (chưa làm):** đổi command `start-dev` thành `start` +
+  `KC_HOSTNAME=https://<domain>` + TLS ở reverse proxy; KHÔNG chạy
+  `start-dev` ngoài local (HTTP, không kiểm tra hostname). Dữ liệu
+  Keycloak (user, realm) nằm trong volume `keycloak-db-data` — backup
+  cùng 2 volume Strapi (mục 9).
+
 ## 7. Thứ tự chạy toàn bộ (checklist)
 
 1. `cp .env.example .env` (sửa secret) rồi `docker compose up --build -d`
-   — Postgres + Strapi + Frontend lên cùng lúc. Content types, quyền Public
+   — Postgres + Strapi + Frontend + Keycloak lên cùng lúc. Content types, quyền Public
    và webhook đã có sẵn trong code (mục 6.1–6.2), không cần tạo tay. Mở
    `http://localhost:1337/admin`, tạo tài khoản admin đầu tiên, đăng 1 bài
-   Article và 1 Case Study rồi bấm Publish thử.
+   Article và 1 Case Study rồi bấm Publish thử. Keycloak ở
+   `http://localhost:8080/admin` (realm `awing` import sẵn, mục 6.19).
 2. Chạy FastAPI trên host từ repo `BE_inventory` (mục 5.2). Kiểm tra nhanh:
    ```bash
    curl http://localhost:8000/api/network-stats
@@ -1008,9 +1052,11 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
 | Publish trên Strapi mà Frontend không đổi | Webhook chưa tới FastAPI, hoặc Frontend chưa fetch lại | Kiểm tra webhook đã tạo chưa (log Strapi phải có `[bootstrap] Đã tạo webhook tới backend`) và URL webhook đúng chưa (mục 6.2); kiểm tra log FastAPI có nhận webhook không; thử reload trang để kiểm tra nội dung đã Publish chưa. |
 | `docker compose up` báo thiếu biến | Chưa copy `.env.example` sang `.env`, hoặc thiếu secret | `cp .env.example .env` rồi điền đủ các secret (Compose báo rõ tên biến thiếu). |
 | `docker compose up` lỗi kết nối Postgres | Password không khớp giữa hai service, hoặc Postgres chưa sẵn sàng | Kiểm tra `POSTGRES_PASSWORD` trong `.env` khớp `DATABASE_PASSWORD` của service strapi; Compose đã có healthcheck + `depends_on`, chờ Postgres healthy rồi Strapi mới lên. |
+| Keycloak báo `unhealthy` / không mở được http://localhost:8080 | keycloak-db chưa healthy, hoặc thiếu `KEYCLOAK_*` trong `.env` | `docker compose logs keycloak` + `docker compose ps`; kiểm tra `KEYCLOAK_DB_PASSWORD` / `KEYCLOAK_ADMIN_PASSWORD` đã có trong `.env`; Keycloak cần 30–60s để lên lần đầu, chờ healthcheck. |
+| Đăng nhập Keycloak báo yêu cầu HTTPS | Realm `awing` đang `sslRequired=external` mà request không qua địa chỉ local | Dev: Admin Console → Realm Settings → Login → Require SSL → None (chỉ dev). Production: bật TLS ở reverse proxy, không đổi realm. |
 | Đổi `.env` rồi mà Frontend trong Compose vẫn hiện số liệu cũ | `NEXT_PUBLIC_*` nhúng vào bundle lúc build | Build lại image Frontend: `docker compose up --build -d`. |
 | Lỗi Node version khi chạy Strapi | Node không phải LTS | Dùng Node 22 hoặc 24 LTS (`node -v` kiểm tra). |
-| Cổng 3000/8000/1337 đã có tiến trình khác | Trùng cổng | Chạy host: Frontend `npm run dev -- -p 3001`; FastAPI `--port 8001` và sửa `.env.local` theo. Chạy Compose: sửa cổng map trong `docker-compose.yml` (ví dụ `"3001:3000"`). |
+| Cổng 3000/8000/1337/8080 đã có tiến trình khác | Trùng cổng | Chạy host: Frontend `npm run dev -- -p 3001`; FastAPI `--port 8001` và sửa `.env.local` theo. Chạy Compose: sửa cổng map trong `docker-compose.yml` (ví dụ `"3001:3000"`, Keycloak `"8081:8080"`). |
 
 ## 9. Ghi chú deploy (tóm tắt)
 
@@ -1027,3 +1073,6 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   từ `X-Forwarded-For`).
 - Strapi + Postgres: chạy bằng Compose trên cùng VPS (hoặc tách máy);
   backup định kỳ 2 volume `postgres-data` và `strapi-uploads`.
+- Keycloak: cùng Compose trên VPS; backup thêm volume `keycloak-db-data`
+  (user + realm). Production KHÔNG dùng `start-dev` — đổi sang `start` +
+  `KC_HOSTNAME` + TLS (mục 6.19).
