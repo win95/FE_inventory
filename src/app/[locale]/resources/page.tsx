@@ -1,27 +1,23 @@
-// Hub tài nguyên (R1-4, FE 33): lưới thẻ + lọc theo loại/ngành/năm qua URL
-// + phân trang. Ngành và năm lấy từ dữ liệu thật (industry backfill R1-4,
-// năm từ publishedDate). Không có trường product trên Resource nên bộ lọc
-// theo sản phẩm chưa làm được — cần thêm relation product ở CMS (ghi chú
-// ở SETUP §6.16).
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Breadcrumb } from "@/components/ui";
-import ContentCard from "@/components/content/ContentCard";
+import { EntityList, PageShell } from "@/components/page-shell";
 import ServerPagination from "@/components/ServerPagination";
 import { fetchResources } from "@/lib/strapi";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
-import { formatDate } from "@/lib/format";
-
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
   const loc = (locale === "en" ? "en" : "vi") as Locale;
-  return pageMetadata({ locale: loc, path: "/resources", title: `${translate(loc, "res.title")} — AWING`, description: translate(loc, "res.subtitle") });
+  return pageMetadata({
+    locale: loc,
+    path: "/resources",
+    title: `${translate(loc, "res.title")} — AWING`,
+    description: translate(loc, "res.subtitle"),
+  });
 }
 
 const PAGE_SIZE = 6;
-
 const TYPE_LABEL: Record<string, DictKey> = { report: "res.typeReport", paper: "res.typePaper", "case-study": "res.typeCaseStudy" };
 
 export default async function ResourcesPage({
@@ -39,7 +35,6 @@ export default async function ResourcesPage({
   const year = typeof sp.year === "string" ? sp.year : "";
   const page = Math.max(1, Number(typeof sp.page === "string" ? sp.page : "1") || 1);
 
-  // Danh sách sắp xếp theo ngày đăng mới nhất (sort phía Strapi).
   const all = await fetchResources(loc, 100, "publishedDate:desc", "force-cache");
   const industries = [...new Set(all.map((r) => r.industry).filter((x): x is string => Boolean(x)))].sort();
   const years = [...new Set(all.map((r) => (r.publishedDate ?? "").slice(0, 4)).filter(Boolean))].sort().reverse();
@@ -63,71 +58,41 @@ export default async function ResourcesPage({
     return withLocale(`/resources${s ? `?${s}` : ""}`, loc);
   };
 
-  const chip = (label: string, href: string, active: boolean) => (
-    <Link
-      key={label + href}
-      href={href}
-      aria-current={active ? "true" : undefined}
-      className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
-        active ? "border-brand bg-brand text-white" : "border-border bg-white text-ink hover:border-brand hover:text-brand"
-      }`}
-    >
-      {label}
-    </Link>
-  );
-
   return (
-    <main>
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <Breadcrumb items={[{ label: translate(loc, "footer.home"), href: withLocale("/", loc) }, { label: translate(loc, "res.title") }]} />
-        <h1 className="mt-4 font-display text-3xl font-black text-ink sm:text-4xl">{translate(loc, "res.title")}</h1>
-        <p className="mt-2 text-muted">{translate(loc, "res.subtitle")}</p>
-
-        <div className="mt-8 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted">{translate(loc, "res.filterType")}:</span>
-            {chip(translate(loc, "res.filterAll"), hrefFor({ type: "" }), !type)}
-            {Object.entries(TYPE_LABEL).map(([v, k]) => chip(translate(loc, k), hrefFor({ type: v }), type === v))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted">{translate(loc, "res.filterIndustry")}:</span>
-            {chip(translate(loc, "res.filterAll"), hrefFor({ industry: "" }), !industry)}
-            {industries.map((v) => chip(v, hrefFor({ industry: v }), industry === v))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted">{translate(loc, "res.filterYear")}:</span>
-            {chip(translate(loc, "res.filterAll"), hrefFor({ year: "" }), !year)}
-            {years.map((v) => chip(v, hrefFor({ year: v }), year === v))}
-          </div>
-        </div>
-
-        {items.length === 0 ? (
-          <p className="mt-10 text-muted">{translate(loc, "res.empty")}</p>
-        ) : (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((r) => (
-              <ContentCard
-                key={r.slug}
-                typeLabel={translate(loc, TYPE_LABEL[r.type] ?? "res.typeReport")}
-                title={r.title}
-                description={r.summary}
-                date={formatDate(r.publishedDate, loc)}
-                href={withLocale(`/resources/${r.slug}`, loc)}
-              />
-            ))}
-          </div>
-        )}
-        <div className="mt-8 flex justify-center">
-          <ServerPagination
-            page={safePage}
-            totalPages={totalPages}
-            hrefFor={(p) => hrefFor({}, p)}
-            prevLabel={translate(loc, "ui.prevPage")}
-            nextLabel={translate(loc, "ui.nextPage")}
-            ariaLabel={translate(loc, "ui.pagination")}
-          />
-        </div>
-      </div>
-    </main>
+    <PageShell title={translate(loc, "res.title")}>
+      <p>{translate(loc, "res.subtitle")}</p>
+      <p>
+        {Object.entries(TYPE_LABEL).map(([v, k]) => (
+          <Link key={v} href={hrefFor({ type: v })}>
+            {translate(loc, k)}
+          </Link>
+        ))}
+        {industries.map((v) => (
+          <Link key={v} href={hrefFor({ industry: v })}>
+            {v}
+          </Link>
+        ))}
+        {years.map((v) => (
+          <Link key={v} href={hrefFor({ year: v })}>
+            {v}
+          </Link>
+        ))}
+      </p>
+      <EntityList
+        items={items.map((r) => ({
+          href: withLocale(`/resources/${r.slug}`, loc),
+          label: r.title,
+          meta: r.summary,
+        }))}
+      />
+      <ServerPagination
+        page={safePage}
+        totalPages={totalPages}
+        hrefFor={(p) => hrefFor({}, p)}
+        prevLabel={translate(loc, "ui.prevPage")}
+        nextLabel={translate(loc, "ui.nextPage")}
+        ariaLabel={translate(loc, "ui.pagination")}
+      />
+    </PageShell>
   );
 }

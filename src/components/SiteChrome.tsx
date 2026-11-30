@@ -44,7 +44,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   return (
     <LeadProvider value={openLead}>
       <Header onOpenSearch={() => setSearchOpen(true)} onOpenLead={openLead} />
-      <div className="flex-1 pt-16 pb-16 md:pb-0">{children}</div>
+      <div>{children}</div>
       <MobileBottomBar onOpenLead={openLead} />
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
       <LeadDialog open={leadOpen} source={leadSource} onClose={() => setLeadOpen(false)} />

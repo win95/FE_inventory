@@ -488,7 +488,7 @@ interface StrapiGlobalItem {
 // title trong schema Strapi — tiêu đề lấy từ i18n ở nơi gọi (titles).
 // Block lạ thì bỏ qua (không render khung "chưa hỗ trợ" trên trang thật).
 
-import type { Block } from "@/components/blocks/BlockRenderer";
+import type { Block } from "@/lib/blocks";
 
 export interface BlockTitles {
   opportunity?: string;
