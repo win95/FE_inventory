@@ -14,11 +14,16 @@ services:
       context: .
       target: deps
     command: ["npx", "next", "dev", "-H", "0.0.0.0", "-p", "3000"]
+    # Mạng: default + awing (gặp service `be` bên BE compose) — như
+    # docker-compose.yml, override phải liệt kê đủ (không kế thừa).
+    networks:
+      - default
+      - awing
     environment:
       NODE_ENV: development
-      # Backend FastAPI chạy trên host — FE gọi qua proxy /api/backend/*
-      # phía server (host.docker.internal từ trong container ra host).
-      BACKEND_URL: http://host.docker.internal:8000
+      # Backend FastAPI ở BE compose (cùng mạng `awing`) — FE gọi qua
+      # proxy /api/backend/* phía server.
+      BACKEND_URL: http://be:8000
       NEXT_PUBLIC_STRAPI_URL: ${NEXT_PUBLIC_STRAPI_URL:-http://localhost:1337}
       # SSR trong container gọi Strapi qua tên service (localhost là chính container).
       STRAPI_INTERNAL_URL: http://strapi:1337
@@ -31,6 +36,10 @@ services:
 
   strapi:
     command: ["npm", "run", "develop"]
+    # Mạng: default + awing (webhook tới service `be` bên BE compose).
+    networks:
+      - default
+      - awing
     environment:
       NODE_ENV: development
       # CHOKIDAR_USEPOLLING: "true"

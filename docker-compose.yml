@@ -1,11 +1,21 @@
-# Docker Compose — Strapi + Postgres + Frontend + Keycloak (Plan §6).
+# Docker Compose — Strapi + Postgres + Frontend (Plan §6).
 #
 # Chạy:  cp .env.example .env   (sửa các secret)  rồi  docker compose up --build -d
 # Dừng:  docker compose down
 #
-# FastAPI + SQLite KHÔNG nằm trong Compose — chạy riêng trên host (xem SETUP.md
-# mục 5, repo win95/BE_inventory). `docker compose up` thành công không có
-# nghĩa là FastAPI đang chạy, và ngược lại.
+# BE (FastAPI + SQLite) + Redis BE + Keycloak KHÔNG còn ở đây — chúng
+# thuộc compose riêng của repo win95/BE_inventory
+# (BE_inventory/docker-compose.yml: be + redis-be + keycloak +
+# keycloak-db). FE compose chỉ còn: redis (FE cache), postgres,
+# strapi, frontend.
+#
+# MẠNG CHUNG `awing` với BE compose (bỏ host.docker.internal):
+# BE compose ĐỊNH NGHĨA network `awing`; file này join dạng external.
+# Chạy BE compose trước (nó tạo network), hoặc chạy 1 lần
+# `docker network create awing`. Nhờ đó frontend gọi BE bằng
+# BACKEND_URL=http://be:8000 (tên service) và Strapi webhook gọi
+# http://be:8000/api/webhooks/strapi — không còn extra_hosts
+# host-gateway ở bên nào nữa.
 services:
   # P0 K8s FE + cache: Redis dùng chung cho Next Data Cache (L2). Chỉ là
   # cache — mất dữ liệu = cache miss, FE tự build lại từ Strapi, không cần
@@ -19,24 +29,6 @@ services:
       - redis-data:/data
     ports:
       - "6379:6379"
-
-  # Redis BE (redis-be) — Redis RIÊNG cho backend FastAPI, 01/12/2026.
-  # KHÔNG dùng chung service `redis` ở trên: Redis FE chạy allkeys-lru
-  # (được xoá bất cứ key nào khi đầy), còn Redis này giữ dữ liệu
-  # session/thu hồi (profile Keycloak, denylist token, rate limit,
-  # cache Data API) nên phải noeviction — không được xoá key nào.
-  # Mật khẩu bắt buộc (fail-closed ${...:?}); AOF để dữ liệu sống qua
-  # restart container. Cổng 6380 trên host (tránh đụng 6379 của FE).
-  # BE chạy trên host gọi localhost:6380; service trong mạng compose
-  # gọi redis-be:6379 (BE .env: REDIS_URL).
-  redis-be:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_BE_PASSWORD:?}"]
-    volumes:
-      - redis-be-data:/data
-    ports:
-      - "6380:6379"
 
   postgres:
     image: postgres:16
@@ -55,75 +47,14 @@ services:
       timeout: 5s
       retries: 10
 
-  # R2-3 (BE 39 / FE 68): Keycloak tự host — dịch vụ đăng nhập OIDC.
-  # Realm `awing` + client `awing-web` được import sẵn từ
-  # ./keycloak/realm-awing.json khi container chạy lần đầu (realm đã tồn
-  # tại thì bỏ qua; sửa realm sau đó làm trong Admin Console).
-  # DB riêng (keycloak-db), không dùng chung DB Strapi. Keycloak cần
-  # ~1GB RAM và 30–60s để lên lần đầu.
-  keycloak-db:
-    image: postgres:16
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${KEYCLOAK_DB_NAME:-keycloak}
-      POSTGRES_USER: ${KEYCLOAK_DB_USER:-keycloak}
-      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Đặt KEYCLOAK_DB_PASSWORD trong .env}
-    volumes:
-      - keycloak-db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${KEYCLOAK_DB_USER:-keycloak} -d ${KEYCLOAK_DB_NAME:-keycloak}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2
-    restart: unless-stopped
-    # start-dev: HTTP, không kiểm tra hostname — CHỈ cho dev/local.
-    # Production: đổi command thành `start` + KC_HOSTNAME=https://<domain>
-    # + TLS ở reverse proxy (xem SETUP.md §6.19).
-    command: ["start-dev", "--import-realm"]
-    environment:
-      KC_DB: postgres
-      KC_DB_URL_HOST: keycloak-db
-      KC_DB_URL_DATABASE: ${KEYCLOAK_DB_NAME:-keycloak}
-      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
-      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Đặt KEYCLOAK_DB_PASSWORD trong .env}
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Đặt KEYCLOAK_ADMIN_PASSWORD trong .env}
-      KC_HOSTNAME_STRICT: "false"
-      KC_HTTP_ENABLED: "true"
-      KC_HEALTH_ENABLED: "true"
-      KC_PROXY_HEADERS: xforwarded
-      # Google IdP (realm-awing.json): placeholder ${GOOGLE_CLIENT_ID} /
-      # ${GOOGLE_CLIENT_SECRET} chỉ resolve được khi biến có trong env của
-      # CONTAINER — đặt trong .env thôi chưa đủ, phải qua block này.
-      # Để trống thì placeholder resolve thành chuỗi rỗng (IdP google đang
-      # TẮT nên vô hại); thiếu 2 dòng này mà bật IdP thì Keycloak giữ
-      # nguyên chuỗi ${...} làm clientId/secret (xem SETUP.md §6.19).
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-    volumes:
-      - ./keycloak:/opt/keycloak/data/import:ro
-    ports:
-      - "8080:8080"
-    depends_on:
-      keycloak-db:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'HTTP/1.1 200' <&3"]
-      interval: 10s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-
   strapi:
-    # Linux: host.docker.internal không có sẵn, map tới gateway của host
-    # để container gọi được FastAPI chạy trên máy (cổng 8000).
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     build: ./cms
     restart: unless-stopped
+    # Mạng: default (gặp postgres trong compose này) + awing (gặp
+    # service `be` bên BE compose — webhook báo cho BE khi publish).
+    networks:
+      - default
+      - awing
     environment:
       DATABASE_CLIENT: postgres
       DATABASE_HOST: postgres
@@ -139,7 +70,7 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Đặt ENCRYPTION_KEY trong .env}
       HOST: 0.0.0.0
       PORT: 1337
-      STRAPI_WEBHOOK_URL: ${STRAPI_WEBHOOK_URL:-http://host.docker.internal:8000/api/webhooks/strapi}
+      STRAPI_WEBHOOK_URL: ${STRAPI_WEBHOOK_URL:-http://be:8000/api/webhooks/strapi}
       STRAPI_WEBHOOK_SECRET: ${STRAPI_WEBHOOK_SECRET:-}
     volumes:
       - strapi-uploads:/opt/app/public/uploads
@@ -150,10 +81,6 @@ services:
         condition: service_healthy
 
   frontend:
-    # Linux: host.docker.internal không có sẵn, map tới gateway của host
-    # để container gọi được FastAPI chạy trên máy (cổng 8000).
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     build:
       context: .
       args:
@@ -162,12 +89,17 @@ services:
         # localhost ở đây vẫn đúng khi build trong Compose.
         NEXT_PUBLIC_STRAPI_URL: ${NEXT_PUBLIC_STRAPI_URL:-http://localhost:1337}
         GIT_SHA: ${GIT_SHA:-dev}
+    # Mạng: default (gặp strapi/redis trong compose này) + awing (gặp
+    # service `be` bên BE compose).
+    networks:
+      - default
+      - awing
     environment:
       # SSR trong container gọi Strapi qua tên service (localhost là chính container).
       STRAPI_INTERNAL_URL: http://strapi:1337
-      # Backend FastAPI chạy trên host (ngoài Compose) — FE gọi qua proxy
+      # Backend FastAPI ở BE compose (cùng mạng `awing`) — FE gọi qua proxy
       # /api/backend/* phía server. Không còn NEXT_PUBLIC_API_BASE_URL.
-      BACKEND_URL: http://host.docker.internal:8000
+      BACKEND_URL: http://be:8000
       # P0 K8s FE + cache: Redis dùng chung cho Next Data Cache (L2).
       # Trong Compose thì gọi qua tên service redis; local không Compose
       # thì để redis://localhost:6379 (xem .env.example).
@@ -186,5 +118,11 @@ volumes:
   postgres-data:
   strapi-uploads:
   redis-data:
-  redis-be-data:
-  keycloak-db-data:
+
+# Mạng dùng chung với BE compose (repo BE_inventory) — BE compose ĐỊNH
+# NGHĨA network này, file này chỉ join dạng external. Chạy BE compose
+# trước (network tự có) hoặc tạo tay 1 lần: docker network create awing
+networks:
+  awing:
+    external: true
+    name: awing

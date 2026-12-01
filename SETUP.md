@@ -8,14 +8,14 @@ Strapi CMS + Docker Compose. Đọc hết mục 1 (trạng thái) trước khi c
 | Thành phần | Trạng thái | Ghi chú |
 |---|---|---|
 | Frontend Next.js (repo `win95/FE_inventory`) | ✅ Xong, đã push | 5 route: `/`, `/advertisers`, `/contact`, `/locations`, `/icon.svg`. `npm run lint` sạch, `npm run build` pass. Chạy được cả bằng `npm run dev` lẫn Docker Compose. |
-| Backend FastAPI + SQLite | ✅ Đã có code (repo riêng `win95/BE_inventory`) | Chạy trên host theo mục 5. Chưa có dữ liệu thật trong SQLite — cần nhập dữ liệu thử nghiệm (mục 5.5) thì các khối mới hiện số. |
+| Backend FastAPI + SQLite | ✅ Đã có code (repo riêng `win95/BE_inventory`) | Chạy trong Docker Compose riêng (repo BE_inventory) theo mục 5. Chưa có dữ liệu thật trong SQLite — cần nhập dữ liệu thử nghiệm (mục 5.5) thì các khối mới hiện số. |
 | Strapi CMS + Postgres | ✅ Đã có code (`cms/` + `docker-compose.yml` trong repo này) | Content types, quyền Public và webhook đã khai sẵn trong code (mục 6.1–6.2). Chưa có bài viết nào — cần tạo nội dung và Publish thì các khối nội dung mới hiện. |
 | Dữ liệu SQLite / Strapi | ❌ Chưa có | Database rỗng → giao diện hiện trạng thái rỗng/lỗi rõ ràng, không tự điền số. Đây là hành vi đúng theo thiết kế, không phải lỗi. |
 
 ## 2. Tổng quan kiến trúc (mô hình lai đã chốt)
 
 ```text
-Người dùng ──► Next.js Frontend (:3000) ──► FastAPI + SQLite (:8000, chạy trên host)
+Người dùng ──► Next.js Frontend (:3000) ──► FastAPI + SQLite (:8000, compose riêng repo BE, mạng chung `awing`)
                  │  (BFF: mọi gọi nghiệp vụ qua /api/backend/* trên cùng origin)
                  └────────────────────────► Strapi CMS (:1337) + Postgres (:5432)
                                           (chỉ phía server; ảnh CMS qua /_next/image)
@@ -44,16 +44,17 @@ Quy tắc đã chốt:
 - **Frontend gọi cả hai** — nhưng chỉ phía server: Strapi lấy nội dung,
   FastAPI lo nghiệp vụ, qua BFF (xem sơ đồ trên). Auth tách bạch,
   không gộp JWT hai bên.
-- **FastAPI chạy ngoài Docker Compose** (API + dữ liệu thử nghiệm, cần thao
-  tác trực tiếp file SQLite trên host). **Strapi + Postgres chạy trong
-  Docker Compose.**
+- **FastAPI chạy trong Docker Compose riêng** (repo `BE_inventory`,
+  service `be` + Redis BE + Keycloak), nối với FE/Strapi qua mạng
+  chung `awing` (xem mục 5 + BE `docs/docker-k8s.md`). **Strapi +
+  Postgres chạy trong Docker Compose của repo này.**
 
 Bảng cổng mặc định:
 
 | Dịch vụ | Cổng | Chạy ở đâu |
 |---|---|---|
 | Frontend Next.js | 3000 | Host (`npm run dev`) hoặc Docker Compose |
-| FastAPI + SQLite | 8000 | Host (Uvicorn) |
+| FastAPI + SQLite | 8000 | Docker Compose (repo BE_inventory) |
 | Strapi CMS | 1337 | Docker Compose |
 | Postgres (cho Strapi) | 5432 | Docker Compose |
 
@@ -89,7 +90,7 @@ Biến môi trường (xem `.env.example`):
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `BACKEND_URL` | `http://localhost:8000` | Backend FastAPI — biến **server-only** (không `NEXT_PUBLIC_*`), chỉ Next.js phía server và proxy `/api/backend` dùng. Để trống ở production = proxy trả 503 `BACKEND_NOT_CONFIGURED`. Local chạy host: `http://localhost:8000`; Frontend trong Docker: `http://host.docker.internal:8000`. |
+| `BACKEND_URL` | `http://localhost:8000` | Backend FastAPI — biến **server-only** (không `NEXT_PUBLIC_*`), chỉ Next.js phía server và proxy `/api/backend` dùng. Để trống ở production = proxy trả 503 `BACKEND_NOT_CONFIGURED`. Local chạy host: `http://localhost:8000`; Frontend trong Docker: `http://be:8000` (mạng chung `awing` với BE compose). |
 | `NEXT_PUBLIC_STRAPI_URL` | `http://localhost:1337` | Strapi CMS. Để trống = khối nội dung hiện trạng thái rỗng. |
 
 Kiểm tra:
@@ -103,10 +104,17 @@ Lưu ý: **chưa có backend thì các mục dữ liệu hiện empty/error stat
 Nút đăng nhập Google luôn hiện; chưa cấu hình Google OAuth thì bấm vào
 backend trả 503 `AUTH_NOT_CONFIGURED`.
 
-## 5. Backend FastAPI + SQLite (chạy trên host, ngoài Compose)
+## 5. Backend FastAPI + SQLite (Docker Compose riêng, repo BE_inventory)
 
-Code backend ở repo riêng `win95/BE_inventory` (FastAPI + SQLite, chạy trên
-host, ngoài Compose). Clone riêng rồi khởi tạo và chạy:
+Code backend ở repo riêng `win95/BE_inventory` (FastAPI + SQLite).
+Cách chạy chính: **Docker Compose riêng của BE repo**
+(`BE_inventory/docker-compose.yml`: service `be` + Redis BE +
+Keycloak + keycloak-db), nối với FE/Strapi qua mạng chung `awing`
+— xem `BE_inventory/docs/docker-k8s.md` §1 (quickstart + mạng chung)
+và §2 (Keycloak OIDC). Chạy host bằng venv/uvicorn dưới đây chỉ còn
+là cách thay thế khi debug (lúc đó `BACKEND_URL=http://localhost:8000`).
+
+Clone riêng rồi khởi tạo và chạy (cách thay thế — chạy host):
 
 ### 5.1. Khởi tạo
 
@@ -234,7 +242,9 @@ dùng chung JWT này.
 
 Project Strapi đã có sẵn trong repo, ở `cms/` (Strapi 5.62, TypeScript,
 Postgres). File Compose đã có sẵn ở repo root (`docker-compose.yml`,
-gồm 3 service: postgres, strapi, frontend). `better-sqlite3` không nằm
+gồm 4 service: redis, postgres, strapi, frontend — Redis BE +
+Keycloak/Keycloak-DB đã chuyển sang compose riêng của BE repo, xem
+mục 5). `better-sqlite3` không nằm
 trong `package.json` — image Docker không build native module này (trong
 Compose Strapi dùng Postgres); chỉ khi chạy thử bằng SQLite trên host mới
 cần cài tay (mục 6.4).
@@ -289,8 +299,8 @@ Không cần bấm tay trong admin. `cms/src/index.ts` chạy mỗi lần Strapi
   Frontend fetch lại nội dung. Webhook chỉ mang tín hiệu "nội dung đổi rồi"
   — Strapi vẫn là nguồn sự thật cho nội dung; FastAPI không lưu copy nội
   dung. URL mặc định trong Compose:
-  `http://host.docker.internal:8000/api/webhooks/strapi` (Strapi trong
-  container gọi backend trên host qua `host.docker.internal`).
+  `http://be:8000/api/webhooks/strapi` (Strapi trong container gọi
+  service `be` bên BE compose qua mạng chung `awing`).
 
 ### 6.3. Chạy bằng Docker Compose
 
@@ -987,11 +997,15 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   `awing-be` (xem dưới). Phân quyền 3 lớp vẫn do BE quản lý
   server-side; Keycloak chỉ gánh phía Tài khoản qua 2 role realm
   `account` / `customer`.
-- **Service trong Compose** (`docker-compose.yml`): `keycloak-db`
-  (Postgres 16 riêng, volume `keycloak-db-data`, không dùng chung DB
-  Strapi) + `keycloak` (image `quay.io/keycloak/keycloak:26.8.2`,
-  `start-dev --import-realm`, cổng `8080`, healthcheck `/health/ready`
-  cổng quản trị 9000). Keycloak cần ~1GB RAM và 30–60s để lên lần đầu.
+- **Service trong Compose của BE** (repo `BE_inventory`,
+  `BE_inventory/docker-compose.yml` — đã chuyển khỏi FE compose):
+  `keycloak-db` (Postgres 16 riêng, volume `keycloak-db-data`, không
+  dùng chung DB Strapi) + `keycloak` (image
+  `quay.io/keycloak/keycloak:26.8.2`, `start-dev --import-realm`, cổng
+  `8080`, healthcheck `/health/ready` cổng quản trị 9000). Keycloak
+  cần ~1GB RAM và 30–60s để lên lần đầu. Trên k8s đã chuyển sang
+  `start --import-realm` + `KC_HOSTNAME=https://auth.awing.vn`
+  (`BE_inventory/k8s/keycloak.yaml`) — xem BE `docs/docker-k8s.md` §5.
 - **Realm import sẵn:** `./keycloak/realm-awing.json` — realm `awing`
   (locale mặc định vi, đăng ký tự do TẮT, đăng nhập bằng email BẬT) +
   client `awing-web` (confidential, direct grant BẬT, xem dưới) +
@@ -1027,20 +1041,23 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   không áp role) thì gán tay: Clients → `awing-be` → Service Account
   Roles → Client Roles → `realm-management` → add `manage-users` /
   `view-users` / `query-users`.
-- **Biến môi trường** (`.env`, xem `.env.example`): `KEYCLOAK_ADMIN_USER`
-  / `KEYCLOAK_ADMIN_PASSWORD` (tài khoản bootstrap, chỉ tạo lần đầu khi
-  DB trống — đổi mật khẩu trong console sau lần đăng nhập đầu),
-  `KEYCLOAK_DB_NAME` / `KEYCLOAK_DB_USER` / `KEYCLOAK_DB_PASSWORD`,
-  `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (để trống cho tới khi tạo
-  OAuth client Google, xem dưới). Thiếu 1 trong 2 password thì
-  `docker compose up` báo lỗi rõ tên biến (theo quy ước `:?` của file
-  Compose).
+- **Biến môi trường** (`.env` của **BE repo** — xem
+  `BE_inventory/.env.example`; bản copy trong FE `.env.example`
+  không còn service nào đọc, có thể bỏ sau khi đã chuyển sang BE):
+  `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` (tài khoản
+  bootstrap, chỉ tạo lần đầu khi DB trống — đổi mật khẩu trong console
+  sau lần đăng nhập đầu), `KEYCLOAK_DB_NAME` / `KEYCLOAK_DB_USER` /
+  `KEYCLOAK_DB_PASSWORD`, `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
+  (để trống cho tới khi tạo OAuth client Google, xem dưới). Thiếu 1
+  trong 2 password thì `docker compose up` báo lỗi rõ tên biến (theo
+  quy ước `:?` của file Compose).
 - **Lấy client secret cho BE:** secret KHÔNG nằm trong repo — Keycloak
   tự sinh khi import realm. Vào Admin Console
   `http://localhost:8080/admin` → realm `awing` → Clients →
   `awing-web` → Credentials → copy secret, đặt vào
   `BE_inventory/.env` làm `KEYCLOAK_CLIENT_SECRET`, cùng
-  `KEYCLOAK_URL=http://localhost:8080` (BE chạy trên host),
+  `KEYCLOAK_URL=http://keycloak:8080` (BE trong compose gọi tên
+  service; BE chạy host thì `http://localhost:8080`),
   `KEYCLOAK_REALM=awing`, `KEYCLOAK_CLIENT_ID=awing-web`. Tương tự cho
   `awing-be`: Clients → `awing-be` → Credentials → copy secret, đặt
   vào `BE_inventory/.env` làm `KEYCLOAK_SERVICE_CLIENT_SECRET` với
@@ -1067,7 +1084,8 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   đã được đưa vào block `environment` của service `keycloak` trong
   `docker-compose.yml` — chỉ đặt trong `.env` mà không có 2 dòng đó thì
   container không thấy biến.
-- **Kiểm tra nhanh sau `docker compose up -d`:**
+- **Kiểm tra nhanh sau `docker compose up -d`** (chạy trong repo
+  `BE_inventory`, vì Keycloak thuộc BE compose):
   ```bash
   docker compose ps keycloak            # phải healthy (chờ 30–60s)
   curl http://localhost:8080/realms/awing   # trả JSON realm, có "realm":"awing"
@@ -1089,36 +1107,44 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   realm lần này (client `awing-be`, roles, brute-force, password
   policy, `directAccessGrantsEnabled`) phải làm tay trong Admin Console
   hoặc xoá volume `keycloak-db-data` để import lại.
-- **Production (chưa làm):** đổi command `start-dev` thành `start` +
-  `KC_HOSTNAME=https://<domain>` + TLS ở reverse proxy; KHÔNG chạy
-  `start-dev` ngoài local (HTTP, không kiểm tra hostname). Dữ liệu
-  Keycloak (user, realm) nằm trong volume `keycloak-db-data` — backup
-  cùng 2 volume Strapi (mục 9).
+- **Production:** trên k8s đã làm sẵn — command `start` +
+  `KC_HOSTNAME=https://auth.awing.vn` + TLS ở Ingress
+  (`BE_inventory/k8s/keycloak.yaml`); KHÔNG chạy `start-dev` ngoài
+  local (HTTP, không kiểm tra hostname). Dữ liệu Keycloak (user,
+  realm) nằm trong volume `keycloak-db-data` — backup cùng 2 volume
+  Strapi (mục 9).
 - **Redis BE (redis-be) — 01/12/2026:** service Redis RIÊNG cho backend
   FastAPI (cổng `6380` trên host, volume `redis-be-data`), KHÔNG dùng
   chung Redis cache của FE (cổng `6379`, `allkeys-lru`). Redis BE chạy
   `noeviction` vì giữ dữ liệu session/thu hồi (profile Keycloak,
   denylist token đã đăng xuất, rate limit, cache Data API) — không được
-  xoá key nào. `REDIS_BE_PASSWORD` phải đặt trong `.env` trước
+  xoá key nào. Redis BE nay thuộc **BE compose**
+  (`BE_inventory/docker-compose.yml`) — đã xóa khỏi FE compose.
+  `REDIS_BE_PASSWORD` phải đặt trong BE `.env` trước
   `docker compose up` (compose fail-closed `${...:?}`, thiếu là lỗi
-  ngay). BE chạy trên host thì đặt `REDIS_URL` trong BE `.env`
-  (`redis://:<pass>@localhost:6380/0`; không đặt `REDIS_URL` thì BE vẫn
+  ngay). BE trong compose dùng
+  `REDIS_URL=redis://:<pass>@redis-be:6379/0` (BE chạy host thì
+  `redis://:<pass>@localhost:6380/0`; không đặt `REDIS_URL` thì BE vẫn
   chạy như cũ bằng dict trong bộ nhớ, chỉ mất tính năng Redis). Kiểm tra
-  sau khi đăng nhập 1 lần: `docker compose exec redis-be redis-cli -a
-  <pass> KEYS 'awing:be:*'` phải thấy key `kcuser:*` / `revoked:*`.
+  sau khi đăng nhập 1 lần (chạy trong repo `BE_inventory`):
+  `docker compose exec redis-be redis-cli -a <pass> KEYS 'awing:be:*'`
+  phải thấy key `kcuser:*` / `revoked:*`.
   Redis BE chết thì BE tự fallback sang Keycloak trực tiếp + dict trong
   bộ nhớ (fail-open, không 503) — xem BE `docs/r2-3-auth.md` §Redis.
 
 ## 7. Thứ tự chạy toàn bộ (checklist)
 
 1. `cp .env.example .env` (sửa secret) rồi `docker compose up --build -d`
-   — Postgres + Strapi + Frontend + Keycloak + Redis BE lên cùng lúc
-   (Redis BE cần `REDIS_BE_PASSWORD` trong `.env`, mục 6.19). Content types, quyền Public
+   — Postgres + Strapi + Frontend + Redis FE lên cùng lúc (mạng chung
+   `awing` — chạy BE compose trước để network tự có, hoặc
+   `docker network create awing` 1 lần). Content types, quyền Public
    và webhook đã có sẵn trong code (mục 6.1–6.2), không cần tạo tay. Mở
    `http://localhost:1337/admin`, tạo tài khoản admin đầu tiên, đăng 1 bài
-   Article và 1 Case Study rồi bấm Publish thử. Keycloak ở
+   Article và 1 Case Study rồi bấm Publish thử.
+2. Chạy BE compose từ repo `BE_inventory` (mục 5 — BE + Redis BE +
+   Keycloak, `REDIS_BE_PASSWORD` trong BE `.env`, mục 6.19). Keycloak ở
    `http://localhost:8080/admin` (realm `awing` import sẵn, mục 6.19).
-2. Chạy FastAPI trên host từ repo `BE_inventory` (mục 5.2). Kiểm tra nhanh:
+   Kiểm tra nhanh:
    ```bash
    curl http://localhost:8000/api/network-stats
    curl http://localhost:8000/api/coverage
@@ -1164,13 +1190,16 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   nên đổi giá trị là phải build lại (deploy lại, hoặc
   `docker compose up --build` khi chạy Compose); `BACKEND_URL` đổi được
   không cần build lại.
-- FastAPI: chạy trên VPS/host có Python, dùng systemd hoặc PM2 giữ tiến
-  trình; đặt sau reverse proxy (Nginx/Caddy) nếu cần HTTPS. **Bắt buộc
+- FastAPI: chạy bằng Docker Compose (repo `BE_inventory`) hoặc k8s
+  (`BE_inventory/k8s/`, image GHCR `ghcr.io/win95/awing-be:r2`); đặt
+  sau reverse proxy/Ingress nếu cần HTTPS. **Bắt buộc
   `JWT_SECRET` trong `.env` — thiếu là backend không khởi động.** Chạy
   sau reverse proxy thì bật `--proxy-headers` (rate limit lấy IP thật
   từ `X-Forwarded-For`).
 - Strapi + Postgres: chạy bằng Compose trên cùng VPS (hoặc tách máy);
   backup định kỳ 2 volume `postgres-data` và `strapi-uploads`.
-- Keycloak: cùng Compose trên VPS; backup thêm volume `keycloak-db-data`
-  (user + realm). Production KHÔNG dùng `start-dev` — đổi sang `start` +
-  `KC_HOSTNAME` + TLS (mục 6.19).
+- Keycloak: cùng compose BE trên VPS (hoặc k8s,
+  `BE_inventory/k8s/keycloak.yaml`); backup thêm volume
+  `keycloak-db-data` (user + realm). Production KHÔNG dùng `start-dev`
+  — trên k8s đã là `start` + `KC_HOSTNAME=https://auth.awing.vn` + TLS
+  (mục 6.19).
