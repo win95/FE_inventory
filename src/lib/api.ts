@@ -362,3 +362,99 @@ export function subscribeNetworkStats(
     source = null;
   };
 }
+
+// ---- Tài khoản website (FE 67-68, R2-3) — khớp docs/r2-3-auth.md (BE) ----
+
+// GET /v1/meta (không cần auth): danh sách chiều + nhãn từ bảng BE — form
+// lead đọc provinces từ đây thay vì hardcode 34 tỉnh (xem LeadForm).
+export async function fetchMetaProvinces(
+  locale: Locale = "vi",
+): Promise<{ code: string; label: string }[]> {
+  const meta = await requestJson(
+    `/v1/meta?locale=${locale}`,
+    { method: "GET" },
+    locale,
+  );
+  const provinces = (meta as { dimensions?: { provinces?: { code: string; label: string }[] } })
+    .dimensions?.provinces;
+  if (!Array.isArray(provinces)) return [];
+  return provinces
+    .filter((p) => typeof p.code === "string" && typeof p.label === "string")
+    .map((p) => ({ code: p.code, label: p.label }));
+}
+
+// POST /v1/accounts — tạo tài khoản từ lead đã xác thực OTP (cần leadToken
+// cấp ở bước verify). BE lũy đẳng: lead đã convert (pipeline) thì trả tài
+// khoản đã có kèm password mới; email khác đã có tài khoản → 409.
+export async function createAccount(
+  leadToken: string,
+  payload: { password: string; email?: string },
+  locale: Locale = "vi",
+): Promise<{ user: unknown; token: string; linked: boolean }> {
+  return requestJson(
+    "/v1/accounts",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${leadToken}` },
+      body: JSON.stringify(payload),
+    },
+    locale,
+  );
+}
+
+// GET /v1/auth/activate?token= — kiểm tra link kích hoạt trong email.
+export async function checkActivationToken(
+  token: string,
+  locale: Locale = "vi",
+): Promise<{ email: string }> {
+  return requestJson(
+    `/v1/auth/activate?token=${encodeURIComponent(token)}`,
+    { method: "GET" },
+    locale,
+  );
+}
+
+// POST /v1/auth/activate — kích hoạt + đặt mật khẩu mới (≥ 8 ký tự).
+export async function activateAccount(
+  token: string,
+  newPassword: string,
+  locale: Locale = "vi",
+): Promise<{ activated: boolean; email: string }> {
+  return requestJson(
+    "/v1/auth/activate",
+    { method: "POST", body: JSON.stringify({ token, new_password: newPassword }) },
+    locale,
+  );
+}
+
+// POST /v1/auth/resend-activation — gửi lại email kích hoạt (200 generic
+// cả khi email không tồn tại / đã kích hoạt — không lộ user có hay không).
+export async function resendActivation(email: string, locale: Locale = "vi"): Promise<void> {
+  await requestJson(
+    "/v1/auth/resend-activation",
+    { method: "POST", body: JSON.stringify({ email }) },
+    locale,
+  );
+}
+
+// POST /v1/auth/forgot-password — quên mật khẩu (200 generic như trên).
+export async function forgotPassword(email: string, locale: Locale = "vi"): Promise<void> {
+  await requestJson(
+    "/v1/auth/forgot-password",
+    { method: "POST", body: JSON.stringify({ email }) },
+    locale,
+  );
+}
+
+// GET /v1/me — chỉ gọi phía server (server component đọc cookie phiên rồi
+// truyền token vào đây); trình duyệt không giữ JWT nên không gọi hàm này.
+export async function fetchMe(
+  token: string,
+  locale: Locale = "vi",
+): Promise<import("./types").MeProfile> {
+  return requestJson(
+    "/v1/me",
+    { method: "GET", headers: { Authorization: `Bearer ${token}` } },
+    locale,
+  );
+}

@@ -1008,10 +1008,12 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   này được chọn để giữ nguyên form đăng nhập của FE (không redirect
   sang Keycloak). Phương án thay thế là Authorization Code flow với
   redirect — redirect URI vẫn đăng ký sẵn trong realm, path
-  `/api/backend/auth/keycloak/callback` (qua proxy BFF, theo mẫu
-  Google R1): `http://localhost:3000` và `http://127.0.0.1:3100`
-  (+ các biến thể 127.0.0.1:3000, localhost:3100). Production thêm
-  `https://awing.vn/api/backend/auth/keycloak/callback` trong Admin
+  `/api/backend/api/auth/keycloak/callback` (qua proxy BFF — BFF chỉ bỏ
+  tiền tố `/api/backend` nên URL phải mang đủ đường dẫn BE sau tiền tố;
+  URL cũ thiếu `/api` đã 404, sửa 2026-12-01): `http://localhost:3000`
+  và `http://127.0.0.1:3100` (+ các biến thể 127.0.0.1:3000,
+  localhost:3100). Production thêm
+  `https://awing.vn/api/backend/api/auth/keycloak/callback` trong Admin
   Console (Clients → awing-web → Valid redirect URIs).
 - **Client `awing-be` — BE gọi Admin API:** confidential, chỉ client
   credentials (`standardFlowEnabled: false`,

@@ -398,3 +398,64 @@ export interface CmsGlobal {
   /** Văn phòng footer — trường mới (Figma Make 11/2026). */
   offices: CmsOffice[];
 }
+
+// ---- Tài khoản website (FE 67-68, R2-3) — khớp docs/r2-3-auth.md (BE) ----
+
+/** User trong response login / session (BE JWT đã giải mã phía server). */
+export interface SessionUser {
+  id: string;
+  email: string;
+  name: string | null;
+  accountType: string;
+  leadId: number | null;
+}
+
+/** POST /v1/auth/login, POST /v1/accounts — trả kèm BE JWT 24h. */
+export interface LoginResponse {
+  user: SessionUser;
+  token: string;
+}
+
+/** POST /v1/accounts — thêm cờ linked (đã convert từ trước). */
+export interface AccountCreateResponse extends LoginResponse {
+  linked: boolean;
+}
+
+/** GET /v1/me — hồ sơ tài khoản (Keycloak attributes là nguồn thật). */
+export interface MeProfile {
+  id: string;
+  email: string;
+  name: string | null;
+  phone: string | null;
+  company: string | null;
+  industry: string | null;
+  brand: string | null;
+  regions: string[];
+  notes: string | null;
+  authProvider: string;
+  accountType: string;
+  emailVerified: boolean | null;
+  status: string;
+  leadId: number | null;
+  grants: { dimension: string; value: string; source: string; grantedAt: string }[];
+}
+
+/** GET /v1/auth/activate?token= — token hợp lệ trả email. */
+export interface ActivationCheckResponse {
+  email: string;
+}
+
+/** GET /v1/meta — danh sách chiều (tỉnh là nguồn cho form lead). */
+export interface MetaProvince {
+  code: string;
+  label: string;
+  region: string;
+  venues: number;
+}
+
+export interface MetaResponse {
+  asOf: string;
+  dimensions: {
+    provinces: MetaProvince[];
+  };
+}

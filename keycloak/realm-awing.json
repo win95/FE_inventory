@@ -23,10 +23,10 @@
       "protocol": "openid-connect",
       "publicClient": false,
       "redirectUris": [
-        "http://localhost:3000/api/backend/auth/keycloak/callback",
-        "http://127.0.0.1:3000/api/backend/auth/keycloak/callback",
-        "http://localhost:3100/api/backend/auth/keycloak/callback",
-        "http://127.0.0.1:3100/api/backend/auth/keycloak/callback"
+        "http://localhost:3000/api/backend/api/auth/keycloak/callback",
+        "http://127.0.0.1:3000/api/backend/api/auth/keycloak/callback",
+        "http://localhost:3100/api/backend/api/auth/keycloak/callback",
+        "http://127.0.0.1:3100/api/backend/api/auth/keycloak/callback"
       ],
       "rootUrl": "http://localhost:3000",
       "serviceAccountsEnabled": false,

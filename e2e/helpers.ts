@@ -36,3 +36,54 @@ export async function readOtpSince(mark: { path: string; size: number }): Promis
   }
   throw new Error(`Không thấy mã OTP trong log BE ${mark.path} sau 15s`);
 }
+
+export interface ActivationMail {
+  password: string;
+  token: string | null;
+}
+
+// Đọc email kích hoạt tài khoản (pipeline gửi lúc verify OTP): mật khẩu
+// tạm thời 12 ký tự + link /account/activate?token=... — cùng mẫu fake
+// email như OTP (app/email.py send_account_activation). Token trả null
+// nếu log chưa có link (email gửi lỗi) — test tự quyết định.
+export async function readActivationSince(mark: {
+  path: string;
+  size: number;
+}): Promise<ActivationMail> {
+  const deadline = Date.now() + 15_000;
+  const passRe = /(?:Mật khẩu tạm thời:|Temporary password:) ([A-Za-z0-9]{12})/g;
+  const tokenRe = /\/account\/activate\?token=([A-Za-z0-9_-]+)/g;
+  while (Date.now() < deadline) {
+    const text = fs.existsSync(mark.path)
+      ? fs.readFileSync(mark.path).subarray(mark.size).toString("utf8")
+      : "";
+    const passes = [...text.matchAll(passRe)];
+    const tokens = [...text.matchAll(tokenRe)];
+    if (passes.length > 0) {
+      return {
+        password: passes[passes.length - 1][1],
+        token: tokens.length > 0 ? tokens[tokens.length - 1][1] : null,
+      };
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`Không thấy email kích hoạt trong log BE ${mark.path} sau 15s`);
+}
+
+// Đọc mật khẩu mới từ email quên mật khẩu (app/email.py send_new_password).
+export async function readNewPasswordSince(mark: {
+  path: string;
+  size: number;
+}): Promise<string> {
+  const deadline = Date.now() + 15_000;
+  const re = /(?:Mật khẩu mới:|New password:) ([A-Za-z0-9]{12})/g;
+  while (Date.now() < deadline) {
+    const text = fs.existsSync(mark.path)
+      ? fs.readFileSync(mark.path).subarray(mark.size).toString("utf8")
+      : "";
+    const matches = [...text.matchAll(re)];
+    if (matches.length > 0) return matches[matches.length - 1][1];
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`Không thấy email mật khẩu mới trong log BE ${mark.path} sau 15s`);
+}
