@@ -1092,11 +1092,26 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   `start-dev` ngoài local (HTTP, không kiểm tra hostname). Dữ liệu
   Keycloak (user, realm) nằm trong volume `keycloak-db-data` — backup
   cùng 2 volume Strapi (mục 9).
+- **Redis BE (redis-be) — 01/12/2026:** service Redis RIÊNG cho backend
+  FastAPI (cổng `6380` trên host, volume `redis-be-data`), KHÔNG dùng
+  chung Redis cache của FE (cổng `6379`, `allkeys-lru`). Redis BE chạy
+  `noeviction` vì giữ dữ liệu session/thu hồi (profile Keycloak,
+  denylist token đã đăng xuất, rate limit, cache Data API) — không được
+  xoá key nào. `REDIS_BE_PASSWORD` phải đặt trong `.env` trước
+  `docker compose up` (compose fail-closed `${...:?}`, thiếu là lỗi
+  ngay). BE chạy trên host thì đặt `REDIS_URL` trong BE `.env`
+  (`redis://:<pass>@localhost:6380/0`; không đặt `REDIS_URL` thì BE vẫn
+  chạy như cũ bằng dict trong bộ nhớ, chỉ mất tính năng Redis). Kiểm tra
+  sau khi đăng nhập 1 lần: `docker compose exec redis-be redis-cli -a
+  <pass> KEYS 'awing:be:*'` phải thấy key `kcuser:*` / `revoked:*`.
+  Redis BE chết thì BE tự fallback sang Keycloak trực tiếp + dict trong
+  bộ nhớ (fail-open, không 503) — xem BE `docs/r2-3-auth.md` §Redis.
 
 ## 7. Thứ tự chạy toàn bộ (checklist)
 
 1. `cp .env.example .env` (sửa secret) rồi `docker compose up --build -d`
-   — Postgres + Strapi + Frontend + Keycloak lên cùng lúc. Content types, quyền Public
+   — Postgres + Strapi + Frontend + Keycloak + Redis BE lên cùng lúc
+   (Redis BE cần `REDIS_BE_PASSWORD` trong `.env`, mục 6.19). Content types, quyền Public
    và webhook đã có sẵn trong code (mục 6.1–6.2), không cần tạo tay. Mở
    `http://localhost:1337/admin`, tạo tài khoản admin đầu tiên, đăng 1 bài
    Article và 1 Case Study rồi bấm Publish thử. Keycloak ở
@@ -1136,6 +1151,7 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
 | Đăng nhập Keycloak báo yêu cầu HTTPS | Realm `awing` đang `sslRequired=external` mà request không qua địa chỉ local | Dev: Admin Console → Realm Settings → Login → Require SSL → None (chỉ dev). Production: bật TLS ở reverse proxy, không đổi realm. |
 | Đổi `.env` rồi mà Frontend trong Compose vẫn hiện số liệu cũ | `NEXT_PUBLIC_*` nhúng vào bundle lúc build | Build lại image Frontend: `docker compose up --build -d`. |
 | Lỗi Node version khi chạy Strapi | Node không phải LTS | Dùng Node 22 hoặc 24 LTS (`node -v` kiểm tra). |
+| Redis BE (`redis-be`) không lên / BE không cache | Thiếu `REDIS_BE_PASSWORD` trong `.env`, hoặc BE chưa đặt `REDIS_URL` | `docker compose logs redis-be`; kiểm tra `REDIS_BE_PASSWORD` đã có trong `.env` (compose fail-closed, thiếu là lỗi ngay). BE: đặt `REDIS_URL=redis://:<pass>@localhost:6380/0` trong BE `.env` rồi restart backend; không đặt thì BE vẫn chạy (dict trong bộ nhớ) nhưng không có cache/denylist chia sẻ. Kiểm tra key: `docker compose exec redis-be redis-cli -a <pass> KEYS 'awing:be:*'`. |
 | Cổng 3000/8000/1337/8080 đã có tiến trình khác | Trùng cổng | Chạy host: Frontend `npm run dev -- -p 3001`; FastAPI `--port 8001` và sửa `.env.local` theo. Chạy Compose: sửa cổng map trong `docker-compose.yml` (ví dụ `"3001:3000"`, Keycloak `"8081:8080"`). |
 
 ## 9. Ghi chú deploy (tóm tắt)

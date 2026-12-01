@@ -20,6 +20,24 @@ services:
     ports:
       - "6379:6379"
 
+  # Redis BE (redis-be) — Redis RIÊNG cho backend FastAPI, 01/12/2026.
+  # KHÔNG dùng chung service `redis` ở trên: Redis FE chạy allkeys-lru
+  # (được xoá bất cứ key nào khi đầy), còn Redis này giữ dữ liệu
+  # session/thu hồi (profile Keycloak, denylist token, rate limit,
+  # cache Data API) nên phải noeviction — không được xoá key nào.
+  # Mật khẩu bắt buộc (fail-closed ${...:?}); AOF để dữ liệu sống qua
+  # restart container. Cổng 6380 trên host (tránh đụng 6379 của FE).
+  # BE chạy trên host gọi localhost:6380; service trong mạng compose
+  # gọi redis-be:6379 (BE .env: REDIS_URL).
+  redis-be:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_BE_PASSWORD:?}"]
+    volumes:
+      - redis-be-data:/data
+    ports:
+      - "6380:6379"
+
   postgres:
     image: postgres:16
     restart: unless-stopped
@@ -168,4 +186,5 @@ volumes:
   postgres-data:
   strapi-uploads:
   redis-data:
+  redis-be-data:
   keycloak-db-data:
