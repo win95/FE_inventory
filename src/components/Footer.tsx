@@ -5,7 +5,7 @@
 // /api/newsletter (lưu email, double opt-in ở BE 17 / R1-4). Link mạng xã
 // hội (FE 48, SOC.01) lấy từ single Global trong Strapi — có URL trong CMS
 // thì là link thật, chưa có thì hiện mờ. Ẩn trên /advertisers như trang mẫu
-// Figma.
+// Figma và trên /data/embed (trang nhúng không chrome, FE 57).
 "use client";
 
 import { useState } from "react";
@@ -36,7 +36,11 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
   const [email, setEmail] = useState("");
   const [newsState, setNewsState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [cookieOpen, setCookieOpen] = useState(false);
-  if (pathname === withLocale("/advertisers", locale)) return null;
+  if (
+    pathname === withLocale("/advertisers", locale) ||
+    pathname === withLocale("/data/embed", locale)
+  )
+    return null;
 
   const link = (label: string, href: string | null) =>
     href ? <Link href={href}>{label}</Link> : <span title={t("nav.noDestination")}>{label}</span>;
@@ -100,7 +104,7 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
           <p>{t("footer.dataResources")}</p>
           <ul>
             {/* Data: chỉ Bản đồ nhiệt có trang ở R1; 3 mục còn lại thuộc R2. */}
-            <li>{link(t("nav.dataHeatmap"), withLocale("/locations", locale))}</li>
+            <li>{link(t("nav.dataHeatmap"), withLocale("/data/heatmap", locale))}</li>
             <li>{link(t("nav.resReports"), withLocale("/resources?type=report", locale))}</li>
             <li>{link(t("nav.resPapers"), withLocale("/resources?type=paper", locale))}</li>
             <li>{link(t("nav.resCaseStudies"), withLocale("/resources?type=case-study", locale))}</li>

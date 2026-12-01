@@ -1,0 +1,166 @@
+// Bộ lọc chung cho trang Data (FE 56): thời gian / khu vực / loại địa
+// điểm / tỉnh — đồng bộ URL (router.replace), copy URL mở lại đúng view.
+// Danh sách lựa chọn lấy từ /v1/meta (DỮ LIỆU, không hardcode); khoảng
+// ngày theo tầng (guest 7/30, lead +90, account +365) — server clamp
+// nếu URL vượt tầng, trang hiện note clamped.
+
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { DataTier, MetaResponse } from "@/lib/data-api";
+import { TIER_MAX_DAYS } from "@/lib/data-api";
+import { useLocale } from "../LocaleProvider";
+
+export interface DataFilterValues {
+  days: number;
+  region: string;
+  venue_type: string;
+  province: string;
+}
+
+const DAY_OPTIONS = [7, 30, 90, 365];
+const DAY_LABEL_KEYS = {
+  7: "data.filterDays7",
+  30: "data.filterDays30",
+  90: "data.filterDays90",
+  365: "data.filterDays365",
+} as const;
+
+export function parseFilterValues(
+  search: URLSearchParams,
+  tier: DataTier,
+): DataFilterValues {
+  const maxDays = TIER_MAX_DAYS[tier];
+  const rawDays = Number(search.get("days") ?? "");
+  const days =
+    DAY_OPTIONS.includes(rawDays) && rawDays <= maxDays
+      ? rawDays
+      : Math.min(30, maxDays);
+  return {
+    days,
+    region: search.get("region") ?? "",
+    venue_type: search.get("venue_type") ?? "",
+    province: search.get("province") ?? "",
+  };
+}
+
+/** Chuỗi truy vấn cho filter (dùng khi gọi API: from/to tính từ days). */
+export function filterQuery(values: DataFilterValues): {
+  from: string;
+  to: string;
+} {
+  const to = new Date();
+  const from = new Date(to.getTime() - (values.days - 1) * 24 * 60 * 60 * 1000);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return { from: iso(from), to: iso(to) };
+}
+
+export default function DataFilters({
+  meta,
+  tier,
+  values,
+}: {
+  meta: MetaResponse | null;
+  tier: DataTier;
+  values: DataFilterValues;
+}) {
+  const { t } = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const maxDays = TIER_MAX_DAYS[tier];
+
+  const set = (patch: Partial<DataFilterValues>) => {
+    const next = new URLSearchParams(searchParams.toString());
+    const merged: DataFilterValues = { ...values, ...patch };
+    if (merged.days !== 30) next.set("days", String(merged.days));
+    else next.delete("days");
+    if (merged.region) next.set("region", merged.region);
+    else next.delete("region");
+    if (merged.venue_type) next.set("venue_type", merged.venue_type);
+    else next.delete("venue_type");
+    if (merged.province) next.set("province", merged.province);
+    else next.delete("province");
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  const selectClass =
+    "rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        {t("data.filterTime")}
+        <select
+          value={values.days}
+          onChange={(e) => set({ days: Number(e.target.value) })}
+          className={selectClass}
+          aria-label={t("data.filterTime")}
+        >
+          {DAY_OPTIONS.filter((d) => d <= maxDays).map((d) => (
+            <option key={d} value={d}>
+              {t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        {t("data.filterRegion")}
+        <select
+          value={values.region}
+          onChange={(e) => set({ region: e.target.value })}
+          className={selectClass}
+          aria-label={t("data.filterRegion")}
+        >
+          <option value="">{t("data.filterAllRegions")}</option>
+          {(meta?.dimensions.regions ?? []).map((r) => (
+            <option key={r.code} value={r.code}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        {t("data.filterVenueType")}
+        <select
+          value={values.venue_type}
+          onChange={(e) => set({ venue_type: e.target.value })}
+          className={selectClass}
+          aria-label={t("data.filterVenueType")}
+        >
+          <option value="">{t("data.filterAllVenueTypes")}</option>
+          {(meta?.dimensions.venue_types ?? []).map((v) => (
+            <option key={v.code} value={v.code}>
+              {v.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        {t("data.filterProvince")}
+        <select
+          value={values.province}
+          onChange={(e) => set({ province: e.target.value })}
+          className={selectClass}
+          aria-label={t("data.filterProvince")}
+        >
+          <option value="">{t("data.filterAllProvinces")}</option>
+          {(meta?.dimensions.provinces ?? []).map((p) => (
+            <option key={p.code} value={p.code}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {(values.region || values.venue_type || values.province || values.days !== 30) && (
+        <button
+          type="button"
+          onClick={() => set({ days: 30, region: "", venue_type: "", province: "" })}
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+        >
+          {t("data.filterReset")}
+        </button>
+      )}
+    </div>
+  );
+}

@@ -17,8 +17,7 @@ import { exchangeOidcToken } from "@/lib/auth";
 import { useLocale } from "./LocaleProvider";
 import { withLocale } from "@/lib/i18n";
 import { Input } from "./ui";
-
-export const LEAD_TOKEN_STORAGE_KEY = "awing_lead_token";
+import { LEAD_TOKEN_STORAGE_KEY } from "@/lib/lead-token";
 
 export default function SignUpForm({ token }: { token: string | null }) {
   const { locale, t } = useLocale();

@@ -40,7 +40,7 @@ import {
 import { withLocale } from "@/lib/i18n";
 import { trackEvent } from "@/lib/tracking";
 import { useLocale } from "./LocaleProvider";
-import { LEAD_TOKEN_STORAGE_KEY } from "./SignUpForm";
+import { LEAD_TOKEN_STORAGE_KEY } from "@/lib/lead-token";
 import { Input, Select } from "./ui";
 import TurnstileWidget from "./TurnstileWidget";
 

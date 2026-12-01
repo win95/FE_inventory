@@ -123,10 +123,12 @@ export default function Header({
     };
   }, [openMenu]);
 
-  // Data: chỉ Bản đồ nhiệt có trang ở R1 (/locations). Overview/Explorer/
-  // Methodology thuộc R2 (Data & Account) — gỡ khỏi menu, không để span chết.
+  // Data (R2-2): Tổng quan / Explorer / Bản đồ nhiệt / Phương pháp.
   const dataLinks: MenuLink[] = [
-    { label: t("nav.dataHeatmap"), href: withLocale("/locations", locale) },
+    { label: t("nav.dataOverview"), href: withLocale("/data", locale) },
+    { label: t("nav.dataExplorer"), href: withLocale("/data/explorer", locale) },
+    { label: t("nav.dataHeatmap"), href: withLocale("/data/heatmap", locale) },
+    { label: t("nav.dataMethodology"), href: withLocale("/data/methodology", locale) },
   ];
   const insightsLinks: MenuLink[] = [
     { label: t("nav.resReports"), href: withLocale("/resources?type=report", locale) },

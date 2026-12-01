@@ -30,3 +30,19 @@ export function todayIso(): string {
     day: "2-digit",
   }).format(new Date());
 }
+
+/** Số có dấu phân tách hàng nghìn theo locale (vi: 1.234.567, en: 1,234,567). */
+export function formatNumber(value: number, locale: Locale, digits = 0): string {
+  return new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    maximumFractionDigits: digits,
+    minimumFractionDigits: digits,
+  }).format(value);
+}
+
+/** Số gọn cho trục biểu đồ / nhãn (1,2 nghìn; 3,4 triệu) theo locale. */
+export function formatCompact(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
