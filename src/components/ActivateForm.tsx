@@ -103,7 +103,7 @@ export default function ActivateForm({ token }: { token: string }) {
   };
 
   if (check.kind === "checking") {
-    return <p className="mt-6 text-sm text-muted">{t("common.sending")}</p>;
+    return <p className="mt-6 text-sm text-neutral-500">{t("common.sending")}</p>;
   }
 
   if (check.kind === "error") {
@@ -153,7 +153,7 @@ export default function ActivateForm({ token }: { token: string }) {
           ))}
         <Link
           href={withLocale("/signin", locale)}
-          className="text-sm text-muted underline hover:text-ink"
+          className="text-sm text-neutral-500 underline hover:text-ink"
         >
           {t("auth.signInButton")}
         </Link>
@@ -163,7 +163,7 @@ export default function ActivateForm({ token }: { token: string }) {
 
   return (
     <form onSubmit={submit} className="mt-6 grid gap-4">
-      <p className="text-sm text-muted">
+      <p className="text-sm text-neutral-500">
         {t("auth.activateSubtitle", { email: check.email })}
       </p>
       <Input

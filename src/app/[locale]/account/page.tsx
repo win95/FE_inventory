@@ -60,17 +60,17 @@ export default async function AccountPage({ params }: PageProps<"/[locale]/accou
         {fields.map((f) => (
           <div key={f.label} className="flex flex-wrap gap-2 text-sm">
             <dt className="w-36 shrink-0 font-medium text-ink">{f.label}</dt>
-            <dd className="text-muted">{f.value ?? "—"}</dd>
+            <dd className="text-neutral-500">{f.value ?? "—"}</dd>
           </div>
         ))}
       </dl>
       <h2 className="mt-8 text-lg font-bold text-ink">{translate(loc, "auth.accountGrants")}</h2>
       {profile.grants.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">{translate(loc, "auth.accountNoGrants")}</p>
+        <p className="mt-2 text-sm text-neutral-500">{translate(loc, "auth.accountNoGrants")}</p>
       ) : (
         <ul className="mt-2 grid gap-2">
           {profile.grants.map((g) => (
-            <li key={`${g.dimension}:${g.value}`} className="text-sm text-muted">
+            <li key={`${g.dimension}:${g.value}`} className="text-sm text-neutral-500">
               {g.dimension}: {g.value}
             </li>
           ))}

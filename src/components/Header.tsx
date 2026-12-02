@@ -123,11 +123,11 @@ export default function Header({
     };
   }, [openMenu]);
 
-  // Data (Radar): 3 view của trang /data thống nhất.
+  // Data (Radar): 3 view của trang /network thống nhất.
   const dataLinks: MenuLink[] = [
-    { label: t("nav.dataOverview"), href: withLocale("/data", locale) },
-    { label: t("nav.dataExplorer"), href: withLocale("/data?view=explorer", locale) },
-    { label: t("nav.dataHeatmap"), href: withLocale("/data?view=heatmap", locale) },
+    { label: t("nav.dataOverview"), href: withLocale("/network", locale) },
+    { label: t("nav.dataExplorer"), href: withLocale("/network?view=explorer", locale) },
+    { label: t("nav.dataHeatmap"), href: withLocale("/network?view=heatmap", locale) },
   ];
   const insightsLinks: MenuLink[] = [
     { label: t("nav.resReports"), href: withLocale("/resources?type=report", locale) },
@@ -170,7 +170,7 @@ export default function Header({
               role="menuitem"
               href={link.href}
               onClick={() => setOpenMenu(null)}
-              className="block px-4 py-2 text-sm text-muted hover:bg-surface hover:text-ink"
+              className="block px-4 py-2 text-sm text-neutral-500 hover:bg-surface hover:text-ink"
             >
               {link.label}
             </Link>
@@ -179,7 +179,7 @@ export default function Header({
               role="menuitem"
               aria-disabled="true"
               title={t("nav.noDestination")}
-              className="block cursor-not-allowed px-4 py-2 text-sm text-muted/50"
+              className="block cursor-not-allowed px-4 py-2 text-sm text-neutral-500/50"
             >
               {link.label}
             </span>
@@ -228,12 +228,12 @@ export default function Header({
               <Link
                 href={link.href}
                 onClick={() => setDrawerOpen(false)}
-                className="block py-1.5 pl-2 text-sm text-muted hover:text-brand"
+                className="block py-1.5 pl-2 text-sm text-neutral-500 hover:text-brand"
               >
                 {link.label}
               </Link>
             ) : (
-              <span className="block py-1.5 pl-2 text-sm text-muted/50">{link.label}</span>
+              <span className="block py-1.5 pl-2 text-sm text-neutral-500/50">{link.label}</span>
             )}
           </li>
         ))}
@@ -259,7 +259,7 @@ export default function Header({
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label={t("nav.menu")}
-            className="rounded-lg p-2 text-muted hover:bg-surface hover:text-ink md:hidden"
+            className="rounded-lg p-2 text-neutral-500 hover:bg-surface hover:text-ink md:hidden"
           >
             <svg
               aria-hidden="true"
@@ -282,7 +282,7 @@ export default function Header({
           </Link>
         </div>
 
-        <nav aria-label={t("nav.main")} className="hidden items-center gap-7 text-sm text-muted md:flex">
+        <nav aria-label={t("nav.main")} className="hidden items-center gap-7 text-sm text-neutral-500 md:flex">
           <ul className="flex items-center gap-7">
             <li className="relative">{menuButton("products", t("nav.products"))}</li>
             {dropdown("data", t("nav.data"), dataLinks)}
@@ -297,7 +297,7 @@ export default function Header({
             onClick={onOpenSearch}
             aria-label={t("nav.search")}
             title={t("nav.search")}
-            className="rounded-lg p-2 text-muted transition-colors hover:bg-surface hover:text-ink"
+            className="rounded-lg p-2 text-neutral-500 transition-colors hover:bg-surface hover:text-ink"
           >
             <SearchIcon />
           </button>
@@ -309,7 +309,7 @@ export default function Header({
             onClick={() => setLocale(target)}
             title={t("nav.switchLanguage")}
             aria-label={t("nav.switchLanguage")}
-            className="flex items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-sm text-muted transition-colors hover:text-ink"
+            className="flex items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-sm text-neutral-500 transition-colors hover:text-ink"
           >
             <GlobeIcon />
             {target === "en" ? "EN" : "VI"}
@@ -339,14 +339,14 @@ export default function Header({
                   >
                     {product.name}
                   </Link>
-                  <p className="mt-1 text-xs leading-5 text-muted">{product.slogan}</p>
+                  <p className="mt-1 text-xs leading-5 text-neutral-500">{product.slogan}</p>
                   <ul className="mt-3 space-y-1.5">
                     {product.solutions.map((solution) => (
                       <li key={solution.slug}>
                         <Link
                           href={withLocale(`/products/${product.slug}/${solution.slug}`, locale)}
                           onClick={() => setOpenMenu(null)}
-                          className="text-xs text-muted hover:text-brand"
+                          className="text-xs text-neutral-500 hover:text-brand"
                         >
                           {solution.name}
                         </Link>
@@ -369,7 +369,7 @@ export default function Header({
                 setDrawerOpen(false);
                 onOpenSearch();
               }}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-muted"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-neutral-500"
             >
               <SearchIcon />
               {t("nav.search")}
@@ -377,7 +377,7 @@ export default function Header({
             <button
               type="button"
               onClick={() => setLocale(target)}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-muted"
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-neutral-500"
             >
               <GlobeIcon />
               {target === "en" ? "EN" : "VI"}
@@ -416,7 +416,7 @@ export default function Header({
                             <Link
                               href={withLocale(`/products/${product.slug}/${solution.slug}`, locale)}
                               onClick={() => setDrawerOpen(false)}
-                              className="block py-0.5 text-xs text-muted hover:text-brand"
+                              className="block py-0.5 text-xs text-neutral-500 hover:text-brand"
                             >
                               {solution.name}
                             </Link>

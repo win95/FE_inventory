@@ -69,7 +69,7 @@ export default function CvApplicationForm({ slug }: { slug: string }) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-6">
         <p className="font-semibold text-ink">{t("jobs.cvDone")}</p>
-        <p className="mt-1 text-sm text-muted">{t("jobs.cvDoneNote")}</p>
+        <p className="mt-1 text-sm text-neutral-500">{t("jobs.cvDoneNote")}</p>
       </div>
     );
   }
@@ -103,9 +103,9 @@ export default function CvApplicationForm({ slug }: { slug: string }) {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           className="w-full text-sm text-ink file:mr-3 file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:py-2 file:text-sm file:font-medium"
         />
-        {file && <p className="mt-1 text-xs text-muted">{file.name}</p>}
+        {file && <p className="mt-1 text-xs text-neutral-500">{file.name}</p>}
       </div>
-      <label className="flex items-start gap-2 text-sm text-muted">
+      <label className="flex items-start gap-2 text-sm text-neutral-500">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
         {t("jobs.cvConsent")}
       </label>

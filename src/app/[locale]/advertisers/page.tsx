@@ -1,7 +1,7 @@
 // Trang Advertisers (R2-2) — gỡ hộp gợi ý chiến dịch sau khi BE xóa
 // POST /api/suggest và SSE /api/events/stats (r2 b5716411). Giữ lại
 // case study từ Strapi + các nút modal (xem chi tiết case study).
-// Gợi ý theo dữ liệu mạng lưới giờ nằm ở trang Data (/data?view=explorer).
+// Gợi ý theo dữ liệu mạng lưới giờ nằm ở trang Mạng lưới (/network?view=explorer).
 
 "use client";
 
@@ -36,7 +36,7 @@ export default function AdvertisersPage() {
       <p className="mt-2 text-gray-600">{t("adv.subtitle")}</p>
       <p className="mt-2">
         <Link
-          href={withLocale("/data?view=explorer", locale)}
+          href={withLocale("/network?view=explorer", locale)}
           className="text-sm font-medium text-green-700 underline underline-offset-2"
         >
           {t("nav.dataExplorer")} →

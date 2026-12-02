@@ -53,3 +53,20 @@ export const PROVINCE_CENTROIDS: Record<string, ProvinceCentroid> = {
 export function provinceCentroid(code: string): ProvinceCentroid | null {
   return PROVINCE_CENTROIDS[code] ?? null;
 }
+
+/** Slug URL cho trang tỉnh: "Ha Noi" → "ha-noi", "Ho Chi Minh" → "ho-chi-minh". */
+export function provinceSlug(code: string): string {
+  return code
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Khớp slug URL với mã tỉnh — chấp nhận cả mã gốc ("Ha Noi"). */
+export function matchProvinceSlug(slug: string, code: string): boolean {
+  return provinceSlug(slug) === provinceSlug(code);
+}

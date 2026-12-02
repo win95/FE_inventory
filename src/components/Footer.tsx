@@ -5,7 +5,7 @@
 // /api/newsletter (lưu email, double opt-in ở BE 17 / R1-4). Link mạng xã
 // hội (FE 48, SOC.01) lấy từ single Global trong Strapi — có URL trong CMS
 // thì là link thật, chưa có thì hiện mờ. Ẩn trên /advertisers như trang mẫu
-// Figma và trên /data/embed (trang nhúng không chrome, FE 57).
+// Figma và trên /network/embed (trang nhúng không chrome, FE 57).
 "use client";
 
 import { useState } from "react";
@@ -38,7 +38,7 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
   const [cookieOpen, setCookieOpen] = useState(false);
   if (
     pathname === withLocale("/advertisers", locale) ||
-    pathname === withLocale("/data/embed", locale)
+    pathname === withLocale("/network/embed", locale)
   )
     return null;
 
@@ -104,7 +104,7 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
           <p>{t("footer.dataResources")}</p>
           <ul>
             {/* Data: chỉ Bản đồ nhiệt có trang ở R1; 3 mục còn lại thuộc R2. */}
-            <li>{link(t("nav.dataHeatmap"), withLocale("/data?view=heatmap", locale))}</li>
+            <li>{link(t("nav.dataHeatmap"), withLocale("/network?view=heatmap", locale))}</li>
             <li>{link(t("nav.resReports"), withLocale("/resources?type=report", locale))}</li>
             <li>{link(t("nav.resPapers"), withLocale("/resources?type=paper", locale))}</li>
             <li>{link(t("nav.resCaseStudies"), withLocale("/resources?type=case-study", locale))}</li>

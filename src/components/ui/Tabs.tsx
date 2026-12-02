@@ -45,7 +45,7 @@ export default function Tabs({ items, value, onChange, ariaLabel }: TabsProps) {
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs transition-colors ${
-              active ? "bg-brand font-semibold text-white" : "bg-surface text-muted hover:text-ink"
+              active ? "bg-brand font-semibold text-white" : "bg-surface text-neutral-500 hover:text-ink"
             }`}
           >
             {item.label}

@@ -81,6 +81,24 @@
   --color-ring: var(--ring);
 }
 
+/* Token Figma đo thật (2090eb7, plank-metal-22306544.figma.site) — bị rớt
+   khi thêm token shadcn (chỉ còn --color-card/--color-border trùng tên).
+   Khôi phục 2026-12-02 vì bg-brand/text-brand/text-ink/border-outline
+   không còn sinh CSS (nút CTA trắng chữ trên nền trong suốt, xem
+   /vi/network/regions/ha-noi trước fix). KHÔNG khôi phục --color-muted:
+   shadcn đã chiếm tên đó cho nền muted (oklch 0.97); chữ muted dùng
+   text-neutral-500 thay cho text-muted (xem Header.tsx). --color-surface
+   không có trong bản Figma gốc nên để nguyên chưa định nghĩa. */
+@theme inline {
+  --color-page: #f4f4f7;
+  --color-ink: #0d0d14;
+  --color-brand: #e8212b;
+  --color-brand-dark: #d31f27;
+  --color-divider: #eaeaea;
+  --color-outline: #e0e0e3;
+  --color-tile: #fce7e8;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;

@@ -57,7 +57,7 @@ function buildCsp(frameAncestors = "'none'"): string {
     `img-src ${imgSrc.join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${connectSrc.filter(Boolean).join(" ")}`,
-    // FE Radar (/data): nền bản đồ OpenFreeMap dark — style JSON + vector
+    // FE Radar (/network): nền bản đồ OpenFreeMap dark — style JSON + vector
     // tile + glyph lấy qua fetch (connect-src), sprite + raster PNG qua
     // img. Chỉ mở đúng host này, không mở tile host chung.
     // MapLibre GL tạo web worker từ Blob URL để parse vector tile — CSP
@@ -87,7 +87,7 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
-// Widget nhúng /[locale]/data/embed: trang DUY NHẤT được phép nằm trong
+// Widget nhúng /[locale]/network/embed: trang DUY NHẤT được phép nằm trong
 // iframe site khác (snippet nhúng ở RadarTopBar). Cùng bộ header nhưng
 // frame-ancestors mở (EMBED_FRAME_ANCESTORS, mặc định *) và không có
 // X-Frame-Options. Header khác giữ nguyên.
@@ -98,9 +98,9 @@ const embedHeaders = securityHeaders
       ? { key: h.key, value: buildCsp(process.env.EMBED_FRAME_ANCESTORS || "*") }
       : h,
   );
-// Regex path: mọi path TRỪ [/locale]/data/embed (Next áp mọi rule khớp,
+// Regex path: mọi path TRỪ [/locale]/network/embed (Next áp mọi rule khớp,
 // nên rule chung phải loại embed thì XFO DENY mới không lọt vào).
-const EMBED_PATH = "(?:[a-z]{2}/)?data/embed(?:/.*)?";
+const EMBED_PATH = "(?:[a-z]{2}/)?network/embed(?:/.*)?";
 
 const nextConfig: NextConfig = {
   // Output standalone để chạy trong Docker (xem Dockerfile): server Node

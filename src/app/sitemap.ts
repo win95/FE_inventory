@@ -23,6 +23,7 @@ const STATIC_ROUTES: {
   changeFrequency: "daily" | "weekly" | "monthly";
 }[] = [
   { path: "/", priority: 1, changeFrequency: "daily" },
+  { path: "/network", priority: 0.9, changeFrequency: "daily" },
   { path: "/advertisers", priority: 0.8, changeFrequency: "weekly" },
   { path: "/locations", priority: 0.8, changeFrequency: "daily" },
   { path: "/contact", priority: 0.7, changeFrequency: "monthly" },

@@ -14,13 +14,13 @@ import SearchOverlay from "./SearchOverlay";
 import { useLocale } from "./LocaleProvider";
 import { withLocale } from "@/lib/i18n";
 
-// Trang nhúng /data/embed (FE 57) không có chrome: Header + thanh mobile
+// Trang nhúng /network/embed (FE 57) không có chrome: Header + thanh mobile
 // ẩn trên đường dẫn đó. usePathname() là hook runtime — phải nằm trong
 // Suspense (như Footer ở layout), nếu không trang động (/products/[slug])
 // không prerender được. Chỉ bọc chrome trong Suspense, children (nội
 // dung trang) ở ngoài để không mất prerender.
 function isEmbedPath(pathname: string | null, locale: string): boolean {
-  return pathname === withLocale("/data/embed", locale as "vi" | "en");
+  return pathname === withLocale("/network/embed", locale as "vi" | "en");
 }
 
 function SiteHeader({

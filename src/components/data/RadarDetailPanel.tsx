@@ -1,4 +1,4 @@
-// Panel chi tiết phải cho trang /data Radar: tỉnh hoặc ô H3 đã chọn.
+// Panel chi tiết phải cho trang /network Radar: tỉnh hoặc ô H3 đã chọn.
 // Tỉnh: connections, venues, tỉ trọng + sparkline xu hướng (fetch
 // timeseries riêng cho tỉnh đó — dữ liệu thật, không bịa). Ô H3: cell +
 // tỉnh + connections/venues. Mobile: bottom sheet. Motion slide-in.
@@ -6,10 +6,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import type { MapSelection } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
+import { provinceSlug } from "@/lib/data/province-centroids";
 import type { TimeseriesResponse } from "@/lib/data-api";
 import { fetchTimeseries } from "@/lib/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -197,6 +199,12 @@ export default function RadarDetailPanel({
               >
                 {t("data.radar.detailViewTrend")}
               </Button>
+              <Link
+                href={`/${locale}/network/regions/${provinceSlug(selection.code)}`}
+                className="mt-2 block text-xs font-medium text-green-400 underline underline-offset-2 hover:text-green-300"
+              >
+                {t("data.radar.viewRegionPage")}
+              </Link>
             </div>
           ) : null}
         </motion.aside>

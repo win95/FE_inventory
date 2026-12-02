@@ -26,7 +26,7 @@ export default function AccountLogoutButton() {
     <button
       type="button"
       onClick={onClick}
-      className="h-11 rounded-lg border border-border px-4 text-sm text-muted hover:text-ink"
+      className="h-11 rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
     >
       {t("auth.signOut")}
     </button>

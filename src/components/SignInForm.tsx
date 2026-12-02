@@ -80,7 +80,7 @@ export default function SignInForm({ next }: { next: string | null }) {
   if (mode === "forgot") {
     return (
       <div className="mt-6 grid gap-4">
-        <p className="text-sm text-muted">{t("auth.forgotBody")}</p>
+        <p className="text-sm text-neutral-500">{t("auth.forgotBody")}</p>
         {forgotSent ? (
           <>
             <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
@@ -92,7 +92,7 @@ export default function SignInForm({ next }: { next: string | null }) {
                 setMode("login");
                 setForgotSent(false);
               }}
-              className="h-11 w-fit rounded-lg border border-border px-4 text-sm text-muted hover:text-ink"
+              className="h-11 w-fit rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
             >
               {t("auth.backToSignIn")}
             </button>
@@ -124,7 +124,7 @@ export default function SignInForm({ next }: { next: string | null }) {
               <button
                 type="button"
                 onClick={() => setMode("login")}
-                className="h-11 rounded-lg border border-border px-4 text-sm text-muted hover:text-ink"
+                className="h-11 rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
               >
                 {t("auth.signInButton")}
               </button>
@@ -172,27 +172,27 @@ export default function SignInForm({ next }: { next: string | null }) {
           <button
             type="button"
             onClick={() => setMode("forgot")}
-            className="text-sm text-muted underline hover:text-ink"
+            className="text-sm text-neutral-500 underline hover:text-ink"
           >
             {t("auth.forgotPassword")}
           </button>
         </div>
       </form>
       <div className="border-t border-border pt-4">
-        <p className="text-sm text-muted">{t("auth.signInKeycloak")}</p>
+        <p className="text-sm text-neutral-500">{t("auth.signInKeycloak")}</p>
         <div className="mt-3 flex flex-wrap gap-3">
           {/* OAuth phải là điều hướng đầy đủ của trình duyệt (không prefetch,
               không client-side routing): <Link> sẽ prefetch URL đăng nhập. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
             href="/api/backend/api/auth/keycloak"
-            className="rounded-lg border border-border px-4 py-2.5 text-sm text-muted hover:text-ink"
+            className="rounded-lg border border-border px-4 py-2.5 text-sm text-neutral-500 hover:text-ink"
           >
             {t("auth.signInKeycloak")}
           </a>
           <span
             title={t("auth.signInCustomerSoon")}
-            className="cursor-not-allowed rounded-lg border border-border px-4 py-2.5 text-sm text-muted/50"
+            className="cursor-not-allowed rounded-lg border border-border px-4 py-2.5 text-sm text-neutral-500/50"
           >
             {t("auth.signInCustomerSoon")}
           </span>

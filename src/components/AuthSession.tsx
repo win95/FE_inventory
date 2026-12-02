@@ -62,7 +62,7 @@ function AuthSessionInner() {
 
   if (user === undefined) {
     return (
-      <span className="rounded-lg border border-outline px-3 py-1.5 text-sm font-medium text-muted/50">
+      <span className="rounded-lg border border-outline px-3 py-1.5 text-sm font-medium text-neutral-500/50">
         {t("nav.signIn")}
       </span>
     );
@@ -91,7 +91,7 @@ function AuthSessionInner() {
               router.refresh();
             });
           }}
-          className="rounded-lg px-2 py-1.5 text-sm font-medium text-muted hover:text-brand"
+          className="rounded-lg px-2 py-1.5 text-sm font-medium text-neutral-500 hover:text-brand"
         >
           {t("auth.signOut")}
         </button>
@@ -132,7 +132,7 @@ function SignInMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((prev) => !prev)}
-        className="rounded border border-border px-2.5 py-1.5 text-sm text-muted transition-colors hover:text-ink"
+        className="rounded border border-border px-2.5 py-1.5 text-sm text-neutral-500 transition-colors hover:text-ink"
       >
         {t("nav.signIn")}
       </button>
@@ -140,14 +140,14 @@ function SignInMenu() {
         <div className="absolute top-full right-0 z-50 mt-2 w-72 rounded-xl border border-border bg-white py-1 shadow-lg">
           <span
             title={t("nav.signInSoon")}
-            className="block cursor-not-allowed px-4 py-2.5 text-sm text-muted/50"
+            className="block cursor-not-allowed px-4 py-2.5 text-sm text-neutral-500/50"
           >
             {t("nav.signInCustomer")}
           </span>
           <Link
             href={withLocale("/signin", locale)}
             onClick={() => setOpen(false)}
-            className="block px-4 py-2.5 text-sm text-muted hover:bg-surface hover:text-ink"
+            className="block px-4 py-2.5 text-sm text-neutral-500 hover:bg-surface hover:text-ink"
           >
             {t("nav.signInWebsite")}
           </Link>
@@ -162,7 +162,7 @@ export default function AuthSession() {
   return (
     <Suspense
       fallback={
-        <span className="rounded-lg border border-outline px-3 py-1.5 text-sm font-medium text-muted/50">
+        <span className="rounded-lg border border-outline px-3 py-1.5 text-sm font-medium text-neutral-500/50">
           {t("nav.signIn")}
         </span>
       }

@@ -88,7 +88,7 @@ export default function SignUpForm({ token }: { token: string | null }) {
   if (noToken) {
     return (
       <div className="mt-6 grid gap-4">
-        <p role="alert" className="text-sm text-muted">
+        <p role="alert" className="text-sm text-neutral-500">
           {t("auth.signUpNoToken")}
         </p>
         <Link

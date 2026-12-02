@@ -469,7 +469,7 @@ export default function DataDashboard() {
     : "";
   const embedQs = filterSearchParams(filters);
   const embedUrl = origin
-    ? `${origin}/${locale}/data/embed${embedQs ? `?${embedQs}` : ""}`
+    ? `${origin}/${locale}/network/embed${embedQs ? `?${embedQs}` : ""}`
     : "";
 
   const mapLabels = {

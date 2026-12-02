@@ -93,7 +93,7 @@ export default function EventRegistrationForm({
     return (
       <div className="rounded-2xl border border-border bg-surface p-6">
         <p className="font-semibold text-ink">{t("event.registerDone")}</p>
-        <p className="mt-1 text-sm text-muted">{t("event.registerDoneNote")}</p>
+        <p className="mt-1 text-sm text-neutral-500">{t("event.registerDoneNote")}</p>
         {startDate && (
           <Button type="button" variant="outline" className="mt-4" onClick={downloadIcs}>
             {t("event.addToCalendar")}
@@ -109,7 +109,7 @@ export default function EventRegistrationForm({
       <Input id="event-name" label={t("form.name")} value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
       <Input id="event-email" type="email" label={t("form.email")} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
       <Input id="event-phone" type="tel" label={t("form.phone")} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
-      <label className="flex items-start gap-2 text-sm text-muted">
+      <label className="flex items-start gap-2 text-sm text-neutral-500">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
         {t("event.registerConsent")}
       </label>

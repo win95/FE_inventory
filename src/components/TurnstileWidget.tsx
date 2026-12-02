@@ -81,7 +81,7 @@ export default function TurnstileWidget({
   }, []);
 
   if (!SITE_KEY) {
-    return <p className="text-xs text-muted">{t("lead.turnstileSimulated")}</p>;
+    return <p className="text-xs text-neutral-500">{t("lead.turnstileSimulated")}</p>;
   }
   return <div ref={containerRef} />;
 }

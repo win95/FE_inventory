@@ -367,7 +367,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
                 className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
                   active
                     ? "border-brand bg-brand text-white"
-                    : "border-border bg-white text-muted hover:text-ink"
+                    : "border-border bg-white text-neutral-500 hover:text-ink"
                 }`}
               >
                 {region}
@@ -428,7 +428,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
   const otpBody = (
     <form onSubmit={submitOtp} className="mt-6 grid gap-4">
       <p className="text-lg font-bold text-ink">{t("lead.otpTitle")}</p>
-      <p className="text-sm text-muted">{t("lead.otpHint", { email })}</p>
+      <p className="text-sm text-neutral-500">{t("lead.otpHint", { email })}</p>
       <Input
         id={`${idp}otp`}
         label={t("lead.otpLabel")}
@@ -456,7 +456,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
           type="button"
           onClick={resendCode}
           disabled={resendCooldown > 0}
-          className="h-11 rounded-lg border border-border px-4 text-sm text-muted hover:text-ink disabled:cursor-not-allowed disabled:text-muted/50"
+          className="h-11 rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink disabled:cursor-not-allowed disabled:text-neutral-500/50"
         >
           {resendCooldown > 0
             ? t("lead.otpResendWait", { n: String(resendCooldown) })
@@ -486,7 +486,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
             {leadToken && (
               <Link
                 href={`${withLocale("/signup", locale)}?token=${encodeURIComponent(leadToken)}`}
-                className="inline-flex h-11 items-center rounded-lg border border-border px-4 text-sm text-muted hover:text-ink"
+                className="inline-flex h-11 items-center rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
               >
                 {t("lead.setPasswordNow")}
               </Link>
@@ -495,7 +495,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
               <button
                 type="button"
                 onClick={onDone}
-                className="h-11 rounded-lg border border-border px-4 text-sm text-muted hover:text-ink"
+                className="h-11 rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
               >
                 {t("common.close")}
               </button>
@@ -518,7 +518,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
       ) : missingOptional.length > 0 ? (
         <form onSubmit={saveProfile} className="grid gap-4">
           <p className="text-sm font-medium text-ink">{t("lead.completeTitle")}</p>
-          <p className="text-sm text-muted">{t("lead.completeBody")}</p>
+          <p className="text-sm text-neutral-500">{t("lead.completeBody")}</p>
           {missingOptional.includes("industry") && (
             <Select
               id={`${idp}profile-industry`}
@@ -555,7 +555,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
                       className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
                         active
                           ? "border-brand bg-brand text-white"
-                          : "border-border bg-white text-muted hover:text-ink"
+                          : "border-border bg-white text-neutral-500 hover:text-ink"
                       }`}
                     >
                       {region}
@@ -606,7 +606,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
               <button
                 type="button"
                 onClick={onDone}
-                className="h-11 rounded-lg border border-border px-4 text-sm text-muted hover:text-ink"
+                className="h-11 rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
               >
                 {t("lead.skipProfile")}
               </button>
@@ -627,7 +627,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
             <button
               type="button"
               onClick={onDone}
-              className="h-11 rounded-lg border border-border px-4 text-sm text-muted hover:text-ink"
+              className="h-11 rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
             >
               {t("common.close")}
             </button>
@@ -645,7 +645,7 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
   return (
     <section aria-label="Lead form" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
       <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{t("lead.title")}</h2>
-      <p className="mt-2 max-w-2xl text-muted">{t("lead.subtitle")}</p>
+      <p className="mt-2 max-w-2xl text-neutral-500">{t("lead.subtitle")}</p>
       {body}
     </section>
   );
