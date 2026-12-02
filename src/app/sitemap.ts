@@ -38,7 +38,7 @@ const STATIC_ROUTES: {
   { path: "/partners", priority: 0.6, changeFrequency: "monthly" },
   { path: "/customers", priority: 0.6, changeFrequency: "monthly" },
   { path: "/investors", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/support/faq", priority: 0.6, changeFrequency: "monthly" },
   { path: "/search", priority: 0.5, changeFrequency: "daily" },
 ];
 

@@ -1123,3 +1123,38 @@ export async function fetchFaqs(locale: Locale = "vi", cache?: StrapiCacheMode):
   }));
   return faqs.sort((a, b) => a.order - b.order);
 }
+
+interface StrapiTimelineItem {
+  year?: number;
+  title?: string;
+  description?: string;
+  market?: string;
+  order?: number | null;
+}
+
+/** Mốc lịch sử công ty (template 06, /about). Schema đã có, seed chưa
+ * tạo mục nào nên danh sách rỗng cho tới khi editor nhập trong admin. */
+export interface CmsTimelineItem {
+  year: number;
+  title: string;
+  description: string;
+  market: string | null;
+  order: number;
+}
+
+export async function fetchTimeline(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsTimelineItem[]> {
+  const items = await strapiList<StrapiTimelineItem>("timeline-items", {
+    locale,
+    tag: "strapi:timeline-items",
+    cache,
+    pageSize: 100,
+  });
+  const timeline = items.map((item) => ({
+    year: item.year ?? 0,
+    title: item.title ?? "",
+    description: item.description ?? "",
+    market: item.market ?? null,
+    order: item.order ?? 0,
+  }));
+  return timeline.sort((a, b) => a.order - b.order || a.year - b.year);
+}

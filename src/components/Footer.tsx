@@ -156,7 +156,7 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
           <nav aria-label={t("footer.support")}>
             <p className={COL_TITLE}>{t("footer.support")}</p>
             <ul className="mt-3">
-              <li>{link(t("footer.faq"), withLocale("/faq", locale))}</li>
+              <li>{link(t("footer.faq"), withLocale("/support/faq", locale))}</li>
               <li>
                 {/* Chưa có link — SSO ACM/AAP ở R4 (mục mờ, giữ title giải thích). */}
                 <span title={t("nav.signInSoon")} className="block py-1 text-sm text-neutral-400">
@@ -258,7 +258,7 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
             <button type="button" onClick={() => setCookieOpen(true)} className="hover:text-ink">
               {t("footer.cookieSettings")}
             </button>
-            <Link href={withLocale("/faq", locale)} className="hover:text-ink">
+            <Link href={withLocale("/support/faq", locale)} className="hover:text-ink">
               {t("footer.faq")}
             </Link>
           </div>
