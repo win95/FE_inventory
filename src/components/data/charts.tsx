@@ -9,6 +9,7 @@ import { useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { useLocale } from "../LocaleProvider";
 import { formatCompact, formatNumber } from "@/lib/format";
+import { maxOf, minOf } from "@/lib/utils";
 
 export const CHART_PALETTE = [
   "#16a34a",
@@ -138,8 +139,8 @@ export function LineChart({
   const H = 260;
   const PAD = { l: 48, r: 12, t: 12, b: 28 };
   const values = points.flatMap((p) => [p.value, p.prevValue ?? p.value]);
-  let min = Math.min(...values);
-  let max = Math.max(...values);
+  let min = minOf(values);
+  let max = maxOf(values);
   if (max === min) max = min + 1;
   const pad = (max - min) * 0.1;
   min -= pad;
@@ -232,7 +233,7 @@ export function BarChart({
   const { t } = useLocale();
   const shown = maxRows ? rows.slice(0, maxRows) : rows;
   if (shown.length === 0) return <p className="text-sm text-gray-500">{t("data.noData")}</p>;
-  const max = Math.max(...shown.map((r) => r.value), 1);
+  const max = maxOf(shown.map((r) => r.value), 1);
   return (
     <ul className="space-y-3">
       {shown.map((row, i) => (

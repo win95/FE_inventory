@@ -132,7 +132,7 @@ export default function RadarTopBar({
       ),
     ];
     downloadBlob(
-      new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }),
+      new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" }),
       "awing-data.csv",
     );
   };
@@ -404,16 +404,17 @@ export default function RadarTopBar({
               })),
               t("data.filterAllRegions"),
             )}
-            {filterSelect(
-              t("data.filterVenueType"),
-              filters.venue_type,
-              (v) => onFilterChange({ venue_type: v }),
-              (meta?.dimensions.venue_types ?? []).map((v) => ({
-                code: v.code,
-                label: v.label,
-              })),
-              t("data.filterAllVenueTypes"),
-            )}
+            {tier !== "guest" &&
+              filterSelect(
+                t("data.filterVenueType"),
+                filters.venue_type,
+                (v) => onFilterChange({ venue_type: v }),
+                (meta?.dimensions.venue_types ?? []).map((v) => ({
+                  code: v.code,
+                  label: v.label,
+                })),
+                t("data.filterAllVenueTypes"),
+              )}
             {filterSelect(
               t("data.filterProvince"),
               filters.province,

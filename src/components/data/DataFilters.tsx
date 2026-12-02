@@ -39,9 +39,21 @@ export function parseFilterValues(
   return {
     days,
     region: search.get("region") ?? "",
-    venue_type: search.get("venue_type") ?? "",
+    // Lọc theo loại địa điểm cùng quyền với breakdown by=venue_type (lead
+    // trở lên) — BE trả 403 cho khách, nên khách bỏ qua ?venue_type=.
+    venue_type: tier === "guest" ? "" : (search.get("venue_type") ?? ""),
     province: search.get("province") ?? "",
   };
+}
+
+/** Query string đồng bộ với URL /data và /data/embed (?days=&region=&venue_type=&province=). */
+export function filterSearchParams(values: DataFilterValues): string {
+  const next = new URLSearchParams();
+  if (values.days !== 30) next.set("days", String(values.days));
+  if (values.region) next.set("region", values.region);
+  if (values.venue_type) next.set("venue_type", values.venue_type);
+  if (values.province) next.set("province", values.province);
+  return next.toString();
 }
 
 /** Chuỗi truy vấn cho filter (dùng khi gọi API: from/to tính từ days). */

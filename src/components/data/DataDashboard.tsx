@@ -25,6 +25,7 @@ import RadarExplorer from "./RadarExplorer";
 import RadarMethodology from "./RadarMethodology";
 import {
   filterQuery,
+  filterSearchParams,
   parseFilterValues,
   type DataFilterValues,
 } from "./DataFilters";
@@ -42,6 +43,7 @@ import {
   fetchSnapshot,
   fetchTimeseries,
   getDataTier,
+  isForbidden,
   type BreakdownResponse,
   type DataTier,
   type HexesResponse,
@@ -50,6 +52,7 @@ import {
   type TimeseriesResponse,
 } from "@/lib/data-api";
 import { AUTH_CHANGE_EVENT } from "@/lib/auth";
+import { maxOf } from "@/lib/utils";
 import { useLocale } from "../LocaleProvider";
 
 const RadarMap = dynamic(() => import("./RadarMap"), {
@@ -76,6 +79,7 @@ export default function DataDashboard() {
   const searchParams = useSearchParams();
 
   const [tier, setTier] = useState<DataTier>("guest");
+  const [tierResolved, setTierResolved] = useState(false);
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [trend, setTrend] = useState<TimeseriesResponse | null>(null);
@@ -84,6 +88,8 @@ export default function DataDashboard() {
   const [hexes, setHexes] = useState<HexesResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hexError, setHexError] = useState<string | null>(null);
+  const [venueTypeError, setVenueTypeError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [origin] = useState(() =>
@@ -117,6 +123,8 @@ export default function DataDashboard() {
     setVenueTypes(null);
     setHexes(null);
     setError(null);
+    setHexError(null);
+    setVenueTypeError(null);
     setLoading(true);
   }
 
@@ -148,7 +156,10 @@ export default function DataDashboard() {
     let cancelled = false;
     const detectTier = async () => {
       const { tier: detected } = await getDataTier();
-      if (!cancelled) setTier(detected);
+      if (!cancelled) {
+        setTier(detected);
+        setTierResolved(true);
+      }
     };
     detectTier();
     // §8.1 mục 4 — đăng nhập/đăng xuất GIỮA PHIÊN (không remount):
@@ -177,6 +188,7 @@ export default function DataDashboard() {
   // khi tier cho). Chạy lại khi tier/locale/view/filters đổi. Việc xóa
   // dữ liệu tier cũ đã làm ở render-guard trên, effect này chỉ fetch.
   useEffect(() => {
+    if (!tierResolved) return;
     let cancelled = false;
     (async () => {
       try {
@@ -205,22 +217,40 @@ export default function DataDashboard() {
         ]);
         if (cancelled) return;
         setError(null);
+        setVenueTypeError(null);
         setSnapshot(snap);
         setTrend(ts);
         setProvinces(prov);
         if (tier !== "guest") {
-          const vt = await fetchBreakdown({
-            metric: "connections",
-            by: "venue_type",
-            from,
-            to,
-            region: filters.region || undefined,
-            province: filters.province || undefined,
-            venue_type: filters.venue_type || undefined,
-          });
-          if (!cancelled) setVenueTypes(vt);
+          try {
+            const vt = await fetchBreakdown({
+              metric: "connections",
+              by: "venue_type",
+              from,
+              to,
+              region: filters.region || undefined,
+              province: filters.province || undefined,
+              venue_type: filters.venue_type || undefined,
+            });
+            if (!cancelled) {
+              setVenueTypes(vt);
+              setVenueTypeError(null);
+            }
+          } catch (vtErr) {
+            if (!cancelled) {
+              setVenueTypes(null);
+              setVenueTypeError(
+                isForbidden(vtErr)
+                  ? t("data.lockedVenueType")
+                  : vtErr instanceof Error
+                    ? vtErr.message
+                    : t("data.venueTypeLoadFailed"),
+              );
+            }
+          }
         } else {
           setVenueTypes(null);
+          setVenueTypeError(null);
         }
       } catch (err) {
         if (!cancelled)
@@ -237,7 +267,17 @@ export default function DataDashboard() {
     // (tránh dồn request về /v1, giới hạn 60/phút). Hexes theo view đã
     // có effect riêng (needHexes).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tier, locale, filters.days, filters.region, filters.venue_type, filters.province, from, to]);
+  }, [
+    tierResolved,
+    tier,
+    locale,
+    filters.days,
+    filters.region,
+    filters.venue_type,
+    filters.province,
+    from,
+    to,
+  ]);
 
   // Hexes: chỉ khi cần lớp H3/heatmap và res được phép (không fetch khi
   // res bị khóa hoặc mode tỉnh — mode tỉnh dùng bubbles cho heatmap).
@@ -257,14 +297,24 @@ export default function DataDashboard() {
           region: filters.region || undefined,
           province: filters.province || undefined,
         });
-        if (!cancelled) setHexes(h);
-      } catch {
-        if (!cancelled) setHexes(null);
+        if (!cancelled) {
+          setHexes(h);
+          setHexError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setHexes(null);
+          setHexError(
+            err instanceof Error ? err.message : t("data.hexLoadFailed"),
+          );
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
+    // t đổi identity mỗi render — không đưa vào deps (tránh refetch vô hạn).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needHexes, effRes, to, filters.region, filters.province]);
 
   const bubbles: BubbleDatum[] = useMemo(() => {
@@ -299,12 +349,7 @@ export default function DataDashboard() {
   }, [shownHexes]);
 
   const maxConnections = useMemo(
-    () =>
-      Math.max(
-        ...bubbles.map((b) => b.connections),
-        ...hexData.map((h) => h.connections),
-        1,
-      ),
+    () => maxOf([...bubbles.map((b) => b.connections), ...hexData.map((h) => h.connections)], 1),
     [bubbles, hexData],
   );
 
@@ -327,12 +372,14 @@ export default function DataDashboard() {
 
   const onFilterChange = useCallback(
     (patch: Partial<DataFilterValues>) => {
-      setParams({
-        days: patch.days !== undefined ? String(patch.days) : null,
-        region: patch.region !== undefined ? patch.region : null,
-        venue_type: patch.venue_type !== undefined ? patch.venue_type : null,
-        province: patch.province !== undefined ? patch.province : null,
-      });
+      // Chỉ đụng tới key có trong patch — key không có giữ nguyên trên URL
+      // (đổi số ngày không được xóa region/venue_type/province và ngược lại).
+      const next: Record<string, string | null> = {};
+      if ("days" in patch) next.days = patch.days != null ? String(patch.days) : null;
+      if ("region" in patch) next.region = patch.region ?? null;
+      if ("venue_type" in patch) next.venue_type = patch.venue_type ?? null;
+      if ("province" in patch) next.province = patch.province ?? null;
+      setParams(next);
     },
     [setParams],
   );
@@ -413,7 +460,10 @@ export default function DataDashboard() {
   const shareUrl = origin
     ? `${origin}${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
     : "";
-  const embedUrl = origin ? `${origin}/${locale}/data/embed?from=${from}&to=${to}` : "";
+  const embedQs = filterSearchParams(filters);
+  const embedUrl = origin
+    ? `${origin}/${locale}/data/embed${embedQs ? `?${embedQs}` : ""}`
+    : "";
 
   const mapLabels = {
     connections: snapshot?.labels.connections ?? t("data.metric"),
@@ -466,6 +516,21 @@ export default function DataDashboard() {
             <RadarMethodology />
           ) : (
             <>
+              {hexError ? (
+                <div
+                  role="status"
+                  className="mx-3 mt-2 flex items-start justify-between gap-3 rounded-lg border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
+                >
+                  <span>{hexError}</span>
+                  <button
+                    type="button"
+                    className="shrink-0 text-xs font-medium text-amber-300 underline underline-offset-2 hover:text-amber-100"
+                    onClick={() => setHexError(null)}
+                  >
+                    {t("data.dismissError")}
+                  </button>
+                </div>
+              ) : null}
               <div className="relative h-[520px] min-h-[420px] md:h-[calc(100vh-220px)]">
                 <RadarMap
                   bubbles={bubbles}
@@ -499,6 +564,7 @@ export default function DataDashboard() {
                   trend={trend}
                   provinces={provinces}
                   venueTypes={venueTypes}
+                  venueTypeError={venueTypeError}
                   hexes={shownHexes}
                   view={view === "heatmap" ? "heatmap" : "overview"}
                   chartRef={chartRef}

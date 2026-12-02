@@ -42,14 +42,14 @@ function originOf(url: string | undefined): string | null {
   }
 }
 
-function buildCsp(): string {
+function buildCsp(frameAncestors = "'none'"): string {
   const connectSrc = ["'self'", "https://tiles.openfreemap.org"];
   const scriptSrc = ["'self'", "'unsafe-inline'"];
   // React dev mode cần eval() để dựng lại callstack khi debug; production
   // không dùng eval nên chỉ mở 'unsafe-eval' khi NODE_ENV khác production.
   if (process.env.NODE_ENV !== "production") scriptSrc.push("'unsafe-eval'");
   if (process.env.NEXT_PUBLIC_GTM_ID) scriptSrc.push("https://www.googletagmanager.com");
-  const imgSrc = ["'self'", "data:", "https://lh3.googleusercontent.com", "https://tiles.openfreemap.org"];
+  const imgSrc = ["'self'", "data:", "blob:", "https://lh3.googleusercontent.com", "https://tiles.openfreemap.org"];
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
@@ -73,7 +73,7 @@ function buildCsp(): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${frameAncestors}`,
   ].join("; ");
 }
 
@@ -86,6 +86,21 @@ const securityHeaders = [
   // HSTS chỉ có tác dụng trên HTTPS; trình duyệt bỏ qua header này trên HTTP.
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
+
+// Widget nhúng /[locale]/data/embed: trang DUY NHẤT được phép nằm trong
+// iframe site khác (snippet nhúng ở RadarTopBar). Cùng bộ header nhưng
+// frame-ancestors mở (EMBED_FRAME_ANCESTORS, mặc định *) và không có
+// X-Frame-Options. Header khác giữ nguyên.
+const embedHeaders = securityHeaders
+  .filter((h) => h.key !== "X-Frame-Options")
+  .map((h) =>
+    h.key === "Content-Security-Policy"
+      ? { key: h.key, value: buildCsp(process.env.EMBED_FRAME_ANCESTORS || "*") }
+      : h,
+  );
+// Regex path: mọi path TRỪ [/locale]/data/embed (Next áp mọi rule khớp,
+// nên rule chung phải loại embed thì XFO DENY mới không lọt vào).
+const EMBED_PATH = "(?:[a-z]{2}/)?data/embed(?:/.*)?";
 
 const nextConfig: NextConfig = {
   // Output standalone để chạy trong Docker (xem Dockerfile): server Node
@@ -156,7 +171,10 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: `/:path((?!${EMBED_PATH}$).*)`, headers: securityHeaders },
+      { source: `/:path(${EMBED_PATH})`, headers: embedHeaders },
+    ];
   },
   async redirects() {
     return loadRedirects();

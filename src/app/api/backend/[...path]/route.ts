@@ -13,8 +13,10 @@
 // `x-forwarded-for` để backend biết IP thật khi Frontend chạy sau
 // reverse proxy/CDN.
 import { BACKEND_URL, isBackendConfigured } from "@/lib/backend";
+import { forwardedClientIp } from "@/lib/client-ip";
 
-const FORWARD_REQUEST_HEADERS = ["content-type", "authorization", "accept", "cookie", "x-forwarded-for"] as const;
+// `x-forwarded-for` KHÔNG chuyển nguyên — ghi đè bằng forwardedClientIp().
+const FORWARD_REQUEST_HEADERS = ["content-type", "authorization", "accept", "cookie"] as const;
 const FORWARD_RESPONSE_HEADERS = [
   "content-type",
   "cache-control",
@@ -40,6 +42,8 @@ async function proxy(request: Request, path: string[]): Promise<Response> {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const clientIp = forwardedClientIp(request);
+  if (clientIp) headers.set("x-forwarded-for", clientIp);
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   let res: Response;
   try {

@@ -11,6 +11,7 @@
 
 import { cookies } from "next/headers";
 import { BACKEND_URL, isBackendConfigured } from "@/lib/backend";
+import { forwardedClientIp } from "@/lib/client-ip";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 const ALLOWED_RESOURCES = new Set([
@@ -21,6 +22,9 @@ const ALLOWED_RESOURCES = new Set([
   "hexes",
   "etl",
 ]);
+// Mỗi segment chỉ chữ/số/-/_ — Next đã decode params nên "..%2f" thành
+// "../" trong segment; chặn để không thoát khỏi allowlist (path traversal).
+const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
 
 export async function GET(
   request: Request,
@@ -35,7 +39,13 @@ export async function GET(
     );
   }
   const { path } = await context.params;
-  if (path.length < 2 || path[0] !== "v1" || !ALLOWED_RESOURCES.has(path[1])) {
+  if (
+    path.length < 2 ||
+    path.length > 3 ||
+    path[0] !== "v1" ||
+    !ALLOWED_RESOURCES.has(path[1]) ||
+    !path.every((seg) => SAFE_SEGMENT.test(seg))
+  ) {
     return new Response(
       JSON.stringify({
         error: { code: "not_found", message: "Không tìm thấy" },
@@ -44,7 +54,7 @@ export async function GET(
     );
   }
   const url = new URL(request.url);
-  const target = `${BACKEND_URL}/${path.join("/")}${url.search}`;
+  const target = `${BACKEND_URL}/${path.map((seg) => encodeURIComponent(seg)).join("/")}${url.search}`;
   const headers = new Headers();
   headers.set("accept", "application/json");
   // Lead token do client gửi kèm thắng cookie session (client chỉ gửi
@@ -57,8 +67,9 @@ export async function GET(
     const token = store.get(SESSION_COOKIE)?.value;
     if (token) headers.set("authorization", `Bearer ${token}`);
   }
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) headers.set("x-forwarded-for", forwardedFor);
+  // Ghi đè XFF bằng IP do proxy tin cậy ghi — không chuyển XFF client tự khai.
+  const clientIp = forwardedClientIp(request);
+  if (clientIp) headers.set("x-forwarded-for", clientIp);
   let res: Response;
   try {
     res = await fetch(target, { headers, cache: "no-store" });

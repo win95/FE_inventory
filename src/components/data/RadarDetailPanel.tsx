@@ -13,6 +13,7 @@ import { useDataDashboard } from "@/lib/data-dashboard-store";
 import type { TimeseriesResponse } from "@/lib/data-api";
 import { fetchTimeseries } from "@/lib/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
+import { maxOf, minOf } from "@/lib/utils";
 import { useLocale } from "../LocaleProvider";
 import { Button } from "@/components/shadcn-ui/button";
 
@@ -27,8 +28,8 @@ function Sparkline({
   const W = 280;
   const H = 64;
   const values = points.map((p) => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const min = minOf(values);
+  const max = maxOf(values);
   const span = max - min || 1;
   const path = points
     .map(

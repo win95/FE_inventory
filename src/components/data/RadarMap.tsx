@@ -29,6 +29,7 @@ import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import type { Layer, PickingInfo } from "@deck.gl/core";
 import { cellToLatLng } from "h3-js";
 import { densityColor } from "@/lib/data/radar-scale";
+import { maxOf } from "@/lib/utils";
 import { provinceCentroid } from "@/lib/data/province-centroids";
 import { useLocale } from "../LocaleProvider";
 import { formatNumber } from "@/lib/format";
@@ -116,12 +117,7 @@ export default function RadarMap({
   const [mapError, setMapError] = useState(false);
 
   const maxConnections = useMemo(
-    () =>
-      Math.max(
-        ...bubbles.map((b) => b.connections),
-        ...hexes.map((h) => h.connections),
-        1,
-      ),
+    () => maxOf([...bubbles.map((b) => b.connections), ...hexes.map((h) => h.connections)], 1),
     [bubbles, hexes],
   );
 

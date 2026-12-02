@@ -30,6 +30,8 @@ export const TIER_MAX_DAYS: Record<DataTier, number> = {
 export interface DataAsOf {
   date: string | null;
   updated_at: string | null;
+  /** Trạng thái ETL gần nhất: "ok" | "reconcile_failed" (BE mới có). */
+  status?: string | null;
 }
 
 export interface SnapshotResponse {

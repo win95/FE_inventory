@@ -101,6 +101,7 @@ export default function RadarPanels({
   trend,
   provinces,
   venueTypes,
+  venueTypeError,
   hexes,
   view,
   chartRef,
@@ -111,6 +112,7 @@ export default function RadarPanels({
   trend: TimeseriesResponse | null;
   provinces: BreakdownResponse | null;
   venueTypes: BreakdownResponse | null;
+  venueTypeError: string | null;
   hexes: HexesResponse | null;
   view: "overview" | "heatmap";
   chartRef: React.RefObject<HTMLDivElement | null>;
@@ -337,6 +339,11 @@ export default function RadarPanels({
             message={t("data.lockedVenueType")}
             source="data-overview-venue-type"
           />
+        ) : venueTypeError ? (
+          <section className="rounded-xl border border-red-900/50 bg-red-950/30 p-4">
+            <h2 className="text-sm font-semibold text-neutral-100">{t("data.venueTypeTitle")}</h2>
+            <p className="mt-2 text-sm text-red-300">{venueTypeError}</p>
+          </section>
         ) : venueTypes ? (
           <RadarPanel
             title={t("data.venueTypeTitle")}
