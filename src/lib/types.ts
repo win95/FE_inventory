@@ -150,6 +150,8 @@ export interface CmsResource {
   industry: string | null;
   /** Sản phẩm liên quan — trường mới (RES-01: lọc theo sản phẩm). */
   productSlug: string | null;
+  /** Ảnh bìa (populate cover ở fetchResources, Đợt 2) — null khi chưa có. */
+  coverUrl: string | null;
   publishedDate: string | null;
   /** Nội dung đầy đủ (richtext dạng string). */
   content: string;

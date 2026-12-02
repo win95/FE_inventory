@@ -401,6 +401,7 @@ interface StrapiResourceItem {
   publishedDate?: string | null;
   content?: string;
   product?: { slug?: string } | null;
+  cover?: { url?: string } | null;
 }
 
 interface StrapiEventItem {
@@ -761,7 +762,7 @@ export async function fetchAdFormats(locale: Locale = "vi", cache?: StrapiCacheM
 export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsResource[]> {
   const items = await strapiList<StrapiResourceItem>("resources", {
     locale,
-    populate: "product",
+    populate: "product,cover",
     tag: "strapi:resources",
     cache,
     pageSize: Math.min(limit, 100),
@@ -776,6 +777,7 @@ export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: 
     publishedDate: item.publishedDate ?? null,
     content: item.content ?? "",
     productSlug: item.product?.slug ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
   }));
 }
 
@@ -980,7 +982,7 @@ export async function fetchEventBySlug(locale: Locale, slug: string, cache?: Str
 export async function fetchResourceBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsResource | null> {
   const item = await strapiBySlug<StrapiResourceItem>("resources", slug, {
     locale,
-    populate: "product",
+    populate: "product,cover",
     tag: "strapi:resources",
     cache,
   });
@@ -994,6 +996,7 @@ export async function fetchResourceBySlug(locale: Locale, slug: string, cache?: 
     publishedDate: item.publishedDate ?? null,
     content: item.content ?? "",
     productSlug: item.product?.slug ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
   };
 }
 

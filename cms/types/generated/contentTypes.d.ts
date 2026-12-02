@@ -1249,7 +1249,7 @@ export interface ApiProductProduct extends Struct.CollectionTypeSchema {
 export interface ApiResourceResource extends Struct.CollectionTypeSchema {
   collectionName: 'resources';
   info: {
-    description: 'T\u00E0i nguy\u00EAn (RES-01): Report / Paper / Case study \u2014 hub /resources, l\u1ECDc theo type, ph\u00E2n trang.';
+    description: 'T\u00E0i nguy\u00EAn (RES-01): Report / Paper / Case study \u2014 hub /resources, l\u1ECDc theo type, ph\u00E2n trang. Blocks DZ cho report story (template 15): rich-text / stats / media / cta / hero c\u00F3 s\u1EB5n + moments + chart m\u1EDBi.';
     displayName: 'resource';
     pluralName: 'resources';
     singularName: 'resource';
@@ -1263,6 +1263,22 @@ export interface ApiResourceResource extends Struct.CollectionTypeSchema {
     };
   };
   attributes: {
+    blocks: Schema.Attribute.DynamicZone<
+      [
+        'blocks.block-rich-text',
+        'blocks.block-stats',
+        'blocks.block-media',
+        'blocks.block-cta',
+        'blocks.block-hero',
+        'blocks.block-moments',
+        'blocks.block-chart',
+      ]
+    > &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
     content: Schema.Attribute.RichText &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
