@@ -1,8 +1,9 @@
 // Danh mục 6 sản phẩm + 26 Solution (Docs §2 D-03, §4.1).
 //
 // Nguồn: bản build Figma mới (event-lint-76243320.figma.site, 23/11/2026) —
-// tên, slogan, thứ tự và 26 solution lấy đúng từ mã build đó. Tên sản phẩm
-// và solution GIỮ TIẾNG ANH ở cả 2 locale (theo đúng Figma: mode VI vẫn
+// tên, thứ tự và 26 solution lấy đúng từ mã build đó. Goal, slogan và
+// features lấy đúng từ template 07-component-siteheader.html. Tên sản phẩm,
+// goal và features GIỮ TIẾNG ANH ở cả 2 locale (theo đúng Figma: mode VI vẫn
 // hiện tên sản phẩm bằng tiếng Anh).
 //
 // Đây là dữ liệu điều hướng (IA) cho header/footer/tìm kiếm ở R1-2. Nội
@@ -34,6 +35,10 @@ export interface ProductInfo {
   slug: string;
   name: string;
   slogan: string;
+  /** Mục tiêu (goal) theo template 07 — GIỮ TIẾNG ANH ở cả 2 locale. */
+  goal: string;
+  /** Tính năng hiển thị trong mega menu (text thường, không phải link). */
+  features: string[];
   color: ProductColor;
   solutions: SolutionInfo[];
 }
@@ -42,7 +47,9 @@ export const PRODUCTS: ProductInfo[] = [
   {
     slug: "location-based-channel",
     name: "Location-Based Channel",
-    slogan: "The right people, in the right place, at the right moment.",
+    slogan: "Real-world reach. Relevant context. Meaningful engagement.",
+    goal: "AWARENESS",
+    features: ["Venue Targeting", "Contextual Moments", "Interactive Ad Experiences", "Premium Venues"],
     color: "location",
     solutions: [
       { slug: "interactive-ad-experiences", name: "Interactive Ad Experiences" },
@@ -55,7 +62,9 @@ export const PRODUCTS: ProductInfo[] = [
   {
     slug: "retail-media-activation",
     name: "Retail Media & Activation",
-    slogan: "Put your brand next to the buying decision.",
+    slogan: "Turn shopper moments into action.",
+    goal: "SHOPPER & TRADE",
+    features: ["In-store Media", "Product Trials & Sampling", "Voucher & Promotion", "Commerce Integration"],
     color: "retail",
     solutions: [
       { slug: "in-store-wifi-media", name: "In-Store Wi-Fi Media" },
@@ -68,7 +77,9 @@ export const PRODUCTS: ProductInfo[] = [
   {
     slug: "measurement",
     name: "Measurement",
-    slogan: "Prove impact with real numbers.",
+    slogan: "Measure beyond media delivery.",
+    goal: "EFFECTIVENESS & ROI",
+    features: ["Measured Visits", "Brand Lift Studies", "Conversion & Redemption", "Sales Impact Analysis"],
     color: "measurement",
     solutions: [
       { slug: "footfall-attribution", name: "Footfall Attribution" },
@@ -80,7 +91,9 @@ export const PRODUCTS: ProductInfo[] = [
   {
     slug: "insights",
     name: "Insights",
-    slogan: "Understand consumers through real-world moments.",
+    slogan: "Understand the consumer in context.",
+    goal: "STRATEGY & INSIGHTS",
+    features: ["Consumer Research", "Location Intelligence", "Audience & Behavior", "Market Opportunity"],
     color: "insight",
     solutions: [
       { slug: "audience-insights", name: "Audience Insights" },
@@ -92,7 +105,9 @@ export const PRODUCTS: ProductInfo[] = [
   {
     slug: "network",
     name: "Network",
-    slogan: "The network behind the moments.",
+    slogan: "Powering real-world advertising opportunities at scale.",
+    goal: "INFRASTRUCTURE",
+    features: ["Locations", "Venues", "Connectivity", "Partner Network", "Media Supply"],
     color: "network",
     solutions: [
       { slug: "partner-network", name: "Partner Network" },
@@ -104,7 +119,9 @@ export const PRODUCTS: ProductInfo[] = [
   {
     slug: "ads-manager",
     name: "Ads Manager",
-    slogan: "Plan, track and optimise on your own.",
+    slogan: "Plan, manage and optimize location-based campaigns at scale.",
+    goal: "CAMPAIGN PLATFORM",
+    features: ["Inventory Discovery", "Planning & Forecasting", "Campaign Operations", "Reporting & Optimization", "API & Integrations"],
     color: "adsmanager",
     solutions: [
       { slug: "campaign-builder", name: "Campaign Builder" },

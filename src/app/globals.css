@@ -4,8 +4,8 @@
 
 /* AWING Figma tokens (generated — see Design FE/Design System/README.md) */
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-be-vietnam-pro);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-jakarta);
 }
 
 /* shadcn/ui tokens (Tailwind v4, CSS-first). :root = light (mặc định của
