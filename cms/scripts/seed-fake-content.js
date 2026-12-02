@@ -119,7 +119,7 @@ const SOLUTIONS = [
     sumVi: 'Kích hoạt người mua ngay trong cửa hàng.', sumEn: 'Activate shoppers inside the store.' },
   { slug: 'mall-digital-promotions', name: 'Mall Digital Promotions', product: 'retail-media-activation',
     sumVi: 'Khuyến mãi số tại trung tâm thương mại.', sumEn: 'Digital promotions in malls.' },
-  { slug: 'sampling-and-coupons', name: 'Sampling & Coupons', product: 'retail-media-activation',
+  { slug: 'product-trials-and-sampling', name: 'Product Trials & Sampling', product: 'retail-media-activation',
     sumVi: 'Phát mẫu thử và coupon số tại điểm bán.', sumEn: 'Digital sampling and coupons at the point of sale.' },
   { slug: 'retail-partner-network', name: 'Retail Partner Network', product: 'retail-media-activation',
     sumVi: 'Mạng lưới đối tác bán lẻ trên toàn quốc.', sumEn: 'A nationwide retail partner network.' },

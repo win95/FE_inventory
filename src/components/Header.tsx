@@ -317,6 +317,14 @@ export default function Header({
             <li className="relative" onMouseEnter={() => setOpenMenu("products")}>
               {menuButton("products", t("nav.products"))}
             </li>
+            <li>
+              <Link
+                href={withLocale("/solutions", locale)}
+                className="py-1 text-sm transition-colors hover:text-ink"
+              >
+                {t("nav.solutions")}
+              </Link>
+            </li>
             {dropdown("data", t("nav.data"), dataLinks)}
             {dropdown("insights", t("nav.insights"), insightsLinks)}
             {dropdown("company", t("nav.company"), companyLinks)}
@@ -510,6 +518,13 @@ export default function Header({
                 </Link>
               </div>
             </details>
+            <Link
+              href={withLocale("/solutions", locale)}
+              onClick={() => setDrawerOpen(false)}
+              className="block border-b border-divider py-3 text-sm font-semibold text-ink"
+            >
+              {t("nav.solutions")}
+            </Link>
             {mobileGroup(t("nav.data"), dataLinks)}
             {mobileGroup(t("nav.insights"), insightsLinks)}
             {mobileGroup(t("nav.company"), companyLinks)}
