@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../../Design FE/Design System/tokens/awing.css";
 
-/* TODO: R2 design tokens from Figma */
+/* AWING Figma tokens (generated — see Design FE/Design System/README.md) */
 @theme inline {
   --font-sans: var(--font-inter);
   --font-display: var(--font-be-vietnam-pro);
