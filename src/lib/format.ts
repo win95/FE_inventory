@@ -13,6 +13,21 @@ export function formatDate(iso: string | null | undefined, locale: Locale): stri
   }).format(d);
 }
 
+// Ngày + giờ theo locale (vi: 02/12/2026 09:14, en: Dec 2, 2026, 9:14 AM).
+// Ngày không hợp lệ thì trả chuỗi gốc (không crash trang).
+export function formatDateTime(iso: string | null | undefined, locale: Locale): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+}
+
 // "Hôm nay" — tách ra module riêng vì lint rule react-hooks/purity cấm gọi
 // Date.now()/new Date() trực tiếp trong thân component (kể cả server
 // component, nơi mỗi request chỉ render một lần nên giá trị là ổn định).

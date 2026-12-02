@@ -358,3 +358,45 @@ export async function fetchMe(
     locale,
   );
 }
+
+// ---- Tài khoản website (FE 69, Đợt 4) — /v1/me/* (BE 41-42) ----
+// Chỉ gọi phía server, cùng pattern với fetchMe: server component đọc
+// cookie phiên rồi truyền token vào; trình duyệt không giữ JWT. Các thao
+// tác ghi (PATCH profile, xoá view, xoá tài khoản) đi qua route handler
+// /api/account/* — xem src/app/api/account/.
+
+// GET /v1/me/views — { views: [{ id, name, filters, createdAt, updatedAt }], total, ... }.
+export async function fetchSavedViews(
+  token: string,
+  locale: Locale = "vi",
+): Promise<import("./types").SavedViewsResponse> {
+  return requestJson(
+    "/v1/me/views?limit=50",
+    { method: "GET", headers: { Authorization: `Bearer ${token}` } },
+    locale,
+  );
+}
+
+// GET /v1/me/history — { history: [{ endpoint, filters, viewedAt }], total, ... }.
+export async function fetchHistory(
+  token: string,
+  locale: Locale = "vi",
+): Promise<import("./types").HistoryResponse> {
+  return requestJson(
+    "/v1/me/history?limit=50",
+    { method: "GET", headers: { Authorization: `Bearer ${token}` } },
+    locale,
+  );
+}
+
+// GET /v1/me/documents — { documents: [{ resourceType, resourceSlug, viewedAt }], total, ... }.
+export async function fetchDocuments(
+  token: string,
+  locale: Locale = "vi",
+): Promise<import("./types").DocumentsResponse> {
+  return requestJson(
+    "/v1/me/documents?limit=50",
+    { method: "GET", headers: { Authorization: `Bearer ${token}` } },
+    locale,
+  );
+}

@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { PageShell } from "@/components/page-shell";
+import AuthTabs from "@/components/AuthTabs";
 import SignUpForm from "@/components/SignUpForm";
 import { translate, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
@@ -12,25 +12,22 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/signup">
   return pageMetadata({
     locale: loc,
     path: "/signup",
-    title: translate(loc, "auth.signUpTitle"),
-    description: translate(loc, "auth.signUpSubtitle"),
+    title: translate(loc, "auth.createTitle"),
+    description: translate(loc, "auth.createSubtitle"),
   });
 }
 
 export default async function SignUpPage({
-  params,
   searchParams,
 }: PageProps<"/[locale]/signup">) {
   await connection();
-  const { locale } = await params;
-  const loc = (locale === "en" ? "en" : "vi") as Locale;
   const sp = (await searchParams) ?? {};
   const token = typeof sp.token === "string" ? sp.token : null;
+  const next = typeof sp.next === "string" ? sp.next : null;
 
   return (
-    <PageShell title={translate(loc, "auth.signUpTitle")}>
-      <p>{translate(loc, "auth.signUpSubtitle")}</p>
+    <AuthTabs tab="create" next={next} token={token}>
       <SignUpForm token={token} />
-    </PageShell>
+    </AuthTabs>
   );
 }

@@ -338,6 +338,62 @@ export interface MeProfile {
   grants: { dimension: string; value: string; source: string; grantedAt: string }[];
 }
 
+/** PATCH /v1/me — chỉ gửi trường nào đổi (BE 42). */
+export interface MePatchInput {
+  name?: string | null;
+  phone?: string | null;
+  company?: string | null;
+  industry?: string | null;
+  brand?: string | null;
+  regions?: string[];
+  notes?: string | null;
+  consentMarketing?: boolean;
+}
+
+/** GET /v1/me/views — view đã lưu (filters là dict JSON tự do, BE 41). */
+export interface SavedView {
+  id: number;
+  name: string | null;
+  filters: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavedViewsResponse {
+  views: SavedView[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** GET /v1/me/history — lịch sử truy cập Data API (endpoint dạng /v1/...). */
+export interface HistoryItem {
+  endpoint: string;
+  filters: Record<string, unknown>;
+  viewedAt: string;
+}
+
+export interface HistoryResponse {
+  history: HistoryItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** GET /v1/me/documents — tài liệu đã xem/tải có gate. */
+export interface AccountDocument {
+  resourceType: string | null;
+  resourceSlug: string | null;
+  viewedAt: string;
+}
+
+export interface DocumentsResponse {
+  documents: AccountDocument[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 /** GET /v1/auth/activate?token= — token hợp lệ trả email. */
 export interface ActivationCheckResponse {
   email: string;
