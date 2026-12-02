@@ -28,6 +28,42 @@ function escapeIcsText(value: string): string {
     .replace(/\n/g, "\\n");
 }
 
+export interface EventIcsInput {
+  slug: string;
+  title: string;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+// Nội dung file .ics cho một sự kiện — export để nút "Add to calendar"
+// ở hero trang chi tiết dùng chung (không nhân đôi logic tạo lịch).
+export function buildEventIcs({ slug, title, startDate, endDate }: EventIcsInput): string {
+  const dtStart = toIcsDate(startDate);
+  const dtEnd = toIcsDate(endDate);
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//AWING//Event//EN",
+    "BEGIN:VEVENT",
+    `UID:${slug}@awing.vn`,
+    // DTSTAMP bắt buộc theo RFC 5545 (file cũ thiếu nên một số lịch từ chối).
+    `DTSTAMP:${toIcsDate(new Date().toISOString())}`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd || dtStart}`,
+    `SUMMARY:${escapeIcsText(title)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+}
+
+export function downloadEventIcs(args: EventIcsInput): void {
+  const blob = new Blob([buildEventIcs(args)], { type: "text/calendar" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${args.slug}.ics`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 export default function EventRegistrationForm({
   slug,
   title,
@@ -48,28 +84,7 @@ export default function EventRegistrationForm({
   const [message, setMessage] = useState("");
 
   const downloadIcs = () => {
-    const dtStart = toIcsDate(startDate);
-    const dtEnd = toIcsDate(endDate);
-    const ics = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//AWING//Event//EN",
-      "BEGIN:VEVENT",
-      `UID:${slug}@awing.vn`,
-      // DTSTAMP bắt buộc theo RFC 5545 (file cũ thiếu nên một số lịch từ chối).
-      `DTSTAMP:${toIcsDate(new Date().toISOString())}`,
-      `DTSTART:${dtStart}`,
-      `DTEND:${dtEnd || dtStart}`,
-      `SUMMARY:${escapeIcsText(title)}`,
-      "END:VEVENT",
-      "END:VCALENDAR",
-    ].join("\r\n");
-    const blob = new Blob([ics], { type: "text/calendar" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${slug}.ics`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadEventIcs({ slug, title, startDate, endDate });
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -81,7 +96,7 @@ export default function EventRegistrationForm({
     }
     setState("sending");
     try {
-      await registerEvent(slug, { name: name.trim(), email: email.trim(), phone: phone.trim() || undefined, consent: true, locale }, locale);
+      await registerEvent(slug, { name: name.trim(), email: email.trim(), phone: phone.trim() || undefined, consent: true, locale, eventTitle: title, startDate, endDate });
       setState("done");
     } catch (err: unknown) {
       setState("error");

@@ -155,9 +155,10 @@ export async function subscribeNewsletter(
 
 // Đăng ký sự kiện (FE 36, BE 15): 201 { registrationId, registered,
 // duplicate } — đăng ký trùng email trong 24h trả duplicate=true, không lỗi.
+// eventTitle/startDate/endDate do FE gửi kèm để BE làm email xác nhận + .ics.
 export async function registerEvent(
   slug: string,
-  payload: { name: string; email: string; phone?: string; consent: boolean; locale: string },
+  payload: { name: string; email: string; phone?: string; consent: boolean; locale: string; eventTitle?: string; startDate?: string | null; endDate?: string | null },
   locale: Locale = "vi",
 ): Promise<{ registrationId: number; registered: boolean; duplicate: boolean }> {
   return requestJson<{ registrationId: number; registered: boolean; duplicate: boolean }>(

@@ -410,6 +410,7 @@ interface StrapiEventItem {
   startDate?: string | null;
   endDate?: string | null;
   mode?: string;
+  market?: string;
   location?: string;
   agenda?: { time?: string; title?: string }[];
   speakers?: { name?: string; role?: string; company?: string }[];
@@ -423,6 +424,7 @@ interface StrapiArticleItem {
   publishedDate?: string | null;
   category?: string;
   content?: string;
+  cover?: { url?: string } | null;
   tags?: string[] | null;
 }
 
@@ -794,6 +796,7 @@ export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: str
     startDate: item.startDate ?? null,
     endDate: item.endDate ?? null,
     mode: item.mode ?? null,
+    market: item.market ?? null,
     location: item.location ?? null,
     agenda: (item.agenda ?? []).map((a) => ({ time: a.time ?? "", title: a.title ?? "" })),
     speakers: (item.speakers ?? []).map((sp) => ({
@@ -815,6 +818,7 @@ export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: s
   for (let p = 1; items.length < limit; p++) {
     const chunk = await strapiList<StrapiArticleItem>("articles", {
       locale,
+      populate: "cover",
       tag: "strapi:articles",
       cache,
       pageSize: PAGE,
@@ -831,6 +835,7 @@ export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: s
     content: item.content ?? "",
     publishedDate: item.publishedDate ?? null,
     category: item.category ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
     tags: Array.isArray(item.tags) ? item.tags.filter((t): t is string => typeof t === "string") : [],
   }));
 }
@@ -949,6 +954,7 @@ function mapEvent(item: StrapiEventItem): CmsEvent {
     startDate: item.startDate ?? null,
     endDate: item.endDate ?? null,
     mode: item.mode ?? null,
+    market: item.market ?? null,
     location: item.location ?? null,
     agenda: (item.agenda ?? []).map((a) => ({ time: a.time ?? "", title: a.title ?? "" })),
     speakers: (item.speakers ?? []).map((sp) => ({
@@ -994,6 +1000,7 @@ export async function fetchResourceBySlug(locale: Locale, slug: string, cache?: 
 export async function fetchArticleBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsArticle | null> {
   const item = await strapiBySlug<StrapiArticleItem>("articles", slug, {
     locale,
+    populate: "cover",
     tag: "strapi:articles",
     cache,
   });
@@ -1005,6 +1012,7 @@ export async function fetchArticleBySlug(locale: Locale, slug: string, cache?: S
     content: item.content ?? "",
     publishedDate: item.publishedDate ?? null,
     category: item.category ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
     tags: Array.isArray(item.tags) ? item.tags.filter((t): t is string => typeof t === "string") : [],
   };
 }

@@ -176,6 +176,8 @@ export interface CmsEvent {
   startDate: string | null;
   endDate: string | null;
   mode: string | null;
+  /** Thị trường (enum vn/global/id/th) — dùng cho filter market ở /events. */
+  market: string | null;
   location: string | null;
   agenda: CmsEventAgendaItem[];
   speakers: CmsEventSpeaker[];
@@ -194,6 +196,8 @@ export interface CmsArticle {
   content: string;
   publishedDate: string | null;
   category: string | null;
+  /** Ảnh cover (media Strapi) — dùng cho bài nổi bật ở /news; null khi chưa có ảnh. */
+  coverUrl: string | null;
   /** Tags — trường mới để lọc đa nhãn (hiện chỉ có category). */
   tags: string[];
 }
