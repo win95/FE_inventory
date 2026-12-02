@@ -1,0 +1,210 @@
+[
+  {
+    "index": 1,
+    "file": "01-home-t-home.html",
+    "board_label": "Home · T-Home",
+    "title": "AWING · Home",
+    "uuid": "b2f3165f-3454-4a61-85b6-08dc92d16307",
+    "size_kb": 31.7
+  },
+  {
+    "index": 2,
+    "file": "02-solutions-overview-t-solutionlist.html",
+    "board_label": "Solutions overview · T-SolutionList",
+    "title": "AWING · Solutions",
+    "uuid": "2ebdf969-3a8c-4cbd-ae6e-2ab6e616a459",
+    "size_kb": 20.2
+  },
+  {
+    "index": 3,
+    "file": "03-product-detail-retail-media-and-activation.html",
+    "board_label": "Product detail · Retail Media & Activation",
+    "title": "AWING Retail Media & Activation",
+    "uuid": "59201a50-a1d3-4fc1-b1b5-686f09738e20",
+    "size_kb": 28.6
+  },
+  {
+    "index": 4,
+    "file": "04-network-overview-t-networkoverview.html",
+    "board_label": "Network overview · T-NetworkOverview",
+    "title": "AWING Network data · Overview",
+    "uuid": "70cccedb-2b52-410b-9bd8-967da9bce5e9",
+    "size_kb": 30.5
+  },
+  {
+    "index": 5,
+    "file": "05-resources-hub-t-resourcehub.html",
+    "board_label": "Resources hub · T-ResourceHub",
+    "title": "AWING · Resources",
+    "uuid": "b0edfd13-7b96-4b5a-aba8-0c4be4ed40dd",
+    "size_kb": 19.1
+  },
+  {
+    "index": 6,
+    "file": "06-who-is-awing-t-page.html",
+    "board_label": "Who is AWING · T-Page",
+    "title": "Who is AWING",
+    "uuid": "e736c9cf-df6d-471a-bf5d-a9c411a1d246",
+    "size_kb": 18.4
+  },
+  {
+    "index": 7,
+    "file": "07-component-siteheader.html",
+    "board_label": "Component · SiteHeader",
+    "title": "AWING site header",
+    "uuid": "c956e502-1f43-450f-b24c-d9d38c727d39",
+    "size_kb": 17.4
+  },
+  {
+    "index": 8,
+    "file": "08-component-header-with-products-mega-menu.html",
+    "board_label": "Component · Header with Products mega menu",
+    "title": "AWING · Products mega menu",
+    "uuid": "5a2df84c-5ffa-4b3f-b7c3-fc9644a23269",
+    "size_kb": 8.2
+  },
+  {
+    "index": 9,
+    "file": "09-component-sitefooter.html",
+    "board_label": "Component · SiteFooter",
+    "title": "AWING site footer",
+    "uuid": "0a1999a8-67e8-4f32-bbb3-ce19ea015959",
+    "size_kb": 13.0
+  },
+  {
+    "index": 10,
+    "file": "10-products-overview-t-productlist.html",
+    "board_label": "Products overview · T-ProductList",
+    "title": "AWING · Products",
+    "uuid": "63814061-fefa-4c8b-9f0f-d073c858c8e1",
+    "size_kb": 17.0
+  },
+  {
+    "index": 11,
+    "file": "11-solution-detail-t-solutiondetail.html",
+    "board_label": "Solution detail · T-SolutionDetail",
+    "title": "AWING · Product Trials & Sampling",
+    "uuid": "0bf2669d-479b-41dd-ada6-8deebbf252c6",
+    "size_kb": 21.7
+  },
+  {
+    "index": 12,
+    "file": "12-network-explorer-t-networkexplorer.html",
+    "board_label": "Network Explorer · T-NetworkExplorer",
+    "title": "AWING Network · Explorer",
+    "uuid": "0b16f6d6-4dd6-4536-9a90-7bf679aa59c3",
+    "size_kb": 21.3
+  },
+  {
+    "index": 13,
+    "file": "13-network-heatmap-t-networkmap.html",
+    "board_label": "Network Heatmap · T-NetworkMap",
+    "title": "AWING Network · Heatmap",
+    "uuid": "4af8cce3-0404-4c72-9a48-ad66521265c9",
+    "size_kb": 18.4
+  },
+  {
+    "index": 14,
+    "file": "14-network-region-t-networkregion.html",
+    "board_label": "Network region · T-NetworkRegion",
+    "title": "AWING Network · TP. Hồ Chí Minh",
+    "uuid": "faa34987-c1c8-4fa1-bc26-e36a9fe5725d",
+    "size_kb": 17.4
+  },
+  {
+    "index": 15,
+    "file": "15-report-story-t-reportstory.html",
+    "board_label": "Report story · T-ReportStory",
+    "title": "Report · Consumers accept the value exchange",
+    "uuid": "73670b84-81d4-4343-b72b-97da3172807c",
+    "size_kb": 21.5
+  },
+  {
+    "index": 16,
+    "file": "16-article-case-study-t-article.html",
+    "board_label": "Article / case study · T-Article",
+    "title": "Case study · Circle K",
+    "uuid": "f42d1574-012e-4b83-8711-17b9f6b3a2e0",
+    "size_kb": 18.3
+  },
+  {
+    "index": 17,
+    "file": "17-news-list-t-list.html",
+    "board_label": "News list · T-List",
+    "title": "AWING · News",
+    "uuid": "517d8d96-041e-4f51-abc7-968361d697f5",
+    "size_kb": 14.0
+  },
+  {
+    "index": 18,
+    "file": "18-search-results-t-search.html",
+    "board_label": "Search results · T-Search",
+    "title": "Search results · sampling",
+    "uuid": "025be846-539c-4c3b-be6c-cec0ef9cf6d5",
+    "size_kb": 14.0
+  },
+  {
+    "index": 19,
+    "file": "19-events-t-eventlist.html",
+    "board_label": "Events · T-EventList",
+    "title": "AWING · Events",
+    "uuid": "9c13a9eb-c679-4679-83d6-bd658efa00f6",
+    "size_kb": 13.5
+  },
+  {
+    "index": 20,
+    "file": "20-event-detail-t-eventdetail.html",
+    "board_label": "Event detail · T-EventDetail",
+    "title": "Event · Planning retail media for Tết",
+    "uuid": "a375b2c8-9ddd-4d0e-a835-6011cf638a61",
+    "size_kb": 16.6
+  },
+  {
+    "index": 21,
+    "file": "21-careers-t-joblist.html",
+    "board_label": "Careers · T-JobList",
+    "title": "AWING · Careers",
+    "uuid": "53f1faa6-6d8b-4ed5-bd48-5c991df3836c",
+    "size_kb": 13.3
+  },
+  {
+    "index": 22,
+    "file": "22-job-detail-t-jobdetail.html",
+    "board_label": "Job detail · T-JobDetail",
+    "title": "Job · Senior Frontend Engineer",
+    "uuid": "3818e119-516d-47e5-b0cb-5e29f0720f0f",
+    "size_kb": 15.0
+  },
+  {
+    "index": 23,
+    "file": "23-contact-t-contact.html",
+    "board_label": "Contact · T-Contact",
+    "title": "Contact AWING",
+    "uuid": "b54bee43-1808-44b5-bc59-7c1f741ebf03",
+    "size_kb": 15.4
+  },
+  {
+    "index": 24,
+    "file": "24-wi-fi-user-faq-t-faq.html",
+    "board_label": "Wi-Fi user FAQ · T-FAQ",
+    "title": "Wi-Fi user FAQ",
+    "uuid": "12d54f64-37b3-43fb-8100-c2a1351136a8",
+    "size_kb": 13.4
+  },
+  {
+    "index": 25,
+    "file": "25-log-in-create-account-t-auth.html",
+    "board_label": "Log in / Create account · T-Auth",
+    "title": "AWING · Log in or create an account",
+    "uuid": "6997e01b-883a-44a4-97d1-a91ec5120465",
+    "size_kb": 14.8
+  },
+  {
+    "index": 26,
+    "file": "26-your-account-t-account.html",
+    "board_label": "Your account · T-Account",
+    "title": "AWING · Your account",
+    "uuid": "6f1249a6-32d6-4d06-9266-c5914b997465",
+    "size_kb": 17.0
+  }
+]

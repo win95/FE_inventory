@@ -14,7 +14,7 @@ TOKENS_DIR = DS_ROOT / "tokens"
 GENERATED_DIR = TOKENS_DIR / "generated"
 SEMANTIC_DIR = TOKENS_DIR / "semantic"
 
-LAYERS = ("colors", "seed", "map", "static", "alias")
+LAYERS = ("colors", "seed", "map", "static", "alias", "components")
 
 
 def to_kebab(name: str) -> str:

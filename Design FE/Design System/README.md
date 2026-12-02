@@ -4,7 +4,8 @@
 
 | Thư mục / file | Mô tả |
 |----------------|--------|
-| `colors/`, `map/`, `seed/`, `static/`, `alias/` | Token Figma export (W3C JSON) |
+| `colors/`, `map/`, `seed/`, `static/`, `alias/`, `components/` | Token Figma export (W3C JSON) |
+| `Design system for AWING WEB.fig` | File Figma nguồn |
 | `tokens/generated/*.css` | CSS tương ứng 1–1 mỗi lớp JSON |
 | `tokens/semantic/awing-website.css` | Biến semantic cho 26 template DC (`--red-500`, …) |
 | `tokens/awing.css` | Entry `@import` — template HTML link file này |
