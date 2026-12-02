@@ -10,8 +10,6 @@ import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
   Cell,
   Line,
@@ -24,19 +22,23 @@ import {
 } from "recharts";
 import { DataTable } from "./charts";
 import LockedCard from "./LockedCard";
+import TopRows from "./TopRows";
 import { CHART_PALETTE } from "./charts";
 import type {
   BreakdownResponse,
   DataTier,
   HexesResponse,
-  MetaResponse,
   SnapshotResponse,
   TimeseriesResponse,
 } from "@/lib/data-api";
 import { formatCompact, formatDate, formatNumber } from "@/lib/format";
 import { useLocale } from "../LocaleProvider";
 
-const AXIS_TICK = { fill: "#a3a3a3", fontSize: 11 };
+const AXIS_TICK = {
+  fill: "#a3a3a3",
+  fontSize: 11,
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+};
 const TOOLTIP_STYLE = {
   backgroundColor: "#171717",
   border: "1px solid #404040",
@@ -59,7 +61,7 @@ function RadarPanel({
   const { t } = useLocale();
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-4">
+    <section className="rounded-xl border border-[#222222] bg-[#141414]/70 p-4">
       <h2 className="text-sm font-semibold text-neutral-100">{title}</h2>
       {subtitle ? <p className="mt-0.5 text-xs text-neutral-500">{subtitle}</p> : null}
       <div className="mt-3">{children}</div>
@@ -76,27 +78,8 @@ function RadarPanel({
   );
 }
 
-function KpiCard({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-}) {
-  return (
-    <div className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-3">
-      <p className="text-[11px] text-neutral-500">{label}</p>
-      <p className="mt-0.5 text-xl font-bold tabular-nums text-neutral-100">{value}</p>
-      {sub ? <p className="mt-0.5 text-[11px] text-neutral-500">{sub}</p> : null}
-    </div>
-  );
-}
-
 export default function RadarPanels({
   tier,
-  meta,
   snapshot,
   trend,
   provinces,
@@ -105,9 +88,9 @@ export default function RadarPanels({
   hexes,
   view,
   chartRef,
+  onSelectProvinceByCode,
 }: {
   tier: DataTier;
-  meta: MetaResponse | null;
   snapshot: SnapshotResponse | null;
   trend: TimeseriesResponse | null;
   provinces: BreakdownResponse | null;
@@ -116,6 +99,8 @@ export default function RadarPanels({
   hexes: HexesResponse | null;
   view: "overview" | "heatmap";
   chartRef: React.RefObject<HTMLDivElement | null>;
+  /** Bấm 1 hàng Top tỉnh → bay tới tỉnh đó + mở panel chi tiết. */
+  onSelectProvinceByCode?: (code: string) => void;
 }) {
   const { locale, t } = useLocale();
 
@@ -134,9 +119,6 @@ export default function RadarPanels({
       .sort((a, b) => b.connections - a.connections);
   }, [hexes]);
 
-  const metaLabel = (key: string): string | undefined =>
-    meta?.metrics.find((m) => m.key === key)?.label;
-
   const timelineData = (trend?.points ?? []).map((p) => ({
     label: p.period.slice(5),
     value: p.value,
@@ -144,56 +126,14 @@ export default function RadarPanels({
   }));
 
   return (
-    <div className="border-t border-neutral-800 bg-neutral-950 px-3 py-4">
+    <div className="border-t border-dashed border-[#222222] bg-[#0f0f0f] px-3 py-4">
       {snapshot ? (
-        <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            <KpiCard
-              label={snapshot.labels.connections ?? t("data.metric")}
-              value={formatNumber(snapshot.connections, locale)}
-              sub={`${t("data.perDay", { value: formatNumber(snapshot.per_day, locale) })} · ${t("data.perMinute", { value: formatNumber(snapshot.per_minute, locale, 2) })}`}
-            />
-            <KpiCard
-              label={snapshot.labels.venues ?? t("data.metric")}
-              value={formatNumber(snapshot.venues, locale)}
-            />
-            <KpiCard
-              label={snapshot.labels.partners ?? t("data.metric")}
-              value={formatNumber(snapshot.partners, locale)}
-            />
-            <KpiCard
-              label={t("data.provincesCovered")}
-              value={`${formatNumber(snapshot.provinces_covered, locale)}/34`}
-              sub={
-                snapshot.growth_pct !== null
-                  ? `${t("data.growth")}: ${snapshot.growth_pct > 0 ? "+" : ""}${formatNumber(snapshot.growth_pct, locale, 1)}%`
-                  : undefined
-              }
-            />
-            {tier !== "guest" ? (
-              <>
-                <KpiCard
-                  label={snapshot.labels.views ?? metaLabel("views") ?? "Views"}
-                  value={formatNumber(snapshot.views, locale)}
-                />
-                <KpiCard
-                  label={metaLabel("connections_per_venue") ?? "Connections/venue"}
-                  value={formatNumber(
-                    snapshot.venues > 0 ? snapshot.connections / snapshot.venues : 0,
-                    locale,
-                    1,
-                  )}
-                />
-              </>
-            ) : null}
-          </div>
-          <p className="mt-2 text-xs text-neutral-500">
-            {t("data.updatedAt", {
-              date: formatDate(snapshot.asOf.updated_at ?? snapshot.asOf.date, locale),
-            })}
-            {snapshot.clamped ? ` · ${t("data.clampedNote")}` : ""}
-          </p>
-        </>
+        <p className="font-mono text-xs text-neutral-500">
+          {t("data.updatedAt", {
+            date: formatDate(snapshot.asOf.updated_at ?? snapshot.asOf.date, locale),
+          })}
+          {snapshot.clamped ? ` · ${t("data.clampedNote")}` : ""}
+        </p>
       ) : null}
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
@@ -283,41 +223,18 @@ export default function RadarPanels({
               />
             }
           >
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart
-                layout="vertical"
-                data={provinces.rows.slice(0, 9).map((r) => ({
-                  label: r.label,
-                  value: r.value,
-                }))}
-                margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid stroke="#262626" horizontal={false} />
-                <XAxis
-                  type="number"
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(v: number) => formatCompact(v, locale)}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="label"
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  width={110}
-                />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  formatter={(v: unknown) => [
-                    formatNumber(typeof v === "number" ? v : 0, locale),
-                    provinces.label,
-                  ]}
-                />
-                <Bar dataKey="value" fill="#4ade80" radius={[0, 4, 4, 0]} barSize={16} />
-              </BarChart>
-            </ResponsiveContainer>
+            <TopRows
+              rows={provinces.rows.slice(0, 9).map((r) => ({
+                label: r.label,
+                value: r.value,
+                sharePct: r.share_pct,
+                color: "#4ade80",
+                code: r.key,
+              }))}
+              onSelect={(row) =>
+                onSelectProvinceByCode?.(row.code ?? row.label)
+              }
+            />
             {provinces.other ? (
               <p className="mt-2 text-xs text-neutral-500">
                 {provinces.other.label}: {formatNumber(provinces.other.value, locale)} ·{" "}
@@ -387,22 +304,14 @@ export default function RadarPanels({
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
-            <ul className="mt-2 space-y-1.5 text-xs">
-              {venueTypes.rows.map((r, i) => (
-                <li key={r.label} className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-neutral-300">
-                    <span
-                      className="inline-block h-2.5 w-2.5 rounded-sm"
-                      style={{ backgroundColor: CHART_PALETTE[i % CHART_PALETTE.length] }}
-                    />
-                    {r.label}
-                  </span>
-                  <span className="tabular-nums text-neutral-400">
-                    {formatNumber(r.value, locale)} ({formatNumber(r.share_pct, locale, 1)}%)
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <TopRows
+              rows={venueTypes.rows.map((r, i) => ({
+                label: r.label,
+                value: r.value,
+                sharePct: r.share_pct,
+                color: CHART_PALETTE[i % CHART_PALETTE.length],
+              }))}
+            />
             {venueTypes.note ? (
               <p className="mt-2 text-xs text-neutral-500">{venueTypes.note}</p>
             ) : null}

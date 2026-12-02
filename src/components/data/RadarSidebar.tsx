@@ -4,33 +4,29 @@
 
 "use client";
 
-import { BookOpen, Compass, Flame, LayoutDashboard, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Compass, Flame, LayoutDashboard, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import type { DashboardView } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
-import { densityCss } from "@/lib/data/radar-scale";
 import { useLocale } from "../LocaleProvider";
 import { Switch } from "@/components/shadcn-ui/switch";
-import { formatCompact, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 
 const VIEW_ICONS = {
   overview: LayoutDashboard,
   explorer: Compass,
   heatmap: Flame,
-  methodology: BookOpen,
 } as const;
 
 const VIEW_TITLE_KEYS = {
   overview: "data.title",
   explorer: "data.explorerTitle",
   heatmap: "data.heatmapTitle",
-  methodology: "data.methodologyTitle",
 } as const;
 
 export default function RadarSidebar({
   view,
   onViewChange,
   asOf,
-  maxConnections,
   res,
   onResChange,
   resLocked,
@@ -41,8 +37,6 @@ export default function RadarSidebar({
   onViewChange: (v: DashboardView) => void;
   /** Ngày cập nhật dữ liệu (asOf) — null khi chưa tải. */
   asOf: string | null;
-  /** Giá trị connections lớn nhất đang hiển thị (cho chú giải). */
-  maxConnections: number;
   /** Độ phân giải H3 của view heatmap. */
   res: "province" | 7 | 8;
   onResChange: (r: "province" | 7 | 8) => void;
@@ -57,7 +51,6 @@ export default function RadarSidebar({
   const toggleLayer = useDataDashboard((s) => s.toggleLayer);
 
   const showLayers = view === "overview" || view === "heatmap";
-  const legendStops = [0, 0.25, 0.5, 0.75, 1];
 
   const content = (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-3">
@@ -103,6 +96,7 @@ export default function RadarSidebar({
             {(
               [
                 ["nodes", "data.radar.layerNodes"],
+                ["fill", "data.radar.layerFill"],
                 ["hexes", "data.radar.layerHexes"],
                 ["heatmap", "data.radar.layerHeatmap"],
               ] as const
@@ -155,36 +149,12 @@ export default function RadarSidebar({
               </div>
             </div>
           ) : null}
-
-          <div className="mt-4">
-            <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-              {t("data.radar.legend")} — {t("data.radar.legendDensity")}
-            </p>
-            <div
-              className="mt-2 h-2 w-full rounded-full"
-              style={{
-                background: `linear-gradient(90deg, ${legendStops
-                  .map(
-                    (s) =>
-                      `${densityCss(Math.max(1, Math.round(maxConnections * s)), Math.max(maxConnections, 2))} ${s * 100}%`,
-                  )
-                  .join(", ")})`,
-              }}
-              aria-hidden="true"
-            />
-            <div className="mt-1 flex justify-between text-[11px] text-neutral-500">
-              <span>{t("data.radar.legendLow")}</span>
-              <span>
-                {formatCompact(Math.max(maxConnections, 1), locale)} {t("data.radar.legendHigh")}
-              </span>
-            </div>
-          </div>
         </div>
       ) : null}
 
       {asOf && (sidebarOpen || mobileOpen) ? (
-        <div className="mt-auto border-t border-neutral-800 pt-3">
-          <p className="px-1 text-[11px] text-neutral-500">
+        <div className="mt-auto border-t border-[#222222] pt-3">
+          <p className="px-1 font-mono text-[11px] text-neutral-500">
             {t("data.radar.freshness")}: {formatDate(asOf, locale)}
           </p>
         </div>
@@ -196,7 +166,7 @@ export default function RadarSidebar({
     <>
       {/* Desktop: cố định, thu gọn thành icon-only. */}
       <aside
-        className={`hidden shrink-0 border-r border-neutral-800 bg-neutral-950 transition-all duration-200 md:block ${
+        className={`hidden shrink-0 border-r border-[#222222] bg-[#0f0f0f] transition-all duration-200 md:block ${
           sidebarOpen ? "w-60" : "w-14"
         }`}
         aria-label={t("data.title")}
@@ -231,7 +201,7 @@ export default function RadarSidebar({
             onClick={onCloseMobile}
             className="absolute inset-0 bg-black/60"
           />
-          <aside className="absolute left-0 top-0 h-full w-72 border-r border-neutral-800 bg-neutral-950">
+          <aside className="absolute left-0 top-0 h-full w-72 border-r border-[#222222] bg-[#0f0f0f]">
             <div className="flex justify-end p-2">
               <button
                 type="button"

@@ -22,7 +22,8 @@ import RadarSidebar from "./RadarSidebar";
 import RadarPanels from "./RadarPanels";
 import RadarDetailPanel from "./RadarDetailPanel";
 import RadarExplorer from "./RadarExplorer";
-import RadarMethodology from "./RadarMethodology";
+import KpiStrip from "./KpiStrip";
+import { Skeleton } from "@/components/shadcn-ui/skeleton";
 import {
   filterQuery,
   filterSearchParams,
@@ -32,6 +33,7 @@ import {
 import type { BubbleDatum, HexDatum } from "./RadarMap";
 import { provinceCentroid } from "@/lib/data/province-centroids";
 import {
+  parseDashboardView,
   useDataDashboard,
   type DashboardView,
   type MapSelection,
@@ -52,7 +54,6 @@ import {
   type TimeseriesResponse,
 } from "@/lib/data-api";
 import { AUTH_CHANGE_EVENT } from "@/lib/auth";
-import { maxOf } from "@/lib/utils";
 import { useLocale } from "../LocaleProvider";
 
 const RadarMap = dynamic(() => import("./RadarMap"), {
@@ -128,7 +129,8 @@ export default function DataDashboard() {
     setLoading(true);
   }
 
-  const view = (searchParams.get("view") as DashboardView) || "overview";
+  // ?view=methodology cũ (đã bỏ) rớt về overview nhờ parseDashboardView.
+  const view = parseDashboardView(searchParams.get("view"));
   const filters: DataFilterValues = useMemo(
     () => parseFilterValues(searchParams, tier),
     [searchParams, tier],
@@ -348,11 +350,6 @@ export default function DataDashboard() {
       }));
   }, [shownHexes]);
 
-  const maxConnections = useMemo(
-    () => maxOf([...bubbles.map((b) => b.connections), ...hexData.map((h) => h.connections)], 1),
-    [bubbles, hexData],
-  );
-
   const setParams = useCallback(
     (patch: Record<string, string | null>) => {
       const next = new URLSearchParams(searchParams.toString());
@@ -402,6 +399,16 @@ export default function DataDashboard() {
       setFlyTo(b.code);
     },
     [select],
+  );
+
+  // Bấm hàng Top tỉnh → tìm bubble theo mã tỉnh rồi chọn + bay tới
+  // (giống hệt bấm bong bóng trên bản đồ).
+  const onSelectProvinceByCode = useCallback(
+    (code: string) => {
+      const b = bubbles.find((x) => x.code === code);
+      if (b) onSelectProvince(b);
+    },
+    [bubbles, onSelectProvince],
   );
 
   const onSelectHex = useCallback(
@@ -473,7 +480,7 @@ export default function DataDashboard() {
   return (
     // pt-16: né header site (fixed, cao 65px) — không có offset này thì
     // top bar (tab view) nằm dưới header và không bấm được.
-    <div className="dark bg-neutral-950 pt-16 text-neutral-200">
+    <div className="dark radar-dots bg-[#0f0f0f] pt-16 text-neutral-200">
       <RadarTopBar
         view={view}
         onViewChange={onViewChange}
@@ -497,7 +504,6 @@ export default function DataDashboard() {
           view={view}
           onViewChange={onViewChange}
           asOf={snapshot?.asOf.date ?? null}
-          maxConnections={maxConnections}
           res={res}
           onResChange={onResChange}
           resLocked={resLocked}
@@ -512,11 +518,8 @@ export default function DataDashboard() {
             </div>
           ) : null}
 
-          {view === "methodology" ? (
-            <RadarMethodology />
-          ) : (
-            <>
-              {hexError ? (
+          <>
+            {hexError ? (
                 <div
                   role="status"
                   className="mx-3 mt-2 flex items-start justify-between gap-3 rounded-lg border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
@@ -537,6 +540,7 @@ export default function DataDashboard() {
                   hexes={hexData}
                   hexMode={effRes}
                   showNodes={layers.nodes}
+                  showFill={layers.fill}
                   showHexes={layers.hexes}
                   showHeatmap={layers.heatmap}
                   flyToProvince={flyTo}
@@ -544,6 +548,16 @@ export default function DataDashboard() {
                   onSelectHex={onSelectHex}
                   labels={mapLabels}
                 />
+                {/* Dải KPI nổi trên bản đồ (hero kiểu Radar).
+                    pointer-events-none để kéo/zoom bản đồ bên dưới vẫn
+                    được; khi panel chi tiết mở thì dải co lại tránh bị che. */}
+                <div
+                  className={`pointer-events-none absolute left-3 top-3 z-10 ${
+                    shownSelection ? "right-3 md:right-[21.5rem]" : "right-3"
+                  }`}
+                >
+                  <KpiStrip tier={tier} meta={meta} snapshot={snapshot} />
+                </div>
                 <RadarDetailPanel
                   selection={shownSelection}
                   from={from}
@@ -552,14 +566,18 @@ export default function DataDashboard() {
                 />
               </div>
 
-              {view === "explorer" ? (
-                <div className="border-t border-neutral-800">
+              {loading && !snapshot ? (
+                <div className="grid gap-3 border-t border-dashed border-[#222222] bg-[#0f0f0f] px-3 py-4 lg:grid-cols-2">
+                  <Skeleton className="h-[320px] w-full bg-neutral-800/70" />
+                  <Skeleton className="h-[320px] w-full bg-neutral-800/70" />
+                </div>
+              ) : view === "explorer" ? (
+                <div className="border-t border-dashed border-[#222222]">
                   <RadarExplorer tier={tier} meta={meta} filters={filters} />
                 </div>
               ) : (
                 <RadarPanels
                   tier={tier}
-                  meta={meta}
                   snapshot={snapshot}
                   trend={trend}
                   provinces={provinces}
@@ -568,13 +586,10 @@ export default function DataDashboard() {
                   hexes={shownHexes}
                   view={view === "heatmap" ? "heatmap" : "overview"}
                   chartRef={chartRef}
+                  onSelectProvinceByCode={onSelectProvinceByCode}
                 />
               )}
-              {loading && !snapshot ? (
-                <p className="px-4 pb-4 text-sm text-neutral-500">{t("data.loading")}</p>
-              ) : null}
-            </>
-          )}
+          </>
         </main>
       </div>
     </div>

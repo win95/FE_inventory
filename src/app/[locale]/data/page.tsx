@@ -1,8 +1,9 @@
 // Trang /data thống nhất kiểu Cloudflare Radar (P1–P4).
 //
 // 4 route cũ (/data, /data/explorer, /data/heatmap, /data/methodology)
-// gộp thành 1 trang: ?view=overview|explorer|heatmap|methodology
-// (mặc định overview). 3 route cũ đã XÓA hẳn (D3 đổi 2026-12-01 23:20).
+// gộp thành 1 trang: ?view=overview|explorer|heatmap
+// (mặc định overview; view methodology đã BỎ 2026-12-02).
+// 3 route cũ đã XÓA hẳn (D3 đổi 2026-12-01 23:20).
 // /data/embed KHÔNG đụng.
 //
 // Số liệu từ Data API v1 qua /api/data (src/lib/data-api.ts), giữ ma

@@ -123,12 +123,11 @@ export default function Header({
     };
   }, [openMenu]);
 
-  // Data (Radar): 4 view của trang /data thống nhất.
+  // Data (Radar): 3 view của trang /data thống nhất.
   const dataLinks: MenuLink[] = [
     { label: t("nav.dataOverview"), href: withLocale("/data", locale) },
     { label: t("nav.dataExplorer"), href: withLocale("/data?view=explorer", locale) },
     { label: t("nav.dataHeatmap"), href: withLocale("/data?view=heatmap", locale) },
-    { label: t("nav.dataMethodology"), href: withLocale("/data?view=methodology", locale) },
   ];
   const insightsLinks: MenuLink[] = [
     { label: t("nav.resReports"), href: withLocale("/resources?type=report", locale) },

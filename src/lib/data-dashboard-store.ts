@@ -9,17 +9,16 @@
 
 import { create } from "zustand";
 
-export type DashboardView = "overview" | "explorer" | "heatmap" | "methodology";
+export type DashboardView = "overview" | "explorer" | "heatmap";
 
 export const DASHBOARD_VIEWS: DashboardView[] = [
   "overview",
   "explorer",
   "heatmap",
-  "methodology",
 ];
 
 export function parseDashboardView(raw: string | null): DashboardView {
-  if (raw === "explorer" || raw === "heatmap" || raw === "methodology") return raw;
+  if (raw === "explorer" || raw === "heatmap") return raw;
   return "overview";
 }
 
@@ -51,6 +50,8 @@ export interface LayerVisibility {
   nodes: boolean;
   hexes: boolean;
   heatmap: boolean;
+  /** Tô màu từng tỉnh theo lượt tiếp cận (choropleth, GeoJSON tĩnh). */
+  fill: boolean;
 }
 
 interface DashboardState {
@@ -67,7 +68,7 @@ interface DashboardState {
 }
 
 export const useDataDashboard = create<DashboardState>()((set) => ({
-  layers: { nodes: true, hexes: true, heatmap: false },
+  layers: { nodes: true, hexes: true, heatmap: false, fill: true },
   selection: null,
   sidebarOpen: true,
   detailOpen: false,

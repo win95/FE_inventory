@@ -85,3 +85,18 @@ body {
   margin: 0;
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Trang /data Radar: nền chấm mờ kiểu Cloudflare Radar (rất nhẹ, chỉ
+   thấy trên nền tối của dashboard). */
+.radar-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Dải KPI cuộn ngang trên mobile: ẩn thanh cuộn cho gọn. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -199,7 +199,7 @@ export default function RadarTopBar({
   );
 
   return (
-    <header className="sticky top-16 z-30 border-b border-neutral-800 bg-neutral-950">
+    <header className="sticky top-16 z-30 border-b border-[#222222] bg-[#0f0f0f]">
       <div className="flex min-h-12 flex-wrap items-center gap-2 px-3 py-1">
         <TooltipProvider>
           <Tooltip>
@@ -226,13 +226,12 @@ export default function RadarTopBar({
           onValueChange={(v) => onViewChange(v as DashboardView)}
           className="ml-1"
         >
-          {/* flex-wrap + h-auto: ở 390px 4 tab không vừa 1 hàng (TabsList
-              mặc định inline-flex w-fit không wrap → tràn 87px). */}
-          <TabsList className="h-auto flex-wrap justify-start bg-neutral-900 p-0.5">
+          {/* flex-wrap + h-auto: ở 390px 3 tab không vừa 1 hàng (TabsList
+              mặc định inline-flex w-fit không wrap → tràn). */}
+          <TabsList className="h-auto flex-wrap justify-start bg-[#141414] p-0.5">
             {viewTab("overview", t("data.title"))}
             {viewTab("explorer", t("data.explorerTitle"))}
             {viewTab("heatmap", t("data.heatmapTitle"))}
-            {viewTab("methodology", t("data.methodologyTitle"))}
           </TabsList>
         </Tabs>
 
@@ -383,7 +382,7 @@ export default function RadarTopBar({
         </Dialog>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-neutral-800/70 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3 border-t border-dashed border-[#222222] px-3 py-2">
         <button
           type="button"
           onClick={onToggleFilters}
