@@ -269,12 +269,12 @@ export default function RadarMap({
         style={{ width: "100%", height: "100%" }}
       >
         <DeckOverlay layers={layers} />
-        <NavigationControl position="top-right" showCompass={false} />
+        <NavigationControl position="bottom-right" showCompass={false} />
       </Map>
       <button
         type="button"
         onClick={resetView}
-        className="absolute right-2 top-24 rounded-md border border-neutral-700 bg-neutral-900/90 px-2 py-1 text-xs font-medium text-neutral-200 shadow hover:bg-neutral-800"
+        className="absolute bottom-32 right-2 rounded-md border border-neutral-700 bg-neutral-900/90 px-2 py-1 text-xs font-medium text-neutral-200 shadow hover:bg-neutral-800"
         aria-label={t("data.radar.resetView")}
       >
         {t("data.radar.resetView")}
