@@ -43,13 +43,13 @@ function originOf(url: string | undefined): string | null {
 }
 
 function buildCsp(): string {
-  const connectSrc = ["'self'"];
+  const connectSrc = ["'self'", "https://tiles.openfreemap.org"];
   const scriptSrc = ["'self'", "'unsafe-inline'"];
   // React dev mode cần eval() để dựng lại callstack khi debug; production
   // không dùng eval nên chỉ mở 'unsafe-eval' khi NODE_ENV khác production.
   if (process.env.NODE_ENV !== "production") scriptSrc.push("'unsafe-eval'");
   if (process.env.NEXT_PUBLIC_GTM_ID) scriptSrc.push("https://www.googletagmanager.com");
-  const imgSrc = ["'self'", "data:", "https://lh3.googleusercontent.com"];
+  const imgSrc = ["'self'", "data:", "https://lh3.googleusercontent.com", "https://tiles.openfreemap.org"];
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
@@ -57,6 +57,16 @@ function buildCsp(): string {
     `img-src ${imgSrc.join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${connectSrc.filter(Boolean).join(" ")}`,
+    // FE Radar (/data): nền bản đồ OpenFreeMap dark — style JSON + vector
+    // tile + glyph lấy qua fetch (connect-src), sprite + raster PNG qua
+    // img. Chỉ mở đúng host này, không mở tile host chung.
+    // MapLibre GL tạo web worker từ Blob URL để parse vector tile — CSP
+    // không có worker-src thì trình duyệt fallback sang script-src và
+    // chặn worker (basemap không render được). Mở worker-src + child-src
+    // (fallback cho trình duyệt cũ) với blob:; KHÔNG mở blob: trong
+    // script-src để tránh nới lỏng thực thi script.
+    "worker-src 'self' blob:",
+    "child-src blob:",
     // FE 50: bản đồ Google Maps nhúng trên /contact (iframe www.google.com).
     // Chỉ mở đúng origin này — không mở frame-src chung cho mọi site.
     "frame-src https://www.google.com",

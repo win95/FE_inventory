@@ -104,7 +104,7 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
           <p>{t("footer.dataResources")}</p>
           <ul>
             {/* Data: chỉ Bản đồ nhiệt có trang ở R1; 3 mục còn lại thuộc R2. */}
-            <li>{link(t("nav.dataHeatmap"), withLocale("/data/heatmap", locale))}</li>
+            <li>{link(t("nav.dataHeatmap"), withLocale("/data?view=heatmap", locale))}</li>
             <li>{link(t("nav.resReports"), withLocale("/resources?type=report", locale))}</li>
             <li>{link(t("nav.resPapers"), withLocale("/resources?type=paper", locale))}</li>
             <li>{link(t("nav.resCaseStudies"), withLocale("/resources?type=case-study", locale))}</li>

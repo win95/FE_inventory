@@ -451,7 +451,7 @@ không có thẻ venue (đã bỏ theo quyết định của tran).
   gắn ở `[locale]/layout.tsx` (SearchAction thêm ở R1-5 khi `/search` có
   thật). `src/app/sitemap.ts` (4 route tĩnh × 2 locale) và
   `src/app/robots.ts` (chặn `/api/`) — route động bổ sung ở R1-3/R1-4.
-  Domain lấy từ `NEXT_PUBLIC_SITE_URL` (mặc định https://awing.vn).
+  Domain lấy từ `NEXT_PUBLIC_SITE_URL` (mặc định https://awing.cloud).
   Mỗi trang hiện tại có đúng 1 h1 (riêng /advertisers không có h1 theo
   Figma). Lưu ý: `lang` của `<html>` trong HTML trả về vẫn là `vi`
   (layout gốc tĩnh); `LocaleProvider` đổi `document.documentElement.lang`
@@ -1004,7 +1004,7 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   `quay.io/keycloak/keycloak:26.8.2`, `start-dev --import-realm`, cổng
   `8080`, healthcheck `/health/ready` cổng quản trị 9000). Keycloak
   cần ~1GB RAM và 30–60s để lên lần đầu. Trên k8s đã chuyển sang
-  `start --import-realm` + `KC_HOSTNAME=https://auth.awing.vn`
+  `start --import-realm` + `KC_HOSTNAME=https://auth.awing.cloud`
   (`BE_inventory/k8s/keycloak.yaml`) — xem BE `docs/docker-k8s.md` §5.
 - **Realm import sẵn:** `./keycloak/realm-awing.json` — realm `awing`
   (locale mặc định vi, đăng ký tự do TẮT, đăng nhập bằng email BẬT) +
@@ -1027,7 +1027,7 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   URL cũ thiếu `/api` đã 404, sửa 2026-12-01): `http://localhost:3000`
   và `http://127.0.0.1:3100` (+ các biến thể 127.0.0.1:3000,
   localhost:3100). Production thêm
-  `https://awing.vn/api/backend/api/auth/keycloak/callback` trong Admin
+  `https://awing.cloud/api/backend/api/auth/keycloak/callback` trong Admin
   Console (Clients → awing-web → Valid redirect URIs).
 - **Client `awing-be` — BE gọi Admin API:** confidential, chỉ client
   credentials (`standardFlowEnabled: false`,
@@ -1108,7 +1108,7 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
   policy, `directAccessGrantsEnabled`) phải làm tay trong Admin Console
   hoặc xoá volume `keycloak-db-data` để import lại.
 - **Production:** trên k8s đã làm sẵn — command `start` +
-  `KC_HOSTNAME=https://auth.awing.vn` + TLS ở Ingress
+  `KC_HOSTNAME=https://auth.awing.cloud` + TLS ở Ingress
   (`BE_inventory/k8s/keycloak.yaml`); KHÔNG chạy `start-dev` ngoài
   local (HTTP, không kiểm tra hostname). Dữ liệu Keycloak (user,
   realm) nằm trong volume `keycloak-db-data` — backup cùng 2 volume
@@ -1201,5 +1201,5 @@ chính, tìm bug, tối ưu code, hoàn thiện kiến trúc, cập nhật lại
 - Keycloak: cùng compose BE trên VPS (hoặc k8s,
   `BE_inventory/k8s/keycloak.yaml`); backup thêm volume
   `keycloak-db-data` (user + realm). Production KHÔNG dùng `start-dev`
-  — trên k8s đã là `start` + `KC_HOSTNAME=https://auth.awing.vn` + TLS
+  — trên k8s đã là `start` + `KC_HOSTNAME=https://auth.awing.cloud` + TLS
   (mục 6.19).

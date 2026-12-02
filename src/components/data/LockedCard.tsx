@@ -11,31 +11,46 @@ export default function LockedCard({
   title,
   message,
   source,
+  dark,
 }: {
   title: string;
   message: string;
   /** source ghi lại CTA nào đã mở form (vd. "data-overview-venue-type"). */
   source: string;
+  /** Biến thể nền tối cho trang /data Radar (mặc định sáng). */
+  dark?: boolean;
 }) {
   const openLead = useOpenLead();
   const { t } = useLocale();
   return (
-    <section className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center">
+    <section
+      className={`rounded-xl border border-dashed p-6 text-center ${
+        dark
+          ? "border-neutral-700 bg-neutral-900/60"
+          : "border-gray-300 bg-gray-50"
+      }`}
+    >
       <svg
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
-        className="mx-auto h-8 w-8 text-gray-400"
+        className={`mx-auto h-8 w-8 ${dark ? "text-neutral-500" : "text-gray-400"}`}
         aria-hidden="true"
       >
         <rect x="4" y="11" width="16" height="10" rx="2" />
         <path d="M8 11V7a4 4 0 0 1 8 0v4" />
       </svg>
-      <h2 className="mt-3 text-base font-semibold text-gray-900">
+      <h2
+        className={`mt-3 text-base font-semibold ${dark ? "text-neutral-100" : "text-gray-900"}`}
+      >
         {title} · {t("data.locked")}
       </h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-gray-600">{message}</p>
+      <p
+        className={`mx-auto mt-1 max-w-md text-sm ${dark ? "text-neutral-400" : "text-gray-600"}`}
+      >
+        {message}
+      </p>
       <button
         type="button"
         onClick={() => openLead(source)}

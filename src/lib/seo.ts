@@ -1,6 +1,6 @@
 // SEO framework (FE 6) — canonical / hreflang / sitemap / JSON-LD dùng chung.
 //
-// - Domain lấy từ NEXT_PUBLIC_SITE_URL (mặc định https://awing.vn — FIX-01:
+// - Domain lấy từ NEXT_PUBLIC_SITE_URL (mặc định https://awing.cloud — FIX-01:
 //   sitemap/robots/canonical phải trỏ domain thật, không trỏ staging).
 // - Mọi trang locale đều dùng pageMetadata(): canonical tự trỏ (FIX-02),
 //   hreflang vi + en + x-default (FIX-03/04), Open Graph + Twitter.
@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { LOCALES, type Locale } from "./i18n";
 
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://awing.vn";
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://awing.cloud";
 
 /** URL tuyệt đối của một trang theo locale, vd localizedUrl("vi", "/contact"). */
 export function localizedUrl(locale: Locale, path = "/"): string {

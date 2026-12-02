@@ -1,0 +1,516 @@
+// Orchestrator trang /data Radar thống nhất (P1–P4).
+//
+// - Tier: getDataTier() lúc mount (account/lead/guest) — giống trang cũ.
+// - Dữ liệu: fetch qua src/lib/data-api.ts + BFF /api/data (no-store),
+//   KHÔNG fetch nội dung khóa (venue_type/H3 res 7-8 chỉ khi tier cho).
+// - Store Zustand chỉ giữ UI state (view/layers/selection/sidebar) —
+//   KHÔNG cache dữ liệu API trong store (xem §8.1 mục 4).
+// - Khi tier đổi trong phiên: XÓA dữ liệu theo tier cũ + selection trước
+//   khi fetch lại (không để số liệu account ló ra cho guest sau logout).
+// - Dark theme: class "dark" gắn lên documentElement lúc mount (shadcn
+//   portal render ở body, ngoài div .dark cục bộ) — gỡ khi unmount.
+// - Map pan/zoom KHÔNG gây fetch (chỉ filter/view/tier/res đổi mới fetch
+//   — tránh vượt 60/min /v1, xem §8.1 mục 3).
+
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import RadarTopBar from "./RadarTopBar";
+import RadarSidebar from "./RadarSidebar";
+import RadarPanels from "./RadarPanels";
+import RadarDetailPanel from "./RadarDetailPanel";
+import RadarExplorer from "./RadarExplorer";
+import RadarMethodology from "./RadarMethodology";
+import {
+  filterQuery,
+  parseFilterValues,
+  type DataFilterValues,
+} from "./DataFilters";
+import type { BubbleDatum, HexDatum } from "./RadarMap";
+import { provinceCentroid } from "@/lib/data/province-centroids";
+import {
+  useDataDashboard,
+  type DashboardView,
+  type MapSelection,
+} from "@/lib/data-dashboard-store";
+import {
+  fetchBreakdown,
+  fetchHexes,
+  fetchMeta,
+  fetchSnapshot,
+  fetchTimeseries,
+  getDataTier,
+  type BreakdownResponse,
+  type DataTier,
+  type HexesResponse,
+  type MetaResponse,
+  type SnapshotResponse,
+  type TimeseriesResponse,
+} from "@/lib/data-api";
+import { AUTH_CHANGE_EVENT } from "@/lib/auth";
+import { useLocale } from "../LocaleProvider";
+
+const RadarMap = dynamic(() => import("./RadarMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center bg-neutral-950 text-sm text-neutral-500">
+      Loading map…
+    </div>
+  ),
+});
+
+type HexRes = "province" | 7 | 8;
+
+function parseRes(raw: string | null): HexRes {
+  if (raw === "7") return 7;
+  if (raw === "8") return 8;
+  return "province";
+}
+
+export default function DataDashboard() {
+  const { locale, t } = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [tier, setTier] = useState<DataTier>("guest");
+  const [meta, setMeta] = useState<MetaResponse | null>(null);
+  const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
+  const [trend, setTrend] = useState<TimeseriesResponse | null>(null);
+  const [provinces, setProvinces] = useState<BreakdownResponse | null>(null);
+  const [venueTypes, setVenueTypes] = useState<BreakdownResponse | null>(null);
+  const [hexes, setHexes] = useState<HexesResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [origin] = useState(() =>
+    typeof window !== "undefined" ? window.location.origin : "",
+  );
+  const [flyTo, setFlyTo] = useState<string | null>(null);
+
+  const selection = useDataDashboard((s) => s.selection);
+  const select = useDataDashboard((s) => s.select);
+  const layers = useDataDashboard((s) => s.layers);
+  const sidebarOpen = useDataDashboard((s) => s.sidebarOpen);
+  const setSidebarOpen = useDataDashboard((s) => s.setSidebarOpen);
+
+  const chartRef = useRef<HTMLDivElement | null>(null);
+
+  // §8.1 mục 4 — điều chỉnh state TRONG RENDER khi tier đổi (pattern
+  // React docs "storing information from previous renders"): xóa dữ
+  // liệu tier cũ trước khi commit, không để số liệu account ló ra cho
+  // guest sau logout. (Không làm trong effect: lint react-hooks
+  // set-state-in-effect cấm setState đồng bộ trong effect.)
+  // Selection tỉnh không cần xóa ở đây: số liệu tỉnh là công khai.
+  // Selection ô H3 thì xử lý riêng ở shownSelection bên dưới (store
+  // tồn tại qua logout/navigation — dữ liệu hex theo tier phải ẩn
+  // khi tier hiện tại không được phép, không chỉ khi tier vừa đổi).
+  const [prevTier, setPrevTier] = useState<DataTier>(tier);
+  if (prevTier !== tier) {
+    setPrevTier(tier);
+    setSnapshot(null);
+    setTrend(null);
+    setProvinces(null);
+    setVenueTypes(null);
+    setHexes(null);
+    setError(null);
+    setLoading(true);
+  }
+
+  const view = (searchParams.get("view") as DashboardView) || "overview";
+  const filters: DataFilterValues = useMemo(
+    () => parseFilterValues(searchParams, tier),
+    [searchParams, tier],
+  );
+  const res = parseRes(searchParams.get("res"));
+  const resLocked = useCallback(
+    (r: HexRes): boolean =>
+      (r === 7 && tier === "guest") || (r === 8 && tier !== "account"),
+    [tier],
+  );
+  const effRes: HexRes = resLocked(res) ? "province" : res;
+
+  const { from, to } = useMemo(() => filterQuery(filters), [filters]);
+
+  // Dark theme toàn trang /data (kể cả portal shadcn ở body).
+  useEffect(() => {
+    document.documentElement.classList.add("dark");
+    return () => {
+      document.documentElement.classList.remove("dark");
+    };
+  }, []);
+
+  // Tier + meta lúc mount.
+  useEffect(() => {
+    let cancelled = false;
+    const detectTier = async () => {
+      const { tier: detected } = await getDataTier();
+      if (!cancelled) setTier(detected);
+    };
+    detectTier();
+    // §8.1 mục 4 — đăng nhập/đăng xuất GIỮA PHIÊN (không remount):
+    // DataDashboard trước đây chỉ đọc tier lúc mount, nên logout rồi ở
+    // lại trang /data thì tier vẫn "account" và panel H3 vẫn hiện số
+    // liệu account cho guest (leak thật, verify live 2026-12-02).
+    // Đăng ký sự kiện auth-change (logoutAccount/login đều dispatch)
+    // để đọc lại tier ngay; render-guard (prevTier !== tier) xóa dữ
+    // liệu tier cũ và shownSelection ẩn selection H3.
+    window.addEventListener(AUTH_CHANGE_EVENT, detectTier);
+    (async () => {
+      try {
+        const m = await fetchMeta(locale);
+        if (!cancelled) setMeta(m);
+      } catch {
+        // Meta lỗi → trang vẫn chạy với filter rỗng.
+      }
+    })();
+    return () => {
+      cancelled = true;
+      window.removeEventListener(AUTH_CHANGE_EVENT, detectTier);
+    };
+  }, [locale]);
+
+  // Dữ liệu chính: snapshot + timeseries + breakdown tỉnh (+ venue_type
+  // khi tier cho). Chạy lại khi tier/locale/view/filters đổi. Việc xóa
+  // dữ liệu tier cũ đã làm ở render-guard trên, effect này chỉ fetch.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const granularity =
+          filters.days <= 30 ? "day" : filters.days <= 90 ? "week" : "month";
+        const [snap, ts, prov] = await Promise.all([
+          fetchSnapshot(filters.days),
+          fetchTimeseries({
+            metric: "connections",
+            from,
+            to,
+            region: filters.region || undefined,
+            province: filters.province || undefined,
+            venue_type: filters.venue_type || undefined,
+            granularity,
+          }),
+          fetchBreakdown({
+            metric: "connections",
+            by: "province",
+            from,
+            to,
+            region: filters.region || undefined,
+            province: filters.province || undefined,
+            venue_type: filters.venue_type || undefined,
+          }),
+        ]);
+        if (cancelled) return;
+        setError(null);
+        setSnapshot(snap);
+        setTrend(ts);
+        setProvinces(prov);
+        if (tier !== "guest") {
+          const vt = await fetchBreakdown({
+            metric: "connections",
+            by: "venue_type",
+            from,
+            to,
+            region: filters.region || undefined,
+            province: filters.province || undefined,
+            venue_type: filters.venue_type || undefined,
+          });
+          if (!cancelled) setVenueTypes(vt);
+        } else {
+          setVenueTypes(null);
+        }
+      } catch (err) {
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : t("data.loadFailed"));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // §8.1 mục 3: KHÔNG đưa `view` vào deps — dữ liệu fetch không phụ
+    // thuộc view, chuyển view không được fetch lại 3-4 request vô ích
+    // (tránh dồn request về /v1, giới hạn 60/phút). Hexes theo view đã
+    // có effect riêng (needHexes).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tier, locale, filters.days, filters.region, filters.venue_type, filters.province, from, to]);
+
+  // Hexes: chỉ khi cần lớp H3/heatmap và res được phép (không fetch khi
+  // res bị khóa hoặc mode tỉnh — mode tỉnh dùng bubbles cho heatmap).
+  // Không xóa hexes cũ trong effect: dữ liệu chỉ hiện qua shownHexes
+  // (null khi không cần) — tránh setState đồng bộ trong effect.
+  const needHexes =
+    (view === "heatmap" || layers.hexes || layers.heatmap) && effRes !== "province";
+  const shownHexes = needHexes ? hexes : null;
+  useEffect(() => {
+    if (!needHexes) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const h = await fetchHexes({
+          res: effRes as 7 | 8,
+          date: to,
+          region: filters.region || undefined,
+          province: filters.province || undefined,
+        });
+        if (!cancelled) setHexes(h);
+      } catch {
+        if (!cancelled) setHexes(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [needHexes, effRes, to, filters.region, filters.province]);
+
+  const bubbles: BubbleDatum[] = useMemo(() => {
+    if (!provinces) return [];
+    return provinces.rows
+      .map((r) => {
+        const c = provinceCentroid(r.key);
+        if (!c) return null;
+        return {
+          code: r.key,
+          label: r.label,
+          connections: r.connections,
+          venues: r.venues,
+          sharePct: r.share_pct,
+          lng: c.lng,
+          lat: c.lat,
+        } as BubbleDatum;
+      })
+      .filter((b): b is BubbleDatum => b !== null);
+  }, [provinces]);
+
+  const hexData: HexDatum[] = useMemo(() => {
+    if (!shownHexes) return [];
+    return shownHexes.cells
+      .filter((c): c is Extract<typeof c, { h3: string }> => "h3" in c)
+      .map((c) => ({
+        h3: c.h3,
+        province: c.province,
+        connections: c.connections,
+        venues: c.venues,
+      }));
+  }, [shownHexes]);
+
+  const maxConnections = useMemo(
+    () =>
+      Math.max(
+        ...bubbles.map((b) => b.connections),
+        ...hexData.map((h) => h.connections),
+        1,
+      ),
+    [bubbles, hexData],
+  );
+
+  const setParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null || v === "") next.delete(k);
+        else next.set(k, v);
+      }
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const onViewChange = useCallback(
+    (v: DashboardView) => setParams({ view: v === "overview" ? null : v }),
+    [setParams],
+  );
+
+  const onFilterChange = useCallback(
+    (patch: Partial<DataFilterValues>) => {
+      setParams({
+        days: patch.days !== undefined ? String(patch.days) : null,
+        region: patch.region !== undefined ? patch.region : null,
+        venue_type: patch.venue_type !== undefined ? patch.venue_type : null,
+        province: patch.province !== undefined ? patch.province : null,
+      });
+    },
+    [setParams],
+  );
+
+  const onResChange = useCallback(
+    (r: HexRes) => setParams({ res: r === "province" ? null : String(r) }),
+    [setParams],
+  );
+
+  const onSelectProvince = useCallback(
+    (b: BubbleDatum) => {
+      select({
+        kind: "province",
+        code: b.code,
+        label: b.label,
+        connections: b.connections,
+        venues: b.venues,
+        sharePct: b.sharePct,
+      });
+      setFlyTo(b.code);
+    },
+    [select],
+  );
+
+  const onSelectHex = useCallback(
+    (h: HexDatum) => {
+      select({
+        kind: "hex",
+        h3: h.h3,
+        province: h.province,
+        connections: h.connections,
+        venues: h.venues,
+        res: effRes as 7 | 8,
+      });
+    },
+    [select, effRes],
+  );
+
+  // §8.1 mục 4 — chỉ hiện selection khi tier hiện tại được phép xem dữ
+  // liệu đó. Store Zustand là module-level, tồn tại qua logout và
+  // navigation: account chọn ô H3 res 8 rồi logout, guest quay lại
+  // /data sẽ vẫn thấy selection cũ (số liệu res 8 chỉ account được
+  // xem) nếu không chặn ở đây. Dẫn xuất thuần trong render (không
+  // mutate store, không flash: áp dụng ngay từ render đầu tiên, trước
+  // khi tier detection async chạy xong). Tỉnh thì công khai nên luôn hiện.
+  const shownSelection: MapSelection = useMemo(() => {
+    if (!selection) return null;
+    if (selection.kind === "province") return selection;
+    if (selection.res === 8) return tier === "account" ? selection : null;
+    return tier === "guest" ? null : selection;
+  }, [selection, tier]);
+
+  const onSearchProvince = useCallback(
+    (code: string) => {
+      const b = bubbles.find((x) => x.code === code);
+      if (b) onSelectProvince(b);
+      onFilterChange({ province: code });
+    },
+    [bubbles, onSelectProvince, onFilterChange],
+  );
+
+  const onFilterProvince = useCallback(
+    (code: string) => {
+      onFilterChange({ province: code });
+      if (view !== "overview") onViewChange("overview");
+    },
+    [onFilterChange, onViewChange, view],
+  );
+
+  const onToggleSidebar = useCallback(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setMobileSidebarOpen(true);
+    } else {
+      setSidebarOpen(!sidebarOpen);
+    }
+  }, [sidebarOpen, setSidebarOpen]);
+
+  const shareUrl = origin
+    ? `${origin}${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
+    : "";
+  const embedUrl = origin ? `${origin}/${locale}/data/embed?from=${from}&to=${to}` : "";
+
+  const mapLabels = {
+    connections: snapshot?.labels.connections ?? t("data.metric"),
+    venues: snapshot?.labels.venues ?? t("data.metric"),
+  };
+
+  return (
+    // pt-16: né header site (fixed, cao 65px) — không có offset này thì
+    // top bar (tab view) nằm dưới header và không bấm được.
+    <div className="dark bg-neutral-950 pt-16 text-neutral-200">
+      <RadarTopBar
+        view={view}
+        onViewChange={onViewChange}
+        tier={tier}
+        meta={meta}
+        filters={filters}
+        onFilterChange={onFilterChange}
+        showFilters={showFilters}
+        onToggleFilters={() => setShowFilters((v) => !v)}
+        onSearchProvince={onSearchProvince}
+        shareUrl={shareUrl}
+        embedUrl={embedUrl}
+        trend={trend}
+        provinces={provinces}
+        chartRef={chartRef}
+        onToggleSidebar={onToggleSidebar}
+      />
+
+      <div className="flex">
+        <RadarSidebar
+          view={view}
+          onViewChange={onViewChange}
+          asOf={snapshot?.asOf.date ?? null}
+          maxConnections={maxConnections}
+          res={res}
+          onResChange={onResChange}
+          resLocked={resLocked}
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+        />
+
+        <main className="min-w-0 flex-1">
+          {error ? (
+            <div className="m-3 rounded-xl border border-red-900 bg-red-950/50 p-4 text-sm text-red-300">
+              {error}
+            </div>
+          ) : null}
+
+          {view === "methodology" ? (
+            <RadarMethodology />
+          ) : (
+            <>
+              <div className="relative h-[520px] min-h-[420px] md:h-[calc(100vh-220px)]">
+                <RadarMap
+                  bubbles={bubbles}
+                  hexes={hexData}
+                  hexMode={effRes}
+                  showNodes={layers.nodes}
+                  showHexes={layers.hexes}
+                  showHeatmap={layers.heatmap}
+                  flyToProvince={flyTo}
+                  onSelectProvince={onSelectProvince}
+                  onSelectHex={onSelectHex}
+                  labels={mapLabels}
+                />
+                <RadarDetailPanel
+                  selection={shownSelection}
+                  from={from}
+                  to={to}
+                  onFilterProvince={onFilterProvince}
+                />
+              </div>
+
+              {view === "explorer" ? (
+                <div className="border-t border-neutral-800">
+                  <RadarExplorer tier={tier} meta={meta} filters={filters} />
+                </div>
+              ) : (
+                <RadarPanels
+                  tier={tier}
+                  meta={meta}
+                  snapshot={snapshot}
+                  trend={trend}
+                  provinces={provinces}
+                  venueTypes={venueTypes}
+                  hexes={shownHexes}
+                  view={view === "heatmap" ? "heatmap" : "overview"}
+                  chartRef={chartRef}
+                />
+              )}
+              {loading && !snapshot ? (
+                <p className="px-4 pb-4 text-sm text-neutral-500">{t("data.loading")}</p>
+              ) : null}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

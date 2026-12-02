@@ -21,29 +21,34 @@ export const CHART_PALETTE = [
   "#65a30d",
 ];
 
-/** Bảng dữ liệu thay thế cho biểu đồ (FE 61): caption + th scope. */
+/** Bảng dữ liệu thay thế cho biểu đồ (FE 61): caption + th scope.
+    `dark` = biến thể nền tối cho trang /data Radar (mặc định sáng). */
 export function DataTable({
   caption,
   columns,
   rows,
+  dark,
 }: {
   caption: string;
   columns: string[];
   rows: (string | number)[][];
+  dark?: boolean;
 }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
-        <caption className="py-2 text-left font-medium text-gray-700">
+        <caption
+          className={`py-2 text-left font-medium ${dark ? "text-neutral-300" : "text-gray-700"}`}
+        >
           {caption}
         </caption>
         <thead>
-          <tr className="border-b border-gray-200">
+          <tr className={`border-b ${dark ? "border-neutral-800" : "border-gray-200"}`}>
             {columns.map((col, i) => (
               <th
                 key={col}
                 scope="col"
-                className={`px-2 py-2 text-gray-600 ${i === 0 ? "text-left" : "text-right"}`}
+                className={`px-2 py-2 ${dark ? "text-neutral-400" : "text-gray-600"} ${i === 0 ? "text-left" : "text-right"}`}
               >
                 {col}
               </th>
@@ -52,7 +57,10 @@ export function DataTable({
         </thead>
         <tbody>
           {rows.map((row, r) => (
-            <tr key={r} className="border-b border-gray-100">
+            <tr
+              key={r}
+              className={`border-b ${dark ? "border-neutral-900 text-neutral-200" : "border-gray-100"}`}
+            >
               {row.map((cell, c) =>
                 c === 0 ? (
                   <th key={c} scope="row" className="px-2 py-1.5 text-left font-normal">

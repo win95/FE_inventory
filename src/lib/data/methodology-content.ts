@@ -1,10 +1,10 @@
-// Nội dung tĩnh cho trang Methodology (FE 60) — lấy từ khung dữ liệu
-// Data API (§1 chỉ số, §2 chiều, §5 ma trận mở khóa, §6 quy tắc,
-// §7 cache/cập nhật). Dùng khi CMS chưa có bài Methodology (đã kiểm tra
-// seed Strapi 2026-12-01: không có bài nào slug "methodology"); trang
-// /data/methodology thử đọc CMS trước (fetchArticleBySlug "methodology"),
-// có bài thì dùng bài CMS, chưa có thì dùng nội dung này. Khi CMS có bài,
-// xóa module này.
+// Nội dung tĩnh cho view Methodology của trang /data thống nhất (Radar) —
+// lấy từ khung dữ liệu Data API (§1 chỉ số, §2 chiều, §5 ma trận mở khóa,
+// §6 quy tắc, §7 cache/cập nhật). Dùng khi CMS chưa có bài Methodology
+// (đã kiểm tra seed Strapi 2026-12-01: không có bài nào slug
+// "methodology"); view methodology thử đọc CMS trước
+// (fetchArticleBySlug "methodology"), có bài thì dùng bài CMS, chưa có
+// thì dùng nội dung này. Khi CMS có bài, xóa module này.
 
 import type { Locale } from "../i18n";
 
