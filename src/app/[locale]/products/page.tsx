@@ -173,14 +173,14 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               >
                 {num}
               </span>
-              <span className="flex min-w-80 flex-1 flex-col gap-1">
+              <span className="flex min-w-0 flex-1 flex-col gap-1 sm:min-w-80">
                 <span className="text-[22px] leading-[30px] font-extrabold">AWING {product.name}</span>
                 <span className="text-xs leading-4 font-bold tracking-[0.12em]" style={{ color: hex.dark }}>
                   {product.goal}
                 </span>
                 <span className="text-[15px] leading-[22px]">{product.slogan}</span>
               </span>
-              <span className="flex min-w-105 flex-[2] flex-wrap gap-2">
+              <span className="flex min-w-0 flex-[2] flex-wrap gap-2 sm:min-w-105">
                 {product.features.map((feature) => (
                   <span
                     key={feature}
