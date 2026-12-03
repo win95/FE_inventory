@@ -67,11 +67,11 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   ];
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <main className="site-container py-8">
       <Breadcrumb
         items={[
           { label: translate(loc, "footer.home"), href: withLocale("/", loc) },
-          { label: translate(loc, "about.title") },
+          { label: translate(loc, "about.heroTitle") },
         ]}
       />
 
@@ -86,29 +86,37 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         </span>
       </div>
 
-      {stats.length > 0 && (
-        <section className="mt-12">
-          <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-            {translate(loc, "about.statsTitle")}
-          </h2>
-          {snapshot?.snapshotDate ? (
-            <p className="mt-2 text-sm text-neutral-500">
-              {translate(loc, "about.statsUpdated", { date: formatDate(snapshot.snapshotDate, loc) })}
-            </p>
-          ) : null}
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {stats.map((m) => (
-              <div key={m.id} className="flex flex-col gap-1 rounded-xl border border-border bg-surface px-5 py-4">
+      <section className="mt-12">
+        <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          {translate(loc, "about.statsTitle")}
+        </h2>
+        {snapshot?.snapshotDate ? (
+          <p className="mt-2 text-sm text-neutral-500">
+            {translate(loc, "about.statsUpdated", { date: formatDate(snapshot.snapshotDate, loc) })}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-neutral-500">{translate(loc, "about.statsPending")}</p>
+        )}
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {stats.length > 0 ? (
+            stats.map((m) => (
+              <div key={m.id} className="flex flex-col gap-1 rounded-xl border border-border bg-white px-5 py-4">
                 <span className="text-3xl font-extrabold tracking-tight text-ink">{formatNumber(m.value, loc)}</span>
-                {/* Nhãn snapshot trong seed lưu dạng labelVi/labelEn nên
-                    fetchDataSnapshot trả label rỗng — tạm hiện id để ô
-                    không trống nhãn (xem báo cáo). */}
                 <span className="text-sm leading-6 text-neutral-500">{m.label || m.id}</span>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+            ))
+          ) : (
+            [1, 2, 3].map((n) => (
+              <div key={n} className="flex flex-col gap-1 rounded-xl border border-border bg-white px-5 py-4">
+                <span className="text-3xl font-extrabold tracking-tight text-neutral-400">
+                  {translate(loc, "home.metricPending")}
+                </span>
+                <span className="text-sm leading-6 text-neutral-500">{translate(loc, "about.statsPending")}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
 
       <section className="mt-16">
         <h2 className="max-w-3xl text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">

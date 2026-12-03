@@ -10,13 +10,13 @@
 // Dữ liệu: fetchArticles từ Strapi (seed có 236 bài/locale nên list render
 // dữ liệu thật). Tìm kiếm ?q= theo tiêu đề + tóm tắt, không phân biệt dấu
 // (normalize NFD + đ→d) và không phân biệt hoa/thường.
-// Ảnh cover: fetchArticles trả coverUrl (media Strapi) — featured hiện ảnh
-// khi có cover, chưa có ảnh thì chỉ hiện chữ (seed hiện chưa có file media
-// nào nên khung chạy không ảnh cho tới khi admin upload cover).
+// Ảnh cover: fetchArticles trả coverUrl — featured + thẻ list hiện ảnh qua
+// next/image; bài không có cover thì khối nền trung tính cùng tỉ lệ.
 // Số mẫu trong template (118 bài, ngày/tháng mẫu, tiêu đề mẫu) KHÔNG copy.
 import type { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumb from "@/components/ui/Breadcrumb";
+import CmsCoverImage from "@/components/news/CmsCoverImage";
 import { fetchArticles } from "@/lib/strapi";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
@@ -198,9 +198,7 @@ export default async function NewsPage({
                   {translate(loc, "news.readMore")} →
                 </span>
               </div>
-              {featured.coverUrl ? (
-                <img src={featured.coverUrl} alt="" className="aspect-[16/9] w-full max-w-md shrink-0 rounded-xl object-cover" />
-              ) : null}
+              <CmsCoverImage src={featured.coverUrl} alt={featured.title} variant="featured" priority />
             </Link>
           ) : null}
 
@@ -211,6 +209,7 @@ export default async function NewsPage({
                   href={withLocale(`/news/${a.slug}`, loc)}
                   className="flex flex-wrap items-center gap-6 py-6 text-ink no-underline"
                 >
+                  <CmsCoverImage src={a.coverUrl} alt={a.title} variant="card" />
                   <span className="w-30 shrink-0 text-sm text-neutral-500 tabular-nums">
                     {formatDate(a.publishedDate, loc)}
                   </span>

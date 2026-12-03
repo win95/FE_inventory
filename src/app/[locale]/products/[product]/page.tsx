@@ -11,14 +11,21 @@
 //   blocks rỗng; slug không có trong catalog mới 404.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import BlocksBare from "@/components/blocks-bare";
-import Breadcrumb from "@/components/ui/Breadcrumb";
-import { PageShell } from "@/components/page-shell";
+import ProductDetailView from "@/components/product/ProductDetailView";
+import { cacheLife, cacheTag } from "next/cache";
 import { PRODUCTS } from "@/lib/products";
-import { applyBlockTitles, fetchProductBySlug } from "@/lib/strapi";
+import { fetchProductBySlug } from "@/lib/strapi";
 import type { CmsProduct } from "@/lib/types";
-import { translate, withLocale, type Locale } from "@/lib/i18n";
+import { translate, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
+
+
+async function getProduct(locale: Locale, slug: string) {
+  "use cache";
+  cacheLife("content");
+  cacheTag("strapi:products");
+  return fetchProductBySlug(locale, slug, "force-cache").catch(() => null);
+}
 
 export async function generateMetadata({
   params,
@@ -27,7 +34,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, product: slug } = await params;
   const loc = (locale === "en" ? "en" : "vi") as Locale;
-  const product = await fetchProductBySlug(loc, slug, "force-cache").catch(() => null);
+  const product = await getProduct(loc, slug);
   const catalog = product ? null : PRODUCTS.find((p) => p.slug === slug);
   const name = product?.name ?? catalog?.name;
   if (!name) return pageMetadata({ locale: loc, path: `/products/${slug}`, title: "AWING", description: "" });
@@ -46,7 +53,7 @@ export default async function ProductDetailPage({
 }) {
   const { locale, product: slug } = await params;
   const loc = (locale === "en" ? "en" : "vi") as Locale;
-  const cmsProduct = await fetchProductBySlug(loc, slug, "force-cache").catch(() => null);
+  const cmsProduct = await getProduct(loc, slug);
   // Fallback IA catalog khi Strapi trống/lỗi (blocks rỗng, không bịa nội dung).
   const product: CmsProduct | null = cmsProduct ?? (() => {
     const catalog = PRODUCTS.find((p) => p.slug === slug);
@@ -66,18 +73,8 @@ export default async function ProductDetailPage({
   })();
   if (!product) notFound();
 
-  const blocks = applyBlockTitles(
-    product.blocks.filter((b) => b.type !== "hero"),
-    {
-      opportunity: translate(loc, "prod.opportunity"),
-      solutions: translate(loc, "prod.solutionsTitle", { product: product.name }),
-      howToPlan: translate(loc, "prod.howToPlan"),
-      showcase: translate(loc, "prod.showcase"),
-    },
-  );
-
   return (
-    <PageShell title={product.name}>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -90,24 +87,7 @@ export default async function ProductDetailPage({
           ),
         }}
       />
-      <Breadcrumb
-        items={[
-          { label: translate(loc, "footer.home"), href: withLocale("/", loc) },
-          { label: translate(loc, "prod.listTitle"), href: withLocale("/products", loc) },
-          { label: product.name },
-        ]}
-      />
-      <p>{product.tagline}</p>
-      <p>{product.goal}</p>
-      {product.description ? <p>{product.description}</p> : null}
-      <ul>
-        {product.solutions.map((s) => (
-          <li key={s.slug}>
-            <a href={withLocale(`/products/${product.slug}/${s.slug}`, loc)}>{s.name}</a>
-          </li>
-        ))}
-      </ul>
-      <BlocksBare blocks={blocks} />
-    </PageShell>
+      <ProductDetailView locale={loc} product={product} />
+    </>
   );
 }

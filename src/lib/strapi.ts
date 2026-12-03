@@ -274,9 +274,66 @@ export function richTextExcerpt(text: string | null | undefined): string {
   return first.replace(/^#+\s*/, "");
 }
 
+/** Đưa URL media Strapi về host công khai (NEXT_PUBLIC_STRAPI_URL) khi CMS/API
+ *  trả hostname nội bộ Docker (`strapi`) hoặc STRAPI_INTERNAL_URL. */
+function toPublicStrapiMediaUrl(abs: string): string {
+  const pub = STRAPI_BASE_URL;
+  if (!pub) return abs;
+  try {
+    const u = new URL(abs);
+    const internalHost = process.env.STRAPI_INTERNAL_URL
+      ? new URL(process.env.STRAPI_INTERNAL_URL).hostname
+      : null;
+    const isDockerHost =
+      u.hostname === "strapi" || (internalHost !== null && u.hostname === internalHost);
+    if (!isDockerHost) return abs;
+    const p = new URL(pub);
+    u.protocol = p.protocol;
+    u.hostname = p.hostname;
+    u.port = p.port;
+    return u.toString();
+  } catch {
+    return abs;
+  }
+}
+
 export function strapiMediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;
-  return url.startsWith("http") ? url : `${STRAPI_BASE_URL}${url}`;
+  if (!url.startsWith("http")) return `${STRAPI_BASE_URL}${url}`;
+  return toPublicStrapiMediaUrl(url);
+}
+
+/** URL đưa vào next/image. Trình duyệt chỉ tải /_next/image (same-origin,
+ *  khớp CSP img-src 'self'). Bên trong Docker, optimizer phải fetch file
+ *  qua STRAPI_INTERNAL_URL — localhost:1337 trong container frontend là
+ *  chính Next, không phải Strapi. */
+export function cmsImageSrc(url: string | null | undefined): string | null {
+  const abs =
+    url && url.startsWith("http")
+      ? toPublicStrapiMediaUrl(url)
+      : strapiMediaUrl(url);
+  if (!abs) return null;
+  const internal = process.env.STRAPI_INTERNAL_URL?.replace(/\/$/, "");
+  const pub = STRAPI_BASE_URL;
+  // Optimizer chạy trên server trong Docker — fetch qua hostname service.
+  if (typeof window === "undefined" && internal && pub) {
+    if (abs.startsWith(pub)) {
+      return `${internal}${abs.slice(pub.length)}`;
+    }
+    try {
+      const parsed = new URL(abs);
+      if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+        const i = new URL(internal);
+        parsed.protocol = i.protocol;
+        parsed.hostname = i.hostname;
+        parsed.port = i.port;
+        return parsed.toString();
+      }
+    } catch {
+      return abs;
+    }
+  }
+  return abs;
 }
 
 // --- Fetch theo slug / single type (R1-3) ----------------------------------
@@ -928,12 +985,7 @@ export async function fetchCaseStudies(locale: Locale = "vi", cache?: StrapiCach
   return items.map((item) => {
     // Strapi v5 trả media dạng phẳng { url }; url tương đối thì ghép host Strapi.
     const rawUrl = item.cover?.url ?? null;
-    const coverUrl =
-      rawUrl === null
-        ? null
-        : rawUrl.startsWith("http")
-          ? rawUrl
-          : `${STRAPI_BASE_URL}${rawUrl}`;
+    const coverUrl = strapiMediaUrl(rawUrl);
     return {
       title: item.title ?? "",
       slug: item.slug ?? "",
@@ -1037,8 +1089,7 @@ export async function fetchCaseStudyBySlug(locale: Locale, slug: string, cache?:
     metricLabel: item.metricLabel ?? "",
     metricValue: item.metricValue ?? null,
     summary: item.summary ?? null,
-    coverUrl:
-      rawUrl === null ? null : rawUrl.startsWith("http") ? rawUrl : `${STRAPI_BASE_URL}${rawUrl}`,
+    coverUrl: strapiMediaUrl(rawUrl),
   };
 }
 

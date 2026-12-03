@@ -26,7 +26,8 @@ import Breadcrumb from "@/components/ui/Breadcrumb";
 import { fetchJobBySlug } from "@/lib/strapi";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
-import { formatDate, todayIso } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { getTodayIso } from "@/lib/now";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -57,7 +58,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ loca
   const item = await fetchJobBySlug(loc, slug, "force-cache");
   if (!item) notFound();
 
-  const today = todayIso();
+  const today = await getTodayIso();
   const expired = Boolean(item.deadline) && item.deadline! < today;
   const typeLabel = TYPE_LABEL[item.type] ? translate(loc, TYPE_LABEL[item.type]) : item.type;
   // Description tách theo đoạn trống: đoạn đầu → About, các đoạn sau → Duties.

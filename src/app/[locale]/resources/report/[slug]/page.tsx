@@ -30,6 +30,7 @@ import RichText from "@/components/RichText";
 import { fetchResourceBySlug, fetchResources } from "@/lib/strapi";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
+import { omitDuplicateLead } from "@/lib/omit-duplicate-lead";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
 import ChartBars from "@/components/resources/ChartBars";
 import MomentPicker from "@/components/resources/MomentPicker";
@@ -153,7 +154,7 @@ export default async function ReportStoryPage({ params }: { params: Promise<{ lo
           {blocks.intro.length > 0 ? (
             <StoryBlocks blocks={blocks.intro} />
           ) : item.content ? (
-            <RichText text={item.content} />
+            <RichText text={omitDuplicateLead(item.content, item.summary)} />
           ) : (
             <ChapterEmpty locale={loc} hint="block Rich text / Stats" />
           )}

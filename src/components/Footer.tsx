@@ -1,5 +1,5 @@
 // Footer Đợt 0 FE v1 (template 09-component-sitefooter + Docs §4.4):
-// lưới 6 cột — brand chiếm 2, Sản phẩm | Dữ liệu & Tài nguyên | Công ty |
+// lưới 6 cột — brand chiếm 2, Sản phẩm | Dữ liệu & Tài nguyên | Về chúng tôi |
 // Hỗ trợ — + dải Liên hệ (ContactInfo, form nhận tin, market selector) +
 // thanh cuối (© + Privacy/Terms/Cookie settings/Wi-Fi user FAQ).
 // Logic giữ nguyên từ R1-2 (FE 18, Docs §4.4): form nhận tin gửi POST

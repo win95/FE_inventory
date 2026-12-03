@@ -117,11 +117,32 @@ const nextConfig: NextConfig = {
   // remotePatterns sang host CDN. Host Strapi đọc từ env lúc build/chạy.
   images: {
     formats: ["image/avif", "image/webp"],
+    // next/image fetches Strapi via STRAPI_INTERNAL_URL (http://strapi:1337)
+    // inside Compose; Next 16 blocks private IPs unless this is set.
+    dangerouslyAllowLocalIP: true,
     remotePatterns: (() => {
-      const origin = originOf(process.env.NEXT_PUBLIC_STRAPI_URL);
-      if (!origin) return [];
-      const url = new URL(origin);
-      return [{ protocol: url.protocol.replace(":", "") as "http" | "https", hostname: url.hostname, port: url.port || undefined, pathname: "/uploads/**" }];
+      type Pattern = { protocol: "http" | "https"; hostname: string; port?: string; pathname: string };
+      // Luôn có sẵn host Docker/local — không phụ thuộc env lúc build image (tránh
+      // cmsImageSrc dùng http://strapi:1337 mà bundle cũ không allow-list).
+      const patterns: Pattern[] = [
+        { protocol: "http", hostname: "localhost", port: "1337", pathname: "/**" },
+        { protocol: "http", hostname: "127.0.0.1", port: "1337", pathname: "/**" },
+        { protocol: "http", hostname: "strapi", port: "1337", pathname: "/**" },
+      ];
+      const add = (origin: string | null | undefined) => {
+        const resolved = originOf(origin ?? undefined);
+        if (!resolved) return;
+        const url = new URL(resolved);
+        const protocol = url.protocol.replace(":", "") as "http" | "https";
+        const port = url.port || undefined;
+        if (patterns.some((p) => p.protocol === protocol && p.hostname === url.hostname && p.port === port)) {
+          return;
+        }
+        patterns.push({ protocol, hostname: url.hostname, port, pathname: "/**" });
+      };
+      add(process.env.NEXT_PUBLIC_STRAPI_URL);
+      add(process.env.STRAPI_INTERNAL_URL);
+      return patterns;
     })(),
     // P0 K8s FE + cache: ảnh tối ưu đi qua cacheHandler số ít (kind
     // IMAGE) để dùng chung Redis + disk thay vì nằm local từng pod.

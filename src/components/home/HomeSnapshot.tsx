@@ -31,9 +31,13 @@ export default function HomeSnapshot({
   /** Ghi chú stats từ Strapi single home (nếu admin đã điền) — ưu tiên hơn chuỗi mặc định. */
   statsNote: string;
 }) {
+  // Nhãn BE trả chỉ có tiếng Việt → chỉ dùng ở /vi, /en rơi về key i18n
+  // (trước đây /en hiện lẫn "Địa điểm", "Đối tác").
+  const beLabels: Partial<Record<string, string>> = locale === "vi" ? (snapshot?.labels ?? {}) : {};
+
   return (
     <section className="border-y border-border bg-surface">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-16 sm:px-6">
+      <div className="site-container flex flex-col gap-8 py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-2xl flex-col gap-2">
             <h2 className="text-3xl leading-10 font-extrabold text-ink">{translate(locale, "home.snapshotTitle")}</h2>
@@ -59,33 +63,36 @@ export default function HomeSnapshot({
           </div>
         </div>
 
-        {snapshot ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCell
-              value={`${formatNumber(snapshot.provinces_covered, locale)}/34`}
-              label={snapshot.labels.provinces_covered ?? translate(locale, "data.provincesCovered")}
-            />
-            <StatCell
-              value={formatNumber(snapshot.venues, locale)}
-              label={snapshot.labels.venues ?? translate(locale, "home.snapshotVenues")}
-            />
-            <StatCell
-              value={formatNumber(snapshot.connections, locale)}
-              label={snapshot.labels.connections ?? translate(locale, "home.snapshotConnections")}
-              note={translate(locale, "data.perDay", { value: formatNumber(snapshot.per_day, locale) })}
-            />
-            <StatCell
-              value={formatNumber(snapshot.partners, locale)}
-              label={snapshot.labels.partners ?? translate(locale, "home.snapshotPartners")}
-            />
-          </div>
-        ) : (
-          <div className="rounded-xl border border-border bg-white px-5 py-8 text-center">
-            <p className="text-[15px] leading-6 text-ink">
-              {translate(locale, "home.snapshotEmpty")}
-            </p>
-          </div>
-        )}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {snapshot ? (
+            <>
+              <StatCell
+                value={`${formatNumber(snapshot.provinces_covered, locale)}/34`}
+                label={beLabels.provinces_covered ?? translate(locale, "data.provincesCovered")}
+              />
+              <StatCell
+                value={formatNumber(snapshot.venues, locale)}
+                label={beLabels.venues ?? translate(locale, "home.snapshotVenues")}
+              />
+              <StatCell
+                value={formatNumber(snapshot.connections, locale)}
+                label={beLabels.connections ?? translate(locale, "home.snapshotConnections")}
+                note={translate(locale, "data.perDay", { value: formatNumber(snapshot.per_day, locale) })}
+              />
+              <StatCell
+                value={formatNumber(snapshot.partners, locale)}
+                label={beLabels.partners ?? translate(locale, "home.snapshotPartners")}
+              />
+            </>
+          ) : (
+            <>
+              <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "data.provincesCovered")} />
+              <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "home.snapshotVenues")} />
+              <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "home.snapshotConnections")} />
+              <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "home.snapshotPartners")} note={translate(locale, "home.snapshotEmpty")} />
+            </>
+          )}
+        </div>
 
         <p className="text-xs leading-4 text-neutral-500">
           {statsNote || <>{translate(locale, "home.snapshotSource")}</>}

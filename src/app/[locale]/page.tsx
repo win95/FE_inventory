@@ -20,6 +20,7 @@ import { fetchSnapshotServer } from "@/lib/data-server";
 import { formatDate } from "@/lib/format";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { PRODUCTS } from "@/lib/products";
+import { getNowMs } from "@/lib/now";
 import { pageMetadata } from "@/lib/seo";
 import {
   fetchArticles,
@@ -66,7 +67,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
     fetchCaseStudies(loc, "force-cache").catch(() => []),
     fetchArticles(loc, 3, "publishedDate:desc", "force-cache").catch(() => []),
     fetchResources(loc, 3, "publishedDate:desc", "force-cache").catch(() => []),
-    fetchEvents(loc, 3, "startDate:desc", "force-cache").catch(() => []),
+    fetchEvents(loc, 20, "startDate:desc", "force-cache").catch(() => []),
   ]);
 
   const cmsBySlug = new Map(cmsProducts.map((p) => [p.slug, p]));
@@ -83,46 +84,60 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
     };
   });
 
-  const latest: LatestItem[] = [
-    ...articles.map((a) => ({
-      date: a.publishedDate,
-      item: {
-        href: withLocale(`/news/${a.slug}`, loc),
-        kicker: a.category ?? "",
-        title: a.title,
-        meta: a.summary || formatDate(a.publishedDate, loc),
-        coverUrl: a.coverUrl,
-      } satisfies LatestItem,
-    })),
-    ...resources.map((r) => ({
-      date: r.publishedDate,
-      item: {
-        href: withLocale(`/resources/${r.slug}`, loc),
-        kicker: r.type && RESOURCE_TYPE_LABEL[r.type] ? translate(loc, RESOURCE_TYPE_LABEL[r.type]) : "",
-        title: r.title,
-        meta: r.summary || formatDate(r.publishedDate, loc),
-        coverUrl: null,
-      } satisfies LatestItem,
-    })),
-    ...events.map((e) => ({
-      date: e.startDate,
-      item: {
-        href: withLocale(`/events/${e.slug}`, loc),
-        kicker: translate(loc, "events.title"),
-        title: e.title,
-        meta: e.summary || formatDate(e.startDate, loc),
-        coverUrl: null,
-      } satisfies LatestItem,
-    })),
-  ]
-    .sort(byDateDesc)
-    .slice(0, 3)
-    .map((entry) => entry.item);
+  // "Mới nhất": trộn loại nội dung (tài nguyên/báo cáo → tin tức → sự kiện)
+  // thay vì sort ngày rồi cắt 3 — sự kiện có ngày tương lai (2027) luôn
+  // thắng sort giảm dần nên trước đây cả 3 ô đều là sự kiện. Mỗi loại lấy 1
+  // mục mới nhất; sự kiện lấy cái SẮP diễn gần nhất (không có thì cái đã
+  // diễn ra gần nhất). Thiếu loại nào thì lấp bằng mục kế tiếp của loại còn
+  // lại theo ngày mới nhất, tối đa 3 mục.
+  const now = await getNowMs();
+  type Entry = { date: string | null; item: LatestItem };
+  const resourceEntries: Entry[] = resources.map((r) => ({
+    date: r.publishedDate,
+    item: {
+      href: withLocale(`/resources/${r.slug}`, loc),
+      kicker: r.type && RESOURCE_TYPE_LABEL[r.type] ? translate(loc, RESOURCE_TYPE_LABEL[r.type]) : "",
+      title: r.title,
+      meta: r.summary || formatDate(r.publishedDate, loc),
+      coverUrl: r.coverUrl,
+    },
+  }));
+  const articleEntries: Entry[] = articles.map((a) => ({
+    date: a.publishedDate,
+    item: {
+      href: withLocale(`/news/${a.slug}`, loc),
+      kicker: a.category ?? "",
+      title: a.title,
+      meta: a.summary || formatDate(a.publishedDate, loc),
+      coverUrl: a.coverUrl,
+    },
+  }));
+  const startMs = (e: { startDate: string | null }) => (e.startDate ? new Date(e.startDate).getTime() : 0);
+  const upcomingEvents = events.filter((e) => startMs(e) >= now).sort((x, y) => startMs(x) - startMs(y));
+  const pastEvents = events.filter((e) => startMs(e) < now).sort((x, y) => startMs(y) - startMs(x));
+  const eventEntries: Entry[] = [...upcomingEvents, ...pastEvents].map((e) => ({
+    date: e.startDate,
+    item: {
+      href: withLocale(`/events/${e.slug}`, loc),
+      kicker: translate(loc, "events.title"),
+      title: e.title,
+      meta: e.summary || formatDate(e.startDate, loc),
+      coverUrl: null,
+    },
+  }));
+  const groups = [resourceEntries, articleEntries, eventEntries];
+  const picked: Entry[] = groups.map((g) => g[0]).filter((e): e is Entry => Boolean(e));
+  if (picked.length < 3) {
+    const spare = groups.flatMap((g) => g.slice(1)).sort(byDateDesc);
+    picked.push(...spare.slice(0, 3 - picked.length));
+  }
+  const latest: LatestItem[] = picked.map((entry) => entry.item);
 
   return (
     <main>
       <HomeHero
         locale={loc}
+        title={home?.heroTitle || translate(loc, "home.heroTitleFallback")}
         subtitle={home?.heroSubtitle || translate(loc, "home.heroSubtitleFallback")}
         products={heroProducts}
       />

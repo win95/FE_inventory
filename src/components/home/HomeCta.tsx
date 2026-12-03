@@ -10,7 +10,7 @@ import { translate, withLocale, type Locale } from "@/lib/i18n";
 export default function HomeCta({ locale }: { locale: Locale }) {
   return (
     <section className="bg-ink text-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-4 py-18 sm:px-6">
+      <div className="site-container flex flex-wrap items-center justify-between gap-8 py-18">
         <div className="flex min-w-80 flex-1 flex-col gap-3">
           <h2 className="text-3xl leading-[1.3] font-extrabold sm:text-4xl">
             {translate(locale, "home.ctaHeading")}

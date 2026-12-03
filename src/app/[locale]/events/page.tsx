@@ -9,7 +9,7 @@ import { Button } from "@/components/ui";
 import { fetchEvents } from "@/lib/strapi";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
-import { nowMs } from "@/lib/format";
+import { getNowMs } from "@/lib/now";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -58,7 +58,7 @@ export default async function EventsPage({
 
   // Strapi lỗi/trống → danh sách rỗng, trang vẫn dựng khung + empty state.
   const all = await fetchEvents(loc, 100, undefined, "force-cache").catch(() => []);
-  const now = nowMs();
+  const now = await getNowMs();
   const filtered = all
     .filter((e) => {
       const start = e.startDate ? new Date(e.startDate).getTime() : 0;

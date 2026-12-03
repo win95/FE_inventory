@@ -1,6 +1,8 @@
 // Hero trang Home (template 01, Đợt 2 FE v1) — KHUNG theo template.
 //
-// - H1 + eyebrow giữ nguyên chữ tiếng Anh của template.
+// - H1 lấy từ Strapi single Home (heroTitle theo locale), thiếu thì rơi về
+//   key i18n home.heroTitleFallback. Eyebrow "REAL PLACES · REAL PEOPLE ·
+//   REAL IMPACT" là slogan thương hiệu, giữ tiếng Anh theo template 01.
 // - Product picker: chọn 1 trong 6 sản phẩm → spotlight đổi theo
 //   (client state thuần, không setState trong effect).
 // - Ảnh spotlight chỉ hiện khi CMS có coverUrl (seed hiện 0 file media
@@ -33,28 +35,26 @@ const DARK_BADGE_TEXT = new Set<ProductColor>(["retail", "measurement"]);
 
 export default function HomeHero({
   locale,
+  title,
   subtitle,
   products,
 }: {
   locale: Locale;
+  title: string;
   subtitle: string;
   products: HeroProductItem[];
 }) {
   const [selected, setSelected] = useState(0);
   const current = products[selected] ?? products[0];
-  const eyebrow = [
-    translate(locale, "prod.statsPlaces"),
-    translate(locale, "prod.statsPeople"),
-    translate(locale, "prod.statsImpact"),
-  ].join(" · ");
+  const eyebrow = "REAL PLACES · REAL PEOPLE · REAL IMPACT";
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-6 sm:pt-16">
+    <section className="site-container pt-10 pb-16 sm:pt-16">
       <div className="flex flex-wrap gap-12">
         <div className="flex min-w-80 flex-1 flex-col justify-center gap-6">
           <span className="text-xs leading-4 font-bold tracking-[0.14em] text-neutral-500">{eyebrow}</span>
           <h1 className="text-[40px] leading-[1.29] font-extrabold tracking-tight text-ink sm:text-5xl">
-            Connecting brands with real-world consumer moments.
+            {title}
           </h1>
           <p className="max-w-xl text-lg leading-7 text-neutral-500">{subtitle}</p>
           <div className="flex flex-wrap gap-3">
@@ -115,16 +115,23 @@ export default function HomeHero({
             className="flex min-w-80 flex-1 flex-col gap-4 rounded-xl p-6"
             style={{ backgroundColor: PRODUCT_HEX[current.color].light }}
           >
-            {current.coverUrl ? (
-              <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-white">
-                <div
-                  className="absolute top-0 bottom-0 left-0 w-2"
-                  style={{ backgroundColor: PRODUCT_HEX[current.color].base }}
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-white">
+              <div
+                className="absolute top-0 bottom-0 left-0 w-2"
+                style={{ backgroundColor: PRODUCT_HEX[current.color].base }}
+              />
+              {current.coverUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={current.coverUrl} alt={current.name} className="h-full w-full object-cover" />
-              </div>
-            ) : null}
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-neutral-500">
+                  <span className="text-sm font-semibold">
+                    {translate(locale, "home.heroPhotoCaption", { context: current.name })}
+                  </span>
+                  <span className="text-xs leading-5">{translate(locale, "home.heroPhotoHint")}</span>
+                </div>
+              )}
+            </div>
             <span
               className="text-xs leading-4 font-bold tracking-[0.08em]"
               style={{ color: PRODUCT_HEX[current.color].dark }}

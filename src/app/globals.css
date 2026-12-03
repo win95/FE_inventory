@@ -91,10 +91,13 @@
    text-neutral-500 thay cho text-muted (xem Header.tsx). --color-surface
    không có trong bản Figma gốc nên để nguyên chưa định nghĩa. */
 @theme inline {
-  --color-page: #f4f4f7;
-  --color-ink: #0d0d14;
-  --color-brand: #e8212b;
-  --color-brand-dark: #d31f27;
+  --color-page: var(--surface-subtle, #f5f6f8);
+  --color-ink: var(--ink, #111318);
+  /* Do not alias --color-brand to shadcn --accent (oklch 0.97, near-white).
+     That made text-brand/bg-brand invisible on the header wordmark and CTAs.
+     Use the AWING design-system primary directly. */
+  --color-brand: #c13732;
+  --color-brand-dark: #891e16;
   --color-divider: #eaeaea;
   --color-outline: #e0e0e3;
   --color-tile: #fce7e8;
@@ -103,6 +106,14 @@
 body {
   margin: 0;
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Container marketing site (template 1440 / content 1344px) */
+.site-container {
+  width: 100%;
+  max-width: 1344px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 2.5vw, 32px);
 }
 
 /* Trang /data Radar: nền chấm mờ kiểu Cloudflare Radar (rất nhẹ, chỉ

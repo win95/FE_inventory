@@ -5,6 +5,7 @@
 // có coverUrl (article); resource/event không có field cover nên thẻ
 // không có khối ảnh — không placeholder giả.
 import Link from "next/link";
+import CmsCoverImage from "@/components/news/CmsCoverImage";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 
 export interface LatestItem {
@@ -17,7 +18,7 @@ export interface LatestItem {
 
 export default function HomeLatest({ locale, items }: { locale: Locale; items: LatestItem[] }) {
   return (
-    <section className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-22 sm:px-6">
+    <section className="site-container flex flex-col gap-8 py-22">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h2 className="text-3xl leading-10 font-extrabold text-ink">{translate(locale, "home.showcaseTitle")}</h2>
         <Link
@@ -37,11 +38,12 @@ export default function HomeLatest({ locale, items }: { locale: Locale; items: L
           {items.map((item) => (
             <Link key={item.href} href={item.href} className="flex flex-col gap-3 text-ink no-underline">
               {item.coverUrl ? (
-                <div className="aspect-[16/9] overflow-hidden rounded-xl border border-border bg-surface">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.coverUrl} alt="" className="h-full w-full object-cover" />
+                <CmsCoverImage src={item.coverUrl} alt={item.title} variant="featured" className="max-w-none" />
+              ) : (
+                <div className="flex aspect-video items-center justify-center rounded-xl border border-border bg-neutral-100 text-sm text-neutral-500">
+                  {item.kicker || "Cover"}
                 </div>
-              ) : null}
+              )}
               {item.kicker ? (
                 <span className="text-xs leading-4 font-bold tracking-[0.08em] text-neutral-500 uppercase">
                   {item.kicker}

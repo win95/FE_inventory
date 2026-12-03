@@ -6,7 +6,7 @@
 //   (?department=&location=) qua JobFilters (page-local, client) —
 //   đổi lựa chọn là submit form GET ngay, không cần nút submit.
 // - Chỉ hiện job còn hạn: không deadline hoặc deadline >= hôm nay
-//   (giờ VN — todayIso()); job hết hạn tự ẩn khỏi list.
+//   (giờ VN — getTodayIso()); job hết hạn tự ẩn khỏi list.
 // - Đếm số vị trí đang mở sau filter; cards theo template: tiêu đề +
 //   phòng ban · loại hình + địa điểm + "Apply by [deadline]".
 // - CTA cuối trang dùng key jobs.openApplication. Form "open application"
@@ -18,7 +18,8 @@ import JobFilters from "./JobFilters";
 import { fetchJobs } from "@/lib/strapi";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
-import { formatDate, todayIso } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { getTodayIso } from "@/lib/now";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -52,7 +53,7 @@ export default async function CareersPage({
   // Strapi lỗi/trống → list rỗng, trang vẫn dựng + empty state (theo
   // pattern /solutions), thay vì 500.
   const all = await fetchJobs(loc, "force-cache").catch(() => []);
-  const today = todayIso();
+  const today = await getTodayIso();
   const open = all.filter((j) => !j.deadline || j.deadline >= today);
   const departments = [...new Set(open.map((j) => j.department).filter(Boolean))].sort();
   const locations = [...new Set(open.map((j) => j.location).filter(Boolean))].sort();

@@ -54,6 +54,11 @@ export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
 }
 
+// Locale chỉ có vi/en và đã prerender qua generateStaticParams, nên route
+// chặn chờ params là chấp nhận được (tránh cảnh báo instant-shell-url-data
+// của Next 16 khi đọc params ngoài <Suspense> trong layout).
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: LayoutProps<"/[locale]">): Promise<Metadata> {

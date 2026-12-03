@@ -29,7 +29,7 @@ export default function HomeQuickAccess({ locale }: { locale: Locale }) {
   ];
 
   return (
-    <section aria-label="Quick access" className="mx-auto max-w-7xl px-4 pb-18 sm:px-6">
+    <section aria-label="Quick access" className="site-container pb-18">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
           <Link

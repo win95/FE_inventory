@@ -2,7 +2,7 @@
 // cho trang article khi có dữ liệu liên quan. Chỉ hiện dữ liệu thật:
 // tiêu đề + ngành + chỉ số duy nhất của case study (nếu có).
 import Link from "next/link";
-import { formatNumber } from "@/lib/format";
+import { formatMetric } from "@/lib/format";
 import { withLocale, type Locale } from "@/lib/i18n";
 import type { CaseStudy } from "@/lib/types";
 
@@ -32,7 +32,10 @@ export default function RelatedCaseStudies({
             {c.industry ? <span className="text-sm leading-5 text-neutral-500">{c.industry}</span> : null}
             {c.metricLabel && c.metricValue !== null ? (
               <span className="text-sm leading-5 font-semibold text-ink">
-                {c.metricLabel}: {formatNumber(c.metricValue, locale, Number.isInteger(c.metricValue) ? 0 : 1)}
+                {(() => {
+                  const m = formatMetric(c.metricValue, c.metricLabel, locale);
+                  return `${m.display} ${m.label}`;
+                })()}
               </span>
             ) : null}
           </Link>

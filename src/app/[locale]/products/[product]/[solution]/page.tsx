@@ -18,7 +18,6 @@ import { notFound } from "next/navigation";
 import BlocksBare from "@/components/blocks-bare";
 import LeadForm from "@/components/LeadForm";
 import Breadcrumb from "@/components/ui/Breadcrumb";
-import { PageShell } from "@/components/page-shell";
 import { PRODUCTS, PRODUCT_HEX } from "@/lib/products";
 import {
   applyBlockTitles,
@@ -30,6 +29,7 @@ import {
 import type { CmsSolution } from "@/lib/types";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
+import { omitDuplicateLeadFromBlocks } from "@/lib/omit-duplicate-lead";
 
 async function resolveSolution(
   loc: Locale,
@@ -107,13 +107,16 @@ export default async function SolutionDetailPage({
   // Tách block: hero/stats/lead-form do trang tự xử lý, còn lại render giữa.
   const statsBlock = sol.blocks.find((b) => b.type === "stats");
   const heroStats = statsBlock && statsBlock.type === "stats" ? statsBlock.items.slice(0, 2) : [];
-  const middleBlocks = applyBlockTitles(
-    sol.blocks.filter((b) => b.type !== "hero" && b.type !== "stats" && b.type !== "lead-form"),
-    {
-      opportunity: translate(loc, "sol.problem"),
-      howToPlan: translate(loc, "sol.howItWorks"),
-      showcase: translate(loc, "prod.showcase"),
-    },
+  const middleBlocks = omitDuplicateLeadFromBlocks(
+    applyBlockTitles(
+      sol.blocks.filter((b) => b.type !== "hero" && b.type !== "stats" && b.type !== "lead-form"),
+      {
+        opportunity: translate(loc, "sol.problem"),
+        howToPlan: translate(loc, "sol.howItWorks"),
+        showcase: translate(loc, "prod.showcase"),
+      },
+    ),
+    sol.summary,
   );
   const hasHowItWorks = middleBlocks.some((b) => b.type === "how-to-plan");
 
@@ -137,7 +140,9 @@ export default async function SolutionDetailPage({
   }
 
   return (
-    <PageShell title={sol.name}>
+    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+      <h1 className="mt-6 text-4xl leading-tight font-extrabold tracking-tight text-ink">{sol.name}</h1>
+      <div className="mt-6 max-w-3xl space-y-4 text-base leading-7 text-ink [&_a]:font-semibold [&_a]:text-brand [&_a]:hover:underline [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-extrabold [&_section]:mt-8 [&_table]:w-full [&_table]:text-left [&_th]:py-2 [&_td]:py-2">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -249,6 +254,7 @@ export default async function SolutionDetailPage({
         <p>{translate(loc, "sol.shareBriefDesc")}</p>
         <LeadForm source="solution-detail" />
       </section>
-    </PageShell>
+      </div>
+    </main>
   );
 }

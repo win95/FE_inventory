@@ -6,6 +6,7 @@ import { fetchResourceBySlug, fetchResources } from "@/lib/strapi";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
+import { omitDuplicateLead } from "@/lib/omit-duplicate-lead";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -45,7 +46,7 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
       <p>{typeLabel}</p>
       <p>{formatDate(item.publishedDate, loc)}</p>
       <p>{item.summary}</p>
-      <RichText text={item.content || item.summary} />
+      <RichText text={omitDuplicateLead(item.content, item.summary)} />
       <p>
         <a href={withLocale("/resources", loc)}>{translate(loc, "res.backToList")}</a>
       </p>

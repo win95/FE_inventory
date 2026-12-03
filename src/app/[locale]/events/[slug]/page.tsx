@@ -22,9 +22,11 @@ import Breadcrumb from "@/components/ui/Breadcrumb";
 import { Button } from "@/components/ui";
 import AddToCalendarButton from "./add-to-calendar-button";
 import { fetchEventBySlug } from "@/lib/strapi";
+import { omitDuplicateLead } from "@/lib/omit-duplicate-lead";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
-import { formatDate, nowMs } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { getNowMs } from "@/lib/now";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -64,7 +66,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
 
   const start = item.startDate ? new Date(item.startDate).getTime() : 0;
   const end = item.endDate ? new Date(item.endDate).getTime() : start;
-  const upcoming = end >= nowMs();
+  const upcoming = end >= (await getNowMs());
   const modeLabel = item.mode && MODE_LABEL[item.mode] ? translate(loc, MODE_LABEL[item.mode]) : item.mode;
   const sameDay = item.startDate?.slice(0, 10) === item.endDate?.slice(0, 10);
   const tStart = formatTime(item.startDate, loc);
@@ -163,7 +165,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ lo
 
       <section className="mx-auto flex max-w-7xl flex-wrap items-start gap-12 px-4 py-12 sm:px-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-10">
-          {item.content ? <RichText text={item.content} /> : null}
+          {item.content ? <RichText text={omitDuplicateLead(item.content, item.summary)} /> : null}
           {item.agenda.length > 0 && (
             <div className="flex flex-col gap-4">
               <h2 className="text-2xl leading-9 font-extrabold text-ink">{translate(loc, "event.agendaTitle")}</h2>

@@ -1,8 +1,8 @@
 // Header R1-2 (FE 15-17, Docs §4.1) + R1-3/R1-4 + Đợt 0 FE v1: giữ vỏ cố định
 // của Figma cũ (nền mờ rgba(244,244,247,0.95) + blur, logo AWING, h-16) với
-// IA mới: Products (mega menu 6 cột theo màu sản phẩm, mỗi cột: num · goal,
+// IA mới: Home + Products (mega menu 6 cột theo màu sản phẩm, mỗi cột: num · goal,
 // tên, slogan, danh sách features dạng text thường + link "View all" và ghi
-// chú Network) + Data + Insights & Resources + Company (dropdown), thanh
+// chú Network) + Data + Resources + Who is (dropdown), thanh
 // công cụ (Search, ngôn ngữ, AWING Platform, Sign in 2 lựa chọn, Get data),
 // menu mobile dạng Drawer.
 //
@@ -15,6 +15,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import AuthSession from "./AuthSession";
 import { useLocale } from "./LocaleProvider";
 import { withLocale } from "@/lib/i18n";
@@ -117,6 +118,9 @@ export default function Header({
   onOpenLead: (source: string) => void;
 }) {
   const { locale, setLocale, t } = useLocale();
+  const pathname = usePathname();
+  const homeHref = withLocale("/", locale);
+  const isHome = pathname === homeHref || pathname === `${homeHref}/`;
   const target = locale === "vi" ? "en" : "vi";
   // Menu đang mở: null | "products" | "data" | "insights" | "company" | "platform".
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -291,7 +295,7 @@ export default function Header({
       <div
         className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -313,7 +317,7 @@ export default function Header({
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <Link href={withLocale("/", locale)} className="flex items-center gap-1 select-none">
+          <Link href={withLocale("/", locale)} className="flex shrink-0 items-center gap-1 whitespace-nowrap select-none">
             <span className="font-display text-xl font-black tracking-[0.12em] text-ink">A</span>
             <span className="font-display text-xl font-black tracking-[0.12em] text-brand">WING</span>
           </Link>
@@ -321,6 +325,17 @@ export default function Header({
 
         <nav aria-label={t("nav.main")} className="hidden items-center gap-7 text-sm text-neutral-500 md:flex">
           <ul className="flex items-center gap-7">
+            <li>
+              <Link
+                href={homeHref}
+                aria-current={isHome ? "page" : undefined}
+                className={`py-1 text-sm transition-colors hover:text-ink ${
+                  isHome ? "font-medium text-ink" : ""
+                }`}
+              >
+                {t("nav.home")}
+              </Link>
+            </li>
             <li className="relative" onMouseEnter={() => setOpenMenu("products")}>
               {menuButton("products", t("nav.products"), true)}
             </li>
@@ -495,6 +510,16 @@ export default function Header({
             {t("nav.getData")}
           </button>
           <div>
+            <Link
+              href={homeHref}
+              onClick={() => setDrawerOpen(false)}
+              aria-current={isHome ? "page" : undefined}
+              className={`block border-b border-divider py-3 text-sm text-ink ${
+                isHome ? "font-bold" : "font-semibold"
+              }`}
+            >
+              {t("nav.home")}
+            </Link>
             <details className="border-b border-divider py-3" open>
               <summary className="cursor-pointer text-sm font-semibold text-ink">
                 {t("nav.products")}

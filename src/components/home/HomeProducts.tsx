@@ -20,15 +20,23 @@ export default function HomeProducts({
   const cmsBySlug = new Map(cmsProducts.map((p) => [p.slug, p]));
 
   return (
-    <section className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-22 sm:px-6">
-      <div className="flex max-w-3xl flex-col gap-3">
-        <span className="text-xs leading-4 font-bold tracking-[0.14em] text-neutral-500">PRODUCTS</span>
-        <h2 className="text-4xl leading-[1.3] font-extrabold tracking-tight text-ink">
-          {translate(locale, "home.productsHeading")}
-        </h2>
-        <p className="text-lg leading-7 text-neutral-500">
-          {translate(locale, "home.productsSubheading")}
-        </p>
+    <section className="site-container flex flex-col gap-10 py-22">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex max-w-3xl flex-col gap-3">
+          <span className="text-xs leading-4 font-bold tracking-[0.14em] text-neutral-500">PRODUCTS</span>
+          <h2 className="text-4xl leading-[1.3] font-extrabold tracking-tight text-ink">
+            {translate(locale, "home.productsHeading")}
+          </h2>
+          <p className="text-lg leading-7 text-neutral-500">
+            {translate(locale, "home.productsSubheading")}
+          </p>
+        </div>
+        <Link
+          href={withLocale("/products", locale)}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-brand hover:underline"
+        >
+          {translate(locale, "home.productsAll")} →
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

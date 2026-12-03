@@ -35,7 +35,7 @@ import RelatedCaseStudies from "@/components/case-study/RelatedCaseStudies";
 import ShareButtons from "@/components/case-study/ShareButtons";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { Button } from "@/components/ui";
-import { formatNumber } from "@/lib/format";
+import { formatMetric } from "@/lib/format";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
 import { fetchCaseStudies, fetchCaseStudyBySlug } from "@/lib/strapi";
@@ -163,9 +163,11 @@ export default async function CaseStudyDetailPage({ params }: { params: Promise<
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-xl border border-border bg-white p-5">
                   <span className="block text-4xl leading-tight font-extrabold text-ink">
-                    {formatNumber(item.metricValue as number, loc, Number.isInteger(item.metricValue) ? 0 : 1)}
+                    {formatMetric(item.metricValue as number, item.metricLabel, loc).display}
                   </span>
-                  <span className="text-sm leading-5 text-neutral-500">{item.metricLabel}</span>
+                  <span className="text-sm leading-5 text-neutral-500">
+                    {formatMetric(item.metricValue as number, item.metricLabel, loc).label}
+                  </span>
                 </div>
               </div>
               {/* Đoạn kết của Results chưa có field — thêm cùng lúc với

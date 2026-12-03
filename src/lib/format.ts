@@ -61,3 +61,32 @@ export function formatCompact(value: number, locale: Locale): string {
     maximumFractionDigits: 1,
   }).format(value);
 }
+
+/**
+ * Chỉ số case study (Strapi chỉ có metricValue:number + metricLabel:string,
+ * chưa có field đơn vị). Quy ước nhập ở CMS để giữ đúng đơn vị mà không đổi
+ * schema (đổi schema = rebuild Strapi):
+ *   metricLabel = "<mẫu hiển thị>|<nhãn>", trong mẫu `{v}` là chỗ đặt số.
+ *   vd: "{v}%|tăng Brand Recall" → "340%" + "tăng Brand Recall"
+ *       "{v} triệu|lượt cài app mới" → "2,4 triệu" + "lượt cài app mới"
+ *       "₫{v}B|giá trị giao dịch" → "₫18B" + "giá trị giao dịch"
+ * Không có "|" (label cũ) thì hiện số thuần + nguyên label. Số nguyên hiện
+ * 0 chữ số lẻ, số thập phân hiện tối đa 2 (2,4 không bị làm tròn thành 2).
+ */
+export function formatMetric(
+  value: number,
+  rawLabel: string,
+  locale: Locale,
+): { display: string; label: string } {
+  const num = new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+  }).format(value);
+  const idx = rawLabel.indexOf("|");
+  if (idx > 0) {
+    const pattern = rawLabel.slice(0, idx).trim();
+    if (pattern.includes("{v}")) {
+      return { display: pattern.replace("{v}", num), label: rawLabel.slice(idx + 1).trim() };
+    }
+  }
+  return { display: num, label: rawLabel };
+}
