@@ -1,0 +1,28 @@
+# Caddy — cửa công khai duy nhất khi deploy (compose 1 VPS).
+# TLS tự động (Let's Encrypt), không cần chỉ thị tls riêng.
+#
+# Route:
+#   awing.cloud      -> frontend:3000 (website)
+#   auth.awing.cloud -> keycloak:8080 (chỉ trang đăng nhập OIDC)
+#   cms.awing.cloud  -> strapi:1337 (trang admin + API Strapi)
+#
+# Lưu ý: cms.awing.cloud proxy CẢ host (không giới hạn path) vì trang
+# /advertisers gọi API Strapi trực tiếp từ trình duyệt
+# (src/app/[locale]/advertisers/page.tsx — "use client", fetchCaseStudies
+# trong useEffect). Nội dung nào đọc được qua /api/* do quyền public role
+# của Strapi quyết định, không phải do Caddy.
+#
+# TODO (D-DEPLOY-02, chưa chốt): khóa Keycloak admin console (/admin trên
+# auth.awing.cloud) — IP allowlist hoặc SSH tunnel; chưa thêm gì ở đây.
+
+awing.cloud {
+	reverse_proxy frontend:3000
+}
+
+auth.awing.cloud {
+	reverse_proxy keycloak:8080
+}
+
+cms.awing.cloud {
+	reverse_proxy strapi:1337
+}
