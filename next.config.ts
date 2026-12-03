@@ -49,6 +49,12 @@ function buildCsp(frameAncestors = "'none'"): string {
   // không dùng eval nên chỉ mở 'unsafe-eval' khi NODE_ENV khác production.
   if (process.env.NODE_ENV !== "production") scriptSrc.push("'unsafe-eval'");
   if (process.env.NEXT_PUBLIC_GTM_ID) scriptSrc.push("https://www.googletagmanager.com");
+  // Turnstile (form lead): script + iframe challenge của Cloudflare — chỉ mở
+  // khi đã cấu hình site key, nếu không CSP chặn widget và form không gửi được.
+  const turnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  if (turnstile) scriptSrc.push("https://challenges.cloudflare.com");
+  const frameSrc = ["https://www.google.com"];
+  if (turnstile) frameSrc.push("https://challenges.cloudflare.com");
   const imgSrc = ["'self'", "data:", "blob:", "https://lh3.googleusercontent.com", "https://tiles.openfreemap.org"];
   return [
     "default-src 'self'",
@@ -69,7 +75,7 @@ function buildCsp(frameAncestors = "'none'"): string {
     "child-src blob:",
     // FE 50: bản đồ Google Maps nhúng trên /contact (iframe www.google.com).
     // Chỉ mở đúng origin này — không mở frame-src chung cho mọi site.
-    "frame-src https://www.google.com",
+    `frame-src ${frameSrc.join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
