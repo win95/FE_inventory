@@ -25,9 +25,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import RichText from "@/components/RichText";
-import { fetchResourceBySlug, fetchResources } from "@/lib/strapi";
+import { cmsImageSrc, fetchResourceBySlug, fetchResources } from "@/lib/strapi";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import { formatDate } from "@/lib/format";
 import { omitDuplicateLead } from "@/lib/omit-duplicate-lead";
@@ -67,6 +68,8 @@ export default async function ReportStoryPage({ params }: { params: Promise<{ lo
   const raw = await fetchReportRaw(loc, slug);
   const blocks = parseReportBlocks(raw?.blocks);
   const cover = reportCoverUrl(raw);
+  // URL cho next/image (/_next/image, same-origin — khớp CSP img-src 'self').
+  const coverSrc = cover ? cmsImageSrc(cover.src) : null;
   const fileUrl = reportFileUrl(raw);
   const year = (item.publishedDate ?? "").slice(0, 4);
 
@@ -141,10 +144,17 @@ export default async function ReportStoryPage({ params }: { params: Promise<{ lo
         </div>
       </header>
 
-      {cover ? (
+      {cover && coverSrc ? (
         <figure className="mt-8 max-w-4xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cover.src} alt={cover.alt} className="w-full rounded-xl object-cover" />
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl">
+            <Image
+              src={coverSrc}
+              alt={cover.alt}
+              fill
+              sizes="(min-width: 1024px) 56rem, 100vw"
+              className="object-cover"
+            />
+          </div>
         </figure>
       ) : null}
 

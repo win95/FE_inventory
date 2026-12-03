@@ -13,6 +13,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { PRODUCT_HEX, type ProductColor } from "@/lib/products";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
@@ -25,7 +26,11 @@ export interface HeroProductItem {
   color: ProductColor;
   /** Mô tả dài từ Strapi (trống khi seed chưa có products). */
   description: string;
-  /** Ảnh cover từ Strapi; null thì spotlight ẩn hẳn khối ảnh. */
+  /** Ảnh cover đã qua cmsImageSrc ở page (server) — URL cho next/image
+   *  (/_next/image, same-origin). Client component KHÔNG gọi cmsImageSrc
+   *  trực tiếp: khi STRAPI_INTERNAL_URL được set (compose/k8s) thì server
+   *  trả URL nội bộ còn browser trả URL public → lệch nhau gây hydration
+   *  mismatch. Null thì spotlight hiện empty-state (caption + hint). */
   coverUrl: string | null;
 }
 
@@ -121,8 +126,13 @@ export default function HomeHero({
                 style={{ backgroundColor: PRODUCT_HEX[current.color].base }}
               />
               {current.coverUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={current.coverUrl} alt={current.name} className="h-full w-full object-cover" />
+                <Image
+                  src={current.coverUrl}
+                  alt={current.name}
+                  fill
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  className="object-cover"
+                />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-neutral-500">
                   <span className="text-sm font-semibold">

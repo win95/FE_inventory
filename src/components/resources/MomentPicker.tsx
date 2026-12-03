@@ -5,6 +5,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useLocale } from "@/components/LocaleProvider";
 import type { ReportMoment } from "./report-blocks";
 
@@ -48,8 +49,15 @@ export default function MomentPicker({ moments }: { moments: ReportMoment[] }) {
         </div>
         <div className="flex min-w-72 flex-1 items-center justify-center rounded-xl border border-border bg-surface px-4 py-8 text-center">
           {cur.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cur.imageUrl} alt={cur.where || cur.name} className="max-h-64 w-full rounded-lg object-cover" />
+            <div className="relative aspect-[16/9] max-h-64 w-full overflow-hidden rounded-lg">
+              <Image
+                src={cur.imageUrl}
+                alt={cur.where || cur.name}
+                fill
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="object-cover"
+              />
+            </div>
           ) : (
             <p className="text-sm leading-5 text-neutral-500">
               {cur.where || cur.name}

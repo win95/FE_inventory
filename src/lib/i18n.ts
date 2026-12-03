@@ -618,7 +618,7 @@ const vi = {
   "about.teamEmpty": "Thông tin đội ngũ sẽ do AWING cập nhật trên CMS.",
   "about.timelineTitle": "Hành trình",
   "about.timelineEmpty": "Cột mốc phát triển sẽ do AWING cập nhật trên CMS.",
-  "about.heroTitle": "Who is AWING",
+  "about.heroTitle": "AWING là ai",
   "about.introLead": "Giá trị không nằm ở Wi-Fi. Giá trị nằm ở bối cảnh và khoảnh khắc: ai đang ở đó, khi nào, và họ sẵn sàng làm gì.",
   "about.introBody": "AWING biến Wi-Fi tại quán cà phê, cửa hàng, trung tâm thương mại và sân bay thành mạng lưới truyền thông và activation theo bối cảnh thực. Địa điểm có thêm thu nhập từ mỗi lượt kết nối quảng cáo, người dùng có Wi-Fi tốt hơn, và thương hiệu tiếp cận người tiêu dùng ngay trong khoảnh khắc đời thực.",
   "about.badge": "Được Chính phủ Việt Nam công nhận là Doanh nghiệp đổi mới sáng tạo về khoa học và công nghệ",

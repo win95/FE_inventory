@@ -30,6 +30,7 @@
 // - Consent (boolean) như customers/partners, nếu case study nêu tên khách.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import ArticleToc, { type TocSection } from "@/components/case-study/ArticleToc";
 import RelatedCaseStudies from "@/components/case-study/RelatedCaseStudies";
 import ShareButtons from "@/components/case-study/ShareButtons";
@@ -38,7 +39,7 @@ import { Button } from "@/components/ui";
 import { formatMetric } from "@/lib/format";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
-import { fetchCaseStudies, fetchCaseStudyBySlug } from "@/lib/strapi";
+import { cmsImageSrc, fetchCaseStudies, fetchCaseStudyBySlug } from "@/lib/strapi";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -53,6 +54,9 @@ export default async function CaseStudyDetailPage({ params }: { params: Promise<
   const loc = (locale === "en" ? "en" : "vi") as Locale;
   const item = await fetchCaseStudyBySlug(loc, slug, "force-cache");
   if (!item) notFound();
+
+  // URL cho next/image (/_next/image, same-origin — khớp CSP img-src 'self').
+  const coverSrc = cmsImageSrc(item.coverUrl);
 
   // Related: cùng industry trước, rồi industry khác, tối đa 3 (seed hiện
   // có 3 case study, mỗi cái 1 ngành khác nhau nên thường rơi vào nhóm sau).
@@ -139,9 +143,11 @@ export default async function CaseStudyDetailPage({ params }: { params: Promise<
         </div>
       </section>
 
-      {item.coverUrl ? (
+      {coverSrc ? (
         <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
-          <img src={item.coverUrl} alt={item.title} className="aspect-[21/9] w-full rounded-xl border border-border object-cover" />
+          <div className="relative aspect-[21/9] w-full overflow-hidden rounded-xl border border-border">
+            <Image src={coverSrc} alt={item.title} fill sizes="100vw" className="object-cover" />
+          </div>
         </div>
       ) : null}
 

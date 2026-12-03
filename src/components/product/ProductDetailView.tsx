@@ -5,11 +5,13 @@
 // Dữ liệu từ Strapi blocks + catalog IA; thiếu block thì ẩn section,
 // không bịa nội dung. Ảnh cover chỉ hiện khi CMS có.
 import Link from "next/link";
+import Image from "next/image";
 import LeadForm from "@/components/LeadForm";
 import BlocksBare from "@/components/blocks-bare";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import type { Block } from "@/lib/blocks";
 import { PRODUCTS, PRODUCT_HEX } from "@/lib/products";
+import { cmsImageSrc } from "@/lib/strapi";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import type { CmsProduct } from "@/lib/types";
 
@@ -27,7 +29,9 @@ export default function ProductDetailView({
   product: CmsProduct;
 }) {
   const catalog = PRODUCTS.find((p) => p.slug === product.slug);
-  const index = catalog ? PRODUCTS.indexOf(catalog) : Math.max(0, product.order);
+  // order seed 1-based (1..6); product chỉ có trên CMS (không trong catalog)
+  // thì số thứ tự = order, không lệch 1.
+  const index = catalog ? PRODUCTS.indexOf(catalog) : Math.max(0, product.order - 1);
   const num = String(index + 1).padStart(2, "0");
   const hex = PRODUCT_HEX[product.color] ?? PRODUCT_HEX.retail;
   const badgeText = DARK_BADGE.has(product.color) ? "#111318" : "#ffffff";
@@ -49,6 +53,8 @@ export default function ProductDetailView({
     }));
 
   const heading = product.tagline || product.name;
+  // URL cho next/image (/_next/image, same-origin — khớp CSP img-src 'self').
+  const coverSrc = cmsImageSrc(product.coverUrl);
 
   return (
     <main>
@@ -100,10 +106,9 @@ export default function ProductDetailView({
                 ) : null}
               </div>
             </div>
-            {product.coverUrl ? (
-              <div className="w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={product.coverUrl} alt="" className="aspect-[4/3] h-full w-full object-cover" />
+            {coverSrc ? (
+              <div className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface">
+                <Image src={coverSrc} alt="" fill sizes="(min-width: 768px) 28rem, 100vw" className="object-cover" />
               </div>
             ) : null}
           </div>

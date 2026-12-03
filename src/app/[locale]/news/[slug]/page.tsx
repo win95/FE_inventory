@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
     path: `/news/${slug}`,
     title: `${item.title} — AWING`,
     description: item.summary,
-    image: item.coverUrl ? { url: item.coverUrl, width: 1280, height: 720, alt: item.title } : null,
+    image: item.coverUrl ? { url: item.coverUrl, alt: item.title } : null,
   });
 }
 

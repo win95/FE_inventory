@@ -7,10 +7,11 @@
 // - 4 sản phẩm đầu dạng thẻ lớn, 2 sản phẩm cuối dạng hàng ngang (template).
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import SnapshotStatsStrip from "@/components/SnapshotStatsStrip";
 import { PRODUCTS, PRODUCT_HEX } from "@/lib/products";
-import { fetchProducts } from "@/lib/strapi";
+import { cmsImageSrc, fetchProducts } from "@/lib/strapi";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 import { breadcrumbJsonLd, localizedUrl, pageMetadata } from "@/lib/seo";
 
@@ -90,6 +91,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         {PRODUCTS.slice(0, 4).map((product, index) => {
           const hex = PRODUCT_HEX[product.color];
           const cms = cmsBySlug.get(product.slug);
+          // URL cho next/image (/_next/image, same-origin — khớp CSP img-src 'self').
+          const coverSrc = cmsImageSrc(cms?.coverUrl ?? null);
           const num = String(index + 1).padStart(2, "0");
           const badgeText = DARK_BADGE_TEXT.has(product.color) ? "#111318" : "#ffffff";
           return (
@@ -132,9 +135,16 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
                   ))}
                 </ul>
               </div>
-              {cms?.coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={cms.coverUrl} alt={product.name} className="aspect-[16/9] w-full object-cover" />
+              {coverSrc ? (
+                <div className="relative aspect-[16/9] w-full overflow-hidden">
+                  <Image
+                    src={coverSrc}
+                    alt={product.name}
+                    fill
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    className="object-cover"
+                  />
+                </div>
               ) : null}
               <Link
                 href={withLocale(`/products/${product.slug}`, loc)}

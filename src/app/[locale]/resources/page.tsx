@@ -14,9 +14,10 @@
 // Số mẫu trong template (81/86/71%, NielsenIQ 4.344 mẫu...) KHÔNG copy.
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import ServerPagination from "@/components/ServerPagination";
-import { fetchResources } from "@/lib/strapi";
+import { cmsImageSrc, fetchResources } from "@/lib/strapi";
 import { translate, withLocale, type DictKey, type Locale } from "@/lib/i18n";
 import { PRODUCTS } from "@/lib/products";
 import { formatDate } from "@/lib/format";
@@ -88,6 +89,8 @@ export default async function ResourcesPage({
   const featuredRaw = featured ? await fetchReportRaw(loc, featured.slug) : null;
   const featuredStats = extractFirstStats(featuredRaw?.blocks);
   const featuredCover = reportCoverUrl(featuredRaw);
+  // URL cho next/image (/_next/image, same-origin — khớp CSP img-src 'self').
+  const featuredSrc = featuredCover ? cmsImageSrc(featuredCover.src) : null;
   const featuredFile = reportFileUrl(featuredRaw);
 
   const hrefFor = (patch: Record<string, string | undefined>, nextPage?: number) => {
@@ -155,13 +158,16 @@ export default async function ResourcesPage({
               </Link>
             </div>
           </div>
-          {featuredCover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={featuredCover.src}
-              alt={featuredCover.alt}
-              className="aspect-[4/3] w-full max-w-md shrink-0 rounded-xl object-cover"
-            />
+          {featuredCover && featuredSrc ? (
+            <div className="relative aspect-[4/3] w-full max-w-md shrink-0 overflow-hidden rounded-xl">
+              <Image
+                src={featuredSrc}
+                alt={featuredCover.alt}
+                fill
+                sizes="(min-width: 768px) 28rem, 100vw"
+                className="object-cover"
+              />
+            </div>
           ) : (
             <div aria-hidden="true" className="aspect-[4/3] w-full max-w-md shrink-0 rounded-xl border border-border bg-white" />
           )}
@@ -249,12 +255,19 @@ export default async function ResourcesPage({
           {items.map((r) => {
             const color = TYPE_COLOR[r.type] ?? TYPE_COLOR.paper;
             const productName = PRODUCTS.find((p) => p.slug === r.productSlug)?.name;
+            const coverSrc = cmsImageSrc(r.coverUrl);
             return (
               <Link key={r.slug} href={storyHref(r.slug, r.type, loc)} className="flex flex-col gap-2.5 text-ink no-underline">
                 <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-xl border border-border bg-neutral-100">
                   <span aria-hidden="true" className="absolute top-0 right-0 left-0 h-1" style={{ backgroundColor: color.bar }} />
-                  {r.coverUrl ? (
-                    <img src={r.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  {coverSrc ? (
+                    <Image
+                      src={coverSrc}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                      className="object-cover"
+                    />
                   ) : (
                     <span className="text-[13px] text-neutral-500">{translate(loc, TYPE_LABEL[r.type] ?? "res.typeReport")}</span>
                   )}

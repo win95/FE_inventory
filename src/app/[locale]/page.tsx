@@ -23,6 +23,7 @@ import { PRODUCTS } from "@/lib/products";
 import { getNowMs } from "@/lib/now";
 import { pageMetadata } from "@/lib/seo";
 import {
+  cmsImageSrc,
   fetchArticles,
   fetchCaseStudies,
   fetchEvents,
@@ -80,7 +81,10 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       goal: product.goal,
       color: product.color,
       description: cms?.description ?? "",
-      coverUrl: cms?.coverUrl ?? null,
+      // cmsImageSrc chạy ở server (page) để HomeHero (client) nhận chuỗi ổn
+      // định: gọi trong client sẽ lệch URL nội bộ/public khi có
+      // STRAPI_INTERNAL_URL (xem ghi chú ở HeroProductItem.coverUrl).
+      coverUrl: cmsImageSrc(cms?.coverUrl ?? null),
     };
   });
 

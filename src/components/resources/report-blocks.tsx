@@ -15,10 +15,11 @@
 //   Khi coordinator mở rộng fetchResourceBySlug + mapStrapiBlocks thì dời
 //   fetchReportRaw / map moments-chart vào đó và bỏ helper này.
 import Link from "next/link";
+import Image from "next/image";
 import RichText from "@/components/RichText";
 import type { Block } from "@/lib/blocks";
 import { translate, type Locale } from "@/lib/i18n";
-import { mapStrapiBlocks, strapiBySlug, strapiMediaUrl, type StrapiDzBlock } from "@/lib/strapi";
+import { cmsImageSrc, mapStrapiBlocks, strapiBySlug, strapiMediaUrl, type StrapiDzBlock } from "@/lib/strapi";
 
 export interface StrapiReportRaw {
   title?: string;
@@ -112,7 +113,10 @@ function parseMoments(b: StrapiDzBlock): ReportMoments | null {
         name: asStr(o.name),
         where: asStr(o.where),
         text: asStr(o.text),
-        imageUrl: strapiMediaUrl(typeof image.url === "string" ? image.url : null),
+        // URL cho next/image, xử lý ở parse (server) để MomentPicker
+        // (client) nhận chuỗi ổn định — xem ghi chú ở block-media trong
+        // mapStrapiBlocks (src/lib/strapi.ts).
+        imageUrl: cmsImageSrc(typeof image.url === "string" ? image.url : null),
       } satisfies ReportMoment;
     })
     .filter((m) => m.time !== "" || m.name !== "");
@@ -213,10 +217,12 @@ function StoryBlock({ block }: { block: Block }) {
     case "stats":
       return <StatsStrip items={block.items} />;
     case "media":
+      // block.src đã qua cmsImageSrc ở mapStrapiBlocks (xem src/lib/strapi.ts).
       return (
         <figure className="max-w-3xl">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={block.src} alt={block.alt} className="w-full rounded-xl object-cover" />
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl">
+            <Image src={block.src} alt={block.alt} fill sizes="(min-width: 1024px) 48rem, 100vw" className="object-cover" />
+          </div>
           {block.caption ? <figcaption className="mt-2 text-sm text-neutral-500">{block.caption}</figcaption> : null}
         </figure>
       );

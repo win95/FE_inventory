@@ -626,7 +626,10 @@ export function mapStrapiBlocks(dz: StrapiDzBlock[] | undefined, titles: BlockTi
         break;
       case "blocks.block-media": {
         const file = b.file as { url?: string; alternativeText?: string } | null | undefined;
-        const src = strapiMediaUrl(file?.url);
+        // URL cho next/image — xử lý ở tầng parse (server) thay vì chỗ
+        // render: BlocksBare là client component, gọi cmsImageSrc trong
+        // render sẽ lệch URL nội bộ/public khi có STRAPI_INTERNAL_URL.
+        const src = cmsImageSrc(file?.url);
         if (src) {
           out.push({
             type: "media",
