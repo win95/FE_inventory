@@ -9,9 +9,9 @@
 //   (giờ VN — todayIso()); job hết hạn tự ẩn khỏi list.
 // - Đếm số vị trí đang mở sau filter; cards theo template: tiêu đề +
 //   phòng ban · loại hình + địa điểm + "Apply by [deadline]".
-// - CTA cuối trang dùng key jobs.openApplication. Chưa có form "open
-//   application" (applyJob cần slug của 1 job cụ thể) nên nút dẫn tới
-//   /contact để ứng viên gửi CV — xem báo cáo Đợt 1B.
+// - CTA cuối trang dùng key jobs.openApplication. Form "open application"
+//   riêng ở /careers/open-application (B3 FE v1) — nối CvApplicationForm
+//   với slug sentinel "open-application" tới BE POST /api/jobs/{slug}/apply.
 import type { Metadata } from "next";
 import Link from "next/link";
 import JobFilters from "./JobFilters";
@@ -167,7 +167,7 @@ export default async function CareersPage({
             <strong>{translate(loc, "jobs.openApplication")}</strong>
           </p>
           <Link
-            href={withLocale("/contact", loc)}
+            href={withLocale("/careers/open-application", loc)}
             className="inline-flex h-12 items-center rounded-full border border-ink px-6 text-sm font-bold text-ink"
           >
             {translate(loc, "jobs.sendOpenApplication")}

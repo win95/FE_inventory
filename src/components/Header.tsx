@@ -218,7 +218,11 @@ export default function Header({
     </ul>
   );
 
-  const menuButton = (id: string, label: string) => (
+  // openOnly: nút Products vừa mở khi hover (onMouseEnter ở <li>) vừa mở
+  // khi bấm — toggle sẽ đóng ngay menu mà hover vừa mở (chuột di tới nút
+  // luôn hover trước khi click), nên nút này chỉ mở, không toggle. Đóng
+  // bằng mouseleave header / Escape / bấm ngoài / bấm link.
+  const menuButton = (id: string, label: string, openOnly = false) => (
     <button
       type="button"
       ref={(el) => {
@@ -226,7 +230,7 @@ export default function Header({
       }}
       aria-expanded={openMenu === id}
       aria-haspopup="menu"
-      onClick={() => toggleMenu(id)}
+      onClick={() => (openOnly ? setOpenMenu(id) : toggleMenu(id))}
       className={`flex items-center gap-1.5 py-1 text-sm transition-colors hover:text-ink ${
         openMenu === id ? "font-medium text-ink" : ""
       }`}
@@ -275,6 +279,9 @@ export default function Header({
     // được tính là "bên trong" khi kiểm tra bấm ngoài — trước đây ref ở div
     // hẹp nên mọi cú bấm trong mega menu đều đóng menu trước khi link kịp
     // điều hướng.
+    // Fragment bọc ngoài để <Drawer> nằm ngoài <header> (xem chú thích
+    // trước <Drawer>).
+    <>
     <header
       ref={navRef}
       onMouseLeave={() => setOpenMenu(null)}
@@ -315,7 +322,7 @@ export default function Header({
         <nav aria-label={t("nav.main")} className="hidden items-center gap-7 text-sm text-neutral-500 md:flex">
           <ul className="flex items-center gap-7">
             <li className="relative" onMouseEnter={() => setOpenMenu("products")}>
-              {menuButton("products", t("nav.products"))}
+              {menuButton("products", t("nav.products"), true)}
             </li>
             <li>
               <Link
@@ -449,6 +456,11 @@ export default function Header({
         </div>
       )}
 
+    </header>
+      {/* Drawer nằm ngoài <header>: header có backdrop-filter: blur(16px)
+          nên thành containing block của hậu duệ fixed — backdrop fixed
+          inset-0 của Drawer sẽ co lại bằng chiều cao header (64px) thay vì
+          viewport, khiến menu mobile chỉ hiện một dải 64px. */}
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={t("nav.menu")} side="left">
         <div className="grid gap-4">
           <div className="flex gap-2">
@@ -534,6 +546,6 @@ export default function Header({
           </div>
         </div>
       </Drawer>
-    </header>
+    </>
   );
 }

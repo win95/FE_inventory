@@ -213,6 +213,9 @@ export interface CmsJob {
   location: string;
   type: string;
   deadline: string | null;
+  /** Quyền lợi (B1 FE v1): repeatable component shared.job-benefit-item,
+   * mỗi mục 1 dòng text; rỗng thì section Benefits ẩn. */
+  benefits: string[];
 }
 
 export interface CmsPartner {

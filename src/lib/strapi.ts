@@ -438,6 +438,7 @@ interface StrapiJobItem {
   location?: string;
   type?: string;
   deadline?: string | null;
+  benefits?: { text?: string }[];
 }
 
 interface StrapiPartnerItem {
@@ -1041,23 +1042,7 @@ export async function fetchCaseStudyBySlug(locale: Locale, slug: string, cache?:
   };
 }
 
-export async function fetchJobs(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsJob[]> {
-  const items = await strapiList<StrapiJobItem>("jobs", { locale, tag: "strapi:jobs", cache, pageSize: 100 });
-  return items.map((item) => ({
-    title: item.title ?? "",
-    slug: item.slug ?? "",
-    description: item.description ?? "",
-    requirements: item.requirements ?? "",
-    department: item.department ?? "",
-    location: item.location ?? "",
-    type: item.type ?? "",
-    deadline: item.deadline ?? null,
-  }));
-}
-
-export async function fetchJobBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsJob | null> {
-  const item = await strapiBySlug<StrapiJobItem>("jobs", slug, { locale, tag: "strapi:jobs", cache });
-  if (!item) return null;
+function mapJob(item: StrapiJobItem): CmsJob {
   return {
     title: item.title ?? "",
     slug: item.slug ?? "",
@@ -1067,7 +1052,25 @@ export async function fetchJobBySlug(locale: Locale, slug: string, cache?: Strap
     location: item.location ?? "",
     type: item.type ?? "",
     deadline: item.deadline ?? null,
+    benefits: (item.benefits ?? []).map((b) => b.text ?? "").filter((t) => t.trim() !== ""),
   };
+}
+
+export async function fetchJobs(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsJob[]> {
+  const items = await strapiList<StrapiJobItem>("jobs", {
+    locale,
+    populate: "benefits",
+    tag: "strapi:jobs",
+    cache,
+    pageSize: 100,
+  });
+  return items.map(mapJob);
+}
+
+export async function fetchJobBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsJob | null> {
+  const item = await strapiBySlug<StrapiJobItem>("jobs", slug, { locale, populate: "benefits", tag: "strapi:jobs", cache });
+  if (!item) return null;
+  return mapJob(item);
 }
 
 export async function fetchPartners(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsPartner[]> {

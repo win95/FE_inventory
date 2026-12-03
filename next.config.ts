@@ -177,7 +177,17 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return loadRedirects();
+    // B2 (FE v1) — 301 Docs §4.3: URL tin cũ /{locale}/media/news/{slug}
+    // → /{locale}/news/{slug} (118 bài; đợt này CHỈ pattern news, các
+    // redirect cũ khác vẫn chờ bảng BA). Pattern theo doc redirects của
+    // Next 16 (/:locale/...); permanent: true → Next trả 308, Google coi
+    // tương đương 301 (như ghi chú ở scripts/test-redirects.mjs).
+    // /{locale}/media/news không slug → trang danh sách tin.
+    return [
+      ...loadRedirects(),
+      { source: "/:locale(vi|en)/media/news/:slug", destination: "/:locale/news/:slug", permanent: true },
+      { source: "/:locale(vi|en)/media/news", destination: "/:locale/news", permanent: true },
+    ];
   },
 };
 

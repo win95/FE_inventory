@@ -433,6 +433,22 @@ export interface SharedHowItWorksStep extends Struct.ComponentSchema {
   };
 }
 
+export interface SharedJobBenefitItem extends Struct.ComponentSchema {
+  collectionName: 'components_shared_job_benefit_items';
+  info: {
+    description: 'M\u1ED9t quy\u1EC1n l\u1EE3i c\u1EE7a v\u1ECB tr\u00ED tuy\u1EC3n d\u1EE5ng (hi\u1EC3n th\u1ECB d\u1EA1ng list \u1EDF /careers/{slug}, template 22).';
+    displayName: 'job-benefit-item';
+  };
+  attributes: {
+    text: Schema.Attribute.Text &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+  };
+}
+
 export interface SharedOffice extends Struct.ComponentSchema {
   collectionName: 'components_shared_offices';
   info: {
@@ -525,6 +541,7 @@ declare module '@strapi/strapi' {
       'shared.event-agenda-item': SharedEventAgendaItem;
       'shared.event-speaker': SharedEventSpeaker;
       'shared.how-it-works-step': SharedHowItWorksStep;
+      'shared.job-benefit-item': SharedJobBenefitItem;
       'shared.office': SharedOffice;
       'shared.seo': SharedSeo;
       'shared.social-link': SharedSocialLink;

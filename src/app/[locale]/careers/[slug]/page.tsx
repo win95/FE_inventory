@@ -7,9 +7,9 @@
 //   (key jobs.dutiesTitle) — dữ liệu job không có trường riêng cho nhiệm
 //   vụ nên tách theo đoạn trống; description 1 đoạn thì chỉ hiện About.
 // - What you bring: requirements qua RichText (key jobs.requirementsTitle).
-// - Benefits: dữ liệu job KHÔNG có field benefits (schema Strapi
-//   cms/src/api/job/content-types/job/schema.json + seed DB đã kiểm
-//   tra) nên section ẩn gọn — chờ admin bổ sung field/nội dung.
+// - Benefits: field benefits (B1 FE v1) — repeatable component
+//   shared.job-benefit-item trong Strapi, render dạng list; job chưa
+//   có benefits thì section ẩn gọn, không vỡ layout.
 // - Apply: dùng lại CvApplicationForm (aside, như form sidebar của
 //   template 22). Wiring đã xác nhận, KHÔNG sửa form hay BE: applyJob
 //   (src/lib/api.ts) POST multipart tới /api/jobs/{slug}/apply, khớp
@@ -148,9 +148,18 @@ export default async function JobDetailPage({ params }: { params: Promise<{ loca
               </div>
             </section>
           ) : null}
-          {/* Benefits: không có field benefits trong Strapi nên section
-              ẩn — chỉ hiện khi model job có field + admin điền nội dung
-              (cần thêm code đọc field đó, xem báo cáo Đợt 1B). */}
+          {item.benefits.length > 0 ? (
+            <section>
+              <h2 className="font-display text-2xl leading-8 font-extrabold text-ink">
+                {translate(loc, "jobs.benefitsTitle")}
+              </h2>
+              <ul className="mt-2.5 list-disc space-y-1.5 pl-6">
+                {item.benefits.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </article>
 
         <aside className="min-w-80 flex-1">
