@@ -1,0 +1,9 @@
+# Namespace cho toàn bộ workload AWING trên k8s.
+# Khớp file cùng tên bên BE repo (BE_inventory/k8s/namespace.yaml):
+# cả 2 repo dùng chung namespace `awing` trong cùng cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: awing
+  labels:
+    app.kubernetes.io/part-of: awing

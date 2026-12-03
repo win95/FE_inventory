@@ -1,0 +1,100 @@
+# Redis FE cache trên k8s — StatefulSet 1 replica (xem ke-hoach-deploy.md).
+# Theo mẫu BE_inventory/k8s/redis.yaml, khác ở:
+#
+# - KHÔNG requirepass: compose FE redis không có mật khẩu
+#   (docker-compose.yml: `redis-server --appendonly yes --maxmemory 2gb
+#   --maxmemory-policy allkeys-lru`, không --requirepass) nên probe cũng
+#   là `redis-cli ping` trần, KHÔNG `-a`. Redis này chỉ nghe trong
+#   cluster (Service ClusterIP, không expose ra ngoài).
+# - maxmemory 2gb + allkeys-lru: chỉ là cache Next Data Cache L2 — mất
+#   dữ liệu = cache miss, FE tự build lại từ Strapi, không cần backup.
+# - Limit memory 2.5Gi PHẢI LỚN HƠN maxmemory 2gb: Redis chỉ tự giới
+#   hạn dữ liệu ở 2gb, còn RSS thực tế (fragmentation, buffer, AOF
+#   rewrite) vượt quá 2gb — đặt limit = 2gb thì kubelet OOM-kill Redis
+#   ngay khi cache đầy. 2.5Gi chừa ~0.5Gi cho phần vượt đó.
+# - 1 replica, PVC RWO 2Gi (StatefulSet + volumeClaimTemplates).
+# - runAsUser 999 = user `redis` trong image redis:7-alpine (kiểm tra
+#   lại khi chạy lần đầu: pod phải đọc/ghi được /data trên PVC).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  namespace: awing
+  labels:
+    app: redis
+spec:
+  serviceName: redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          command: ["redis-server", "--appendonly", "yes", "--maxmemory", "2gb", "--maxmemory-policy", "allkeys-lru"]
+          ports:
+            - containerPort: 6379
+              name: redis
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 250m
+              memory: 2.5Gi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+        labels:
+          app: redis
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: awing
+  labels:
+    app: redis
+spec:
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: 6379

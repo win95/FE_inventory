@@ -1,0 +1,31 @@
+# Kustomize — gộp toàn bộ manifest k8s của FE để apply 1 lệnh:
+#   kubectl apply -k k8s/
+#
+# Lưu ý — đọc TRƯỚC khi apply:
+# - secret.yaml chỉ là TEMPLATE placeholder CHANGE_ME_*: tạo Secret thật
+#   `fe-secret` bằng `kubectl create secret` TRƯỚC (xem header file đó),
+#   rồi XOÁ secret.yaml khỏi danh sách resources dưới đây (hoặc giữ file
+#   nhưng không apply) — tránh ghi đè Secret thật bằng placeholder.
+# - cert-manager phải CÀI trong cluster + ClusterIssuer `letsencrypt-prod`
+#   đã tạo TRƯỚC (Ingress dùng annotation này; chưa cài thì bỏ block tls
+#   + annotation ở ingress.yaml đi và chạy HTTP tạm thời).
+# - StorageClass mặc định phải có sẵn (strapi-uploads PVC + 2
+#   volumeClaimTemplates để storageClassName: "" = default).
+# - Image ghcr.io/win95/awing-fe:r2 / awing-strapi:r2 CHƯA TỒN TẠI:
+#   build + push lên GHCR trước khi apply (xem header frontend.yaml
+#   / strapi.yaml); production PIN SHA trong 2 file đó.
+# - DNS: awing.cloud + cms.awing.cloud trỏ về IP public của Ingress
+#   controller (xem ingress.yaml). Host auth.awing.cloud / api.awing.cloud
+#   thuộc Ingress BÊN BE repo — không claim ở đây.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: awing
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - postgres.yaml
+  - redis.yaml
+  - strapi.yaml
+  - frontend.yaml
+  - ingress.yaml

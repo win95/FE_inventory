@@ -1,0 +1,183 @@
+# Strapi trên k8s — Deployment + Service + PVC uploads.
+#
+# - Image `ghcr.io/win95/awing-strapi:r2` CHƯA TỒN TẠI (chưa build/push):
+#   build từ cms/Dockerfile, push tay theo mẫu BE, tag `r2` theo nhánh;
+#   production PIN SHA rồi mới sửa image ở đây. Repo/package GHCR phải
+#   để public (hoặc thêm imagePullSecrets).
+# - KHÔNG đặt runAsNonRoot cho Strapi: cms/Dockerfile KHÔNG có USER
+#   (node:24-alpine, WORKDIR /opt/app, CMD `npm run start`) nên image
+#   mặc định chạy root như compose; /opt/app + .tmp thuộc root, chạy
+#   non-root sẽ lỗi permission. Hardening non-root là việc riêng, cần
+#   sửa Dockerfile trước (thêm user + chown /opt/app) rồi mới đặt
+#   runAsNonRoot ở đây.
+# - Strategy Recreate: PVC uploads là RWO — RollingUpdate sẽ tạo pod mới
+#   trong khi pod cũ vẫn giữ volume, pod mới không mount được.
+# - Probe tcpSocket 1337: KHÔNG giả định Strapi có HTTP health endpoint
+#   (Strapi mặc định không có /health) — probe chỉ chứng minh process
+#   đã listen cổng 1337.
+# - PVC strapi-uploads 2Gi mount /opt/app/public/uploads (đúng volume
+#   trong docker-compose.yml) — media sống qua restart/redeploy.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: strapi-uploads
+  namespace: awing
+  labels:
+    app: strapi
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ""
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: strapi
+  namespace: awing
+  labels:
+    app: strapi
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: strapi
+  template:
+    metadata:
+      labels:
+        app: strapi
+    spec:
+      # CỐ TÌNH không đặt runAsNonRoot (xem header): image chạy root.
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: strapi
+          image: ghcr.io/win95/awing-strapi:r2
+          ports:
+            - containerPort: 1337
+              name: http
+          env:
+            - name: DATABASE_CLIENT
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: DATABASE_CLIENT
+            - name: DATABASE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: DATABASE_HOST
+            - name: DATABASE_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: DATABASE_PORT
+            - name: DATABASE_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: DATABASE_NAME
+            - name: DATABASE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: DATABASE_USERNAME
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: DATABASE_PASSWORD
+            - name: APP_KEYS
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: APP_KEYS
+            - name: API_TOKEN_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: API_TOKEN_SALT
+            - name: ADMIN_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: ADMIN_JWT_SECRET
+            - name: TRANSFER_TOKEN_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: TRANSFER_TOKEN_SALT
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: JWT_SECRET
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: ENCRYPTION_KEY
+            - name: HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: HOST
+            - name: PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: PORT
+            - name: STRAPI_WEBHOOK_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: STRAPI_WEBHOOK_URL
+            - name: STRAPI_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: STRAPI_WEBHOOK_SECRET
+          readinessProbe:
+            tcpSocket:
+              port: 1337
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 1337
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - name: strapi-uploads
+              mountPath: /opt/app/public/uploads
+      volumes:
+        - name: strapi-uploads
+          persistentVolumeClaim:
+            claimName: strapi-uploads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: strapi
+  namespace: awing
+  labels:
+    app: strapi
+spec:
+  type: ClusterIP
+  selector:
+    app: strapi
+  ports:
+    - name: http
+      port: 1337
+      targetPort: 1337
