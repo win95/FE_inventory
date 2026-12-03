@@ -1,6 +1,12 @@
 # Kustomize — gộp toàn bộ manifest k8s của FE để apply 1 lệnh:
 #   kubectl apply -k k8s/
 #
+# Single-file (deploy K8s chỉ hỗ trợ 1 file) — phương án CHÍNH:
+#   python3 k8s/render.py        # sinh k8s/all.yaml từ các manifest gốc
+#   kubectl apply -f k8s/all.yaml
+# all.yaml là file GENERATED, không sửa tay (xem header file đó).
+# kubectl apply -k k8s/ ở trên chỉ là phương án thay thế.
+#
 # Lưu ý — đọc TRƯỚC khi apply:
 # - secret.yaml chỉ là TEMPLATE placeholder CHANGE_ME_*: tạo Secret thật
 #   `fe-secret` bằng `kubectl create secret` TRƯỚC (xem header file đó),
