@@ -19,7 +19,7 @@ import { usePathname } from "next/navigation";
 import AuthSession from "./AuthSession";
 import { useLocale } from "./LocaleProvider";
 import { withLocale } from "@/lib/i18n";
-import { PRODUCTS, PRODUCT_HEX } from "@/lib/products";
+import { INDUSTRIES, PRODUCTS, PRODUCT_HEX, type Industry } from "@/lib/products";
 import { Drawer } from "./ui";
 
 function GlobeIcon() {
@@ -151,6 +151,23 @@ export default function Header({
     };
   }, [openMenu]);
 
+  // Giải pháp theo ngành — DERIVE TỪ DỮ LIỆU lúc runtime, không hardcode
+  // danh sách: gom 26 solution theo solution.industries (1 solution có
+  // mặt ở 2–3 nhóm là đúng thiết kế), nhóm xếp theo số lượng giảm dần.
+  const allSolutions = PRODUCTS.flatMap((product) =>
+    product.solutions.map((solution) => ({ product, solution })),
+  );
+  const solutionsByIndustry = [...INDUSTRIES]
+    .map((industry: Industry) => ({
+      industry,
+      items: allSolutions.filter((row) => row.solution.industries.includes(industry)),
+    }))
+    .sort((a, b) => b.items.length - a.items.length);
+  const industryHref = (industry: Industry) =>
+    withLocale(`/solutions?industry=${encodeURIComponent(industry)}`, locale);
+  const solutionHref = (productSlug: string, solutionSlug: string) =>
+    withLocale(`/products/${productSlug}/${solutionSlug}`, locale);
+
   // Data (Radar): 3 view của trang /network thống nhất.
   const dataLinks: MenuLink[] = [
     { label: t("nav.dataOverview"), href: withLocale("/network", locale) },
@@ -235,7 +252,7 @@ export default function Header({
       aria-expanded={openMenu === id}
       aria-haspopup="menu"
       onClick={() => (openOnly ? setOpenMenu(id) : toggleMenu(id))}
-      className={`flex items-center gap-1.5 py-1 text-sm transition-colors hover:text-ink ${
+      className={`flex items-center gap-1.5 py-1 text-sm whitespace-nowrap transition-colors hover:text-ink ${
         openMenu === id ? "font-medium text-ink" : ""
       }`}
     >
@@ -324,12 +341,12 @@ export default function Header({
         </div>
 
         <nav aria-label={t("nav.main")} className="hidden items-center gap-7 text-sm text-neutral-500 md:flex">
-          <ul className="flex items-center gap-7">
+          <ul className="flex items-center gap-5">
             <li>
               <Link
                 href={homeHref}
                 aria-current={isHome ? "page" : undefined}
-                className={`py-1 text-sm transition-colors hover:text-ink ${
+                className={`py-1 text-sm whitespace-nowrap transition-colors hover:text-ink ${
                   isHome ? "font-medium text-ink" : ""
                 }`}
               >
@@ -339,13 +356,8 @@ export default function Header({
             <li className="relative" onMouseEnter={() => setOpenMenu("products")}>
               {menuButton("products", t("nav.products"), true)}
             </li>
-            <li>
-              <Link
-                href={withLocale("/solutions", locale)}
-                className="py-1 text-sm transition-colors hover:text-ink"
-              >
-                {t("nav.solutions")}
-              </Link>
+            <li className="relative" onMouseEnter={() => setOpenMenu("solutions")}>
+              {menuButton("solutions", t("nav.solutions"), true)}
             </li>
             {dropdown("data", t("nav.data"), dataLinks)}
             {dropdown("insights", t("nav.insights"), insightsLinks)}
@@ -471,6 +483,52 @@ export default function Header({
         </div>
       )}
 
+      {/* Mega menu Giải pháp: 7 nhóm theo ngành, derive từ PRODUCTS lúc
+          runtime (xếp theo số lượng giảm dần); ô cuối là link xem tất cả.
+          Nhóm dài nhất 17 link — list dùng leading-[18px] + space-y-0.5
+          (li mặc định kế thừa line-height 24px của body sẽ đẩy panel lên
+          833px, vượt viewport 720) + panel py-6: panel đo thực tế ~645px,
+          đáy ~709px trong viewport 720, không cuộn trong panel. */}
+      {openMenu === "solutions" && (
+        <div className="absolute top-full right-0 left-0 border-b border-border bg-white shadow-lg">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
+              {solutionsByIndustry.map((group) => (
+                <div key={group.industry}>
+                  <Link
+                    href={industryHref(group.industry)}
+                    onClick={() => setOpenMenu(null)}
+                    className="text-sm font-bold text-ink hover:text-brand"
+                  >
+                    {group.industry} · {group.items.length}
+                  </Link>
+                  <ul className="mt-2 space-y-0.5 leading-[18px]">
+                    {group.items.map(({ product, solution }) => (
+                      <li key={`${product.slug}/${solution.slug}`}>
+                        <Link
+                          href={solutionHref(product.slug, solution.slug)}
+                          onClick={() => setOpenMenu(null)}
+                          className="text-xs text-neutral-500 hover:text-brand"
+                        >
+                          {solution.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <Link
+                href={withLocale("/solutions", locale)}
+                onClick={() => setOpenMenu(null)}
+                className="flex items-start rounded-xl border border-border bg-surface px-5 py-4 text-sm font-bold text-brand hover:underline"
+              >
+                {t("sol.emptyFilterReset")}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
     </header>
       {/* Drawer nằm ngoài <header>: header có backdrop-filter: blur(16px)
           nên thành containing block của hậu duệ fixed — backdrop fixed
@@ -555,13 +613,40 @@ export default function Header({
                 </Link>
               </div>
             </details>
-            <Link
-              href={withLocale("/solutions", locale)}
-              onClick={() => setDrawerOpen(false)}
-              className="block border-b border-divider py-3 text-sm font-semibold text-ink"
-            >
-              {t("nav.solutions")}
-            </Link>
+            <details className="border-b border-divider py-3">
+              <summary className="cursor-pointer text-sm font-semibold text-ink">
+                {t("nav.solutions")}
+              </summary>
+              <div className="mt-3 space-y-3">
+                {solutionsByIndustry.map((group) => (
+                  <details key={group.industry}>
+                    <summary className="cursor-pointer text-sm font-bold text-ink hover:text-brand">
+                      {group.industry} · {group.items.length}
+                    </summary>
+                    <ul className="mt-1 space-y-1">
+                      {group.items.map(({ product, solution }) => (
+                        <li key={`${product.slug}/${solution.slug}`}>
+                          <Link
+                            href={solutionHref(product.slug, solution.slug)}
+                            onClick={() => setDrawerOpen(false)}
+                            className="block py-0.5 pl-2 text-xs text-neutral-500 hover:text-brand"
+                          >
+                            {solution.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ))}
+                <Link
+                  href={withLocale("/solutions", locale)}
+                  onClick={() => setDrawerOpen(false)}
+                  className="block text-sm font-bold text-brand hover:underline"
+                >
+                  {t("sol.emptyFilterReset")}
+                </Link>
+              </div>
+            </details>
             {mobileGroup(t("nav.data"), dataLinks)}
             {mobileGroup(t("nav.insights"), insightsLinks)}
             {mobileGroup(t("nav.company"), companyLinks)}

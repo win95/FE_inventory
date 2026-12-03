@@ -83,11 +83,11 @@ export const PRODUCTS: ProductInfo[] = [
     features: ["Venue Targeting", "Contextual Moments", "Interactive Ad Experiences", "Premium Venues"],
     color: "location",
     solutions: [
-      { slug: "interactive-ad-experiences", name: "Interactive Ad Experiences", industries: [], objectives: [] },
-      { slug: "geo-targeted-campaigns", name: "Geo-Targeted Campaigns", industries: [], objectives: [] },
-      { slug: "place-based-audiences", name: "Place-Based Audiences", industries: [], objectives: [] },
-      { slug: "wifi-splash-engagement", name: "Wi-Fi Splash Engagement", industries: [], objectives: [] },
-      { slug: "always-on-reach", name: "Always-On Reach", industries: [], objectives: [] },
+      { slug: "interactive-ad-experiences", name: "Interactive Ad Experiences", industries: ["FMCG", "Electronics", "Automotive"], objectives: [] },
+      { slug: "geo-targeted-campaigns", name: "Geo-Targeted Campaigns", industries: ["Automotive", "Retail", "Real estate"], objectives: [] },
+      { slug: "place-based-audiences", name: "Place-Based Audiences", industries: ["FMCG", "Automotive", "Banking & finance"], objectives: [] },
+      { slug: "wifi-splash-engagement", name: "Wi-Fi Splash Engagement", industries: ["Retail", "Travel", "Real estate"], objectives: [] },
+      { slug: "always-on-reach", name: "Always-On Reach", industries: ["FMCG", "Electronics"], objectives: [] },
     ],
   },
   {
@@ -98,11 +98,11 @@ export const PRODUCTS: ProductInfo[] = [
     features: ["In-store Media", "Product Trials & Sampling", "Voucher & Promotion", "Commerce Integration"],
     color: "retail",
     solutions: [
-      { slug: "in-store-wifi-media", name: "In-Store Wi-Fi Media", industries: [], objectives: [] },
-      { slug: "shopper-activation", name: "Shopper Activation", industries: [], objectives: [] },
-      { slug: "mall-digital-promotions", name: "Mall Digital Promotions", industries: [], objectives: [] },
-      { slug: "product-trials-and-sampling", name: "Product Trials & Sampling", industries: [], objectives: [] },
-      { slug: "retail-partner-network", name: "Retail Partner Network", industries: [], objectives: [] },
+      { slug: "in-store-wifi-media", name: "In-Store Wi-Fi Media", industries: ["Retail", "FMCG", "Electronics"], objectives: [] },
+      { slug: "shopper-activation", name: "Shopper Activation", industries: ["FMCG", "Retail", "Electronics"], objectives: [] },
+      { slug: "mall-digital-promotions", name: "Mall Digital Promotions", industries: ["Retail", "FMCG", "Electronics"], objectives: [] },
+      { slug: "product-trials-and-sampling", name: "Product Trials & Sampling", industries: ["FMCG", "Electronics", "Automotive"], objectives: [] },
+      { slug: "retail-partner-network", name: "Retail Partner Network", industries: ["Retail", "FMCG"], objectives: [] },
     ],
   },
   {
@@ -113,10 +113,10 @@ export const PRODUCTS: ProductInfo[] = [
     features: ["Measured Visits", "Brand Lift Studies", "Conversion & Redemption", "Sales Impact Analysis"],
     color: "measurement",
     solutions: [
-      { slug: "footfall-attribution", name: "Footfall Attribution", industries: [], objectives: [] },
-      { slug: "brand-lift", name: "Brand Lift", industries: [], objectives: [] },
-      { slug: "campaign-reporting", name: "Campaign Reporting", industries: [], objectives: [] },
-      { slug: "offline-conversion", name: "Offline Conversion", industries: [], objectives: [] },
+      { slug: "footfall-attribution", name: "Footfall Attribution", industries: ["Retail", "Automotive", "Real estate"], objectives: [] },
+      { slug: "brand-lift", name: "Brand Lift", industries: ["FMCG", "Automotive", "Banking & finance"], objectives: [] },
+      { slug: "campaign-reporting", name: "Campaign Reporting", industries: ["FMCG", "Retail"], objectives: [] },
+      { slug: "offline-conversion", name: "Offline Conversion", industries: ["Retail", "Automotive", "Real estate"], objectives: [] },
     ],
   },
   {
@@ -127,10 +127,10 @@ export const PRODUCTS: ProductInfo[] = [
     features: ["Consumer Research", "Location Intelligence", "Audience & Behavior", "Market Opportunity"],
     color: "insight",
     solutions: [
-      { slug: "audience-insights", name: "Audience Insights", industries: [], objectives: [] },
-      { slug: "location-trends", name: "Location Trends", industries: [], objectives: [] },
-      { slug: "category-benchmarks", name: "Category Benchmarks", industries: [], objectives: [] },
-      { slug: "custom-research", name: "Custom Research", industries: [], objectives: [] },
+      { slug: "audience-insights", name: "Audience Insights", industries: ["FMCG", "Banking & finance", "Automotive"], objectives: [] },
+      { slug: "location-trends", name: "Location Trends", industries: ["Real estate", "Travel", "Retail"], objectives: [] },
+      { slug: "category-benchmarks", name: "Category Benchmarks", industries: ["FMCG", "Electronics", "Automotive"], objectives: [] },
+      { slug: "custom-research", name: "Custom Research", industries: ["Banking & finance", "Real estate", "Automotive"], objectives: [] },
     ],
   },
   {
@@ -141,10 +141,10 @@ export const PRODUCTS: ProductInfo[] = [
     features: ["Locations", "Venues", "Connectivity", "Partner Network", "Media Supply"],
     color: "network",
     solutions: [
-      { slug: "partner-network", name: "Partner Network", industries: [], objectives: [] },
-      { slug: "wifi-monetization", name: "Wi-Fi Monetization", industries: [], objectives: [] },
-      { slug: "venue-onboarding", name: "Venue Onboarding", industries: [], objectives: [] },
-      { slug: "network-health", name: "Network Health", industries: [], objectives: [] },
+      { slug: "partner-network", name: "Partner Network", industries: ["Retail", "Travel", "Real estate"], objectives: [] },
+      { slug: "wifi-monetization", name: "Wi-Fi Monetization", industries: ["Retail", "Travel", "Real estate"], objectives: [] },
+      { slug: "venue-onboarding", name: "Venue Onboarding", industries: ["Retail", "Travel", "Real estate"], objectives: [] },
+      { slug: "network-health", name: "Network Health", industries: ["Retail", "Travel", "Real estate"], objectives: [] },
     ],
   },
   {
@@ -155,10 +155,10 @@ export const PRODUCTS: ProductInfo[] = [
     features: ["Inventory Discovery", "Planning & Forecasting", "Campaign Operations", "Reporting & Optimization", "API & Integrations"],
     color: "adsmanager",
     solutions: [
-      { slug: "campaign-builder", name: "Campaign Builder", industries: [], objectives: [] },
-      { slug: "audience-geo-targeting", name: "Audience & Geo Targeting", industries: [], objectives: [] },
-      { slug: "budget-and-bidding", name: "Budget & Bidding", industries: [], objectives: [] },
-      { slug: "live-reporting", name: "Live Reporting", industries: [], objectives: [] },
+      { slug: "campaign-builder", name: "Campaign Builder", industries: ["FMCG", "Retail"], objectives: [] },
+      { slug: "audience-geo-targeting", name: "Audience & Geo Targeting", industries: ["Automotive", "Retail", "FMCG"], objectives: [] },
+      { slug: "budget-and-bidding", name: "Budget & Bidding", industries: ["FMCG", "Automotive"], objectives: [] },
+      { slug: "live-reporting", name: "Live Reporting", industries: ["FMCG", "Retail"], objectives: [] },
     ],
   },
 ];
