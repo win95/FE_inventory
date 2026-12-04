@@ -50,8 +50,13 @@ HEADER = """\
 #   (xem huong dan trong k8s/secret.yaml) — file nay KHONG chua Secret.
 # - cert-manager da CAI trong cluster + ClusterIssuer `letsencrypt-prod`
 #   da tao (Ingress dung annotation nay).
-# - Image GHCR `ghcr.io/win95/awing-fe:r2` / `ghcr.io/win95/awing-strapi:r2`
-#   phai TON TAI (build + push truoc khi apply; production PIN SHA).
+# - Image `registry.awing.vn/awing-dev/pmo-web-fe` /
+#   `registry.awing.vn/awing-dev/pmo-web-strapi`, tag `$BUILD_NUMBER`,
+#   phai TON TAI (build + push truoc khi apply; CI thay `$BUILD_NUMBER`
+#   bang so that sau khi render).
+# - Secret `registry-dev-secret` tao RIENG bang `kubectl create secret
+#   docker-registry` (server registry.awing.vn, namespace awing) —
+#   pod keo image qua imagePullSecrets nay.
 # - DNS: awing.cloud + cms.awing.cloud tro ve IP public cua Ingress controller.
 #
 """

@@ -17,9 +17,11 @@
 #   + annotation ở ingress.yaml đi và chạy HTTP tạm thời).
 # - StorageClass mặc định phải có sẵn (strapi-uploads PVC + 2
 #   volumeClaimTemplates để storageClassName: "" = default).
-# - Image ghcr.io/win95/awing-fe:r2 / awing-strapi:r2 CHƯA TỒN TẠI:
-#   build + push lên GHCR trước khi apply (xem header frontend.yaml
-#   / strapi.yaml); production PIN SHA trong 2 file đó.
+# - Image registry.awing.vn/awing-dev/pmo-web-fe + pmo-web-strapi,
+#   tag `$BUILD_NUMBER`: build + push lên registry riêng trước khi
+#   apply (xem header frontend.yaml / strapi.yaml); CI thay
+#   `$BUILD_NUMBER` bằng số thật sau render.py. Pod kéo image bằng
+#   imagePullSecrets `registry-dev-secret` (tạo tay trước khi apply).
 # - DNS: awing.cloud + cms.awing.cloud trỏ về IP public của Ingress
 #   controller (xem ingress.yaml). Host auth.awing.cloud / api.awing.cloud
 #   thuộc Ingress BÊN BE repo — không claim ở đây.

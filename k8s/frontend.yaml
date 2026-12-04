@@ -1,9 +1,11 @@
 # Frontend Next.js trên k8s — Deployment + Service (xem ke-hoach-deploy.md).
 #
-# - Image `ghcr.io/win95/awing-fe:r2` CHƯA TỒN TẠI (chưa build/push):
-#   build/push tay theo mẫu BE (docs/docker-k8s.md §4.1 bên BE repo),
-#   tag `r2` theo nhánh; production PIN SHA rồi mới sửa image ở đây.
-#   Repo/package GHCR phải để public (hoặc thêm imagePullSecrets).
+# - Image `registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER`
+#   (registry riêng của dự án, tag = số build CI): CI thay
+#   `$BUILD_NUMBER` bằng số thật trước khi apply (sed trên k8s/all.yaml
+#   sau render.py). Pod kéo image bằng `imagePullSecrets:
+#   registry-dev-secret` (Secret tạo tay bằng kubectl, cùng namespace
+#   awing).
 # - NEXT_PUBLIC_* KHÔNG đặt làm env runtime: chúng được nhúng vào bundle
 #   lúc build (xem Dockerfile ở repo root). Image PHẢI build với:
 #       --build-arg NEXT_PUBLIC_STRAPI_URL=https://cms.awing.cloud
@@ -48,9 +50,11 @@ spec:
         fsGroup: 1001
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: registry-dev-secret
       containers:
         - name: frontend
-          image: ghcr.io/win95/awing-fe:r2
+          image: registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER
           ports:
             - containerPort: 3000
               name: http
