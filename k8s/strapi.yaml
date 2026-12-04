@@ -3,9 +3,9 @@
 # - Image `registry.awing.vn/awing-dev/pmo-web-strapi:$BUILD_NUMBER`
 #   (registry riêng của dự án, tag = số build CI): build từ
 #   cms/Dockerfile, CI thay `$BUILD_NUMBER` bằng số thật trước khi
-#   apply (sed trên k8s/all.yaml sau render.py). Pod kéo image bằng
+#   apply (sed trên k8s/all-prod.yaml hoặc all-staging.yaml sau render.py). Pod kéo image bằng
 #   `imagePullSecrets: registry-dev-secret` (Secret tạo tay bằng
-#   kubectl, cùng namespace awing).
+#   kubectl, cùng namespace pmo).
 # - KHÔNG đặt runAsNonRoot cho Strapi: cms/Dockerfile KHÔNG có USER
 #   (node:24-alpine, WORKDIR /opt/app, CMD `npm run start`) nên image
 #   mặc định chạy root như compose; /opt/app + .tmp thuộc root, chạy
@@ -23,12 +23,12 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: strapi-uploads
-  namespace: awing
+  namespace: pmo
   labels:
     app: strapi
 spec:
   accessModes: ["ReadWriteOnce"]
-  storageClassName: ""
+  storageClassName: csi-cephfs-sc
   resources:
     requests:
       storage: 2Gi
@@ -37,7 +37,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: strapi
-  namespace: awing
+  namespace: pmo
   labels:
     app: strapi
 spec:
@@ -174,7 +174,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: strapi
-  namespace: awing
+  namespace: pmo
   labels:
     app: strapi
 spec:

@@ -1,0 +1,556 @@
+# GENERATED FILE — KHONG SUA TAY.
+# Sinh tu cac manifest goc trong k8s/ bang:
+#     python3 k8s/render.py [--env prod|staging|all]
+# Sua manifest goc roi chay lai script de cap nhat file nay.
+#
+# BIEN THE: STAGING (home.awifi.vn) — namespace `pmo` (chung ca 2 env, khac cluster).
+#
+# TRUOC KHI `kubectl apply -f k8s/all-staging.yaml`:
+# - Secret that `fe-secret` tao RIENG bang `kubectl create secret`
+#   (xem huong dan trong k8s/secret.yaml) — file nay KHONG chua Secret.
+# - cert-manager da CAI trong cluster + ClusterIssuer `letsencrypt-prod`
+#   da tao (Ingress dung annotation nay).
+# - Image `registry.awing.vn/awing-dev/pmo-web-fe` /
+#   `registry.awing.vn/awing-dev/pmo-web-strapi`, tag `$BUILD_NUMBER`,
+#   phai TON TAI (build + push truoc khi apply; CI thay `$BUILD_NUMBER`
+#   bang so that sau khi render).
+# - Secret `registry-dev-secret` tao RIENG bang `kubectl create secret
+#   docker-registry` (server registry.awing.vn, namespace pmo) —
+#   pod keo image qua imagePullSecrets nay.
+# - DNS: home.awifi.vn + cms.awifi.vn tro ve IP public cua Ingress controller.
+#
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pmo
+  labels:
+    app.kubernetes.io/part-of: awing
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fe-config
+  namespace: pmo
+  labels:
+    app: awing-fe
+data:
+  STRAPI_INTERNAL_URL: http://strapi:1337
+  BACKEND_URL: http://be:8000
+  PNCH_REDIS_URL: redis://redis:6379
+  DATABASE_CLIENT: postgres
+  DATABASE_HOST: postgres
+  DATABASE_PORT: '5432'
+  DATABASE_NAME: strapi
+  DATABASE_USERNAME: strapi
+  HOST: 0.0.0.0
+  PORT: '1337'
+  STRAPI_WEBHOOK_URL: http://be:8000/api/webhooks/strapi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: pmo
+  labels:
+    app: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: postgres
+        image: postgres:16
+        env:
+        - name: POSTGRES_DB
+          value: strapi
+        - name: POSTGRES_USER
+          value: strapi
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: DATABASE_PASSWORD
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        ports:
+        - containerPort: 5432
+          name: postgres
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - strapi
+            - -d
+            - strapi
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - strapi
+            - -d
+            - strapi
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: postgres-data
+          mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+  - metadata:
+      name: postgres-data
+      labels:
+        app: postgres
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: csi-cephfs-sc
+      resources:
+        requests:
+          storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: pmo
+  labels:
+    app: postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+  - name: postgres
+    port: 5432
+    targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  namespace: pmo
+  labels:
+    app: redis
+spec:
+  serviceName: redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        command:
+        - redis-server
+        - --appendonly
+        - 'yes'
+        - --maxmemory
+        - 2gb
+        - --maxmemory-policy
+        - allkeys-lru
+        ports:
+        - containerPort: 6379
+          name: redis
+        readinessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 250m
+            memory: 2.5Gi
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: redis-data
+      labels:
+        app: redis
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: csi-cephfs-sc
+      resources:
+        requests:
+          storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: pmo
+  labels:
+    app: redis
+spec:
+  selector:
+    app: redis
+  ports:
+  - name: redis
+    port: 6379
+    targetPort: 6379
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: strapi-uploads
+  namespace: pmo
+  labels:
+    app: strapi
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: csi-cephfs-sc
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: strapi
+  namespace: pmo
+  labels:
+    app: strapi
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: strapi
+  template:
+    metadata:
+      labels:
+        app: strapi
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+      - name: registry-dev-secret
+      containers:
+      - name: strapi
+        image: registry.awing.vn/awing-dev/pmo-web-strapi:$BUILD_NUMBER
+        ports:
+        - containerPort: 1337
+          name: http
+        env:
+        - name: DATABASE_CLIENT
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: DATABASE_CLIENT
+        - name: DATABASE_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: DATABASE_HOST
+        - name: DATABASE_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: DATABASE_PORT
+        - name: DATABASE_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: DATABASE_NAME
+        - name: DATABASE_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: DATABASE_USERNAME
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: DATABASE_PASSWORD
+        - name: APP_KEYS
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: APP_KEYS
+        - name: API_TOKEN_SALT
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: API_TOKEN_SALT
+        - name: ADMIN_JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: ADMIN_JWT_SECRET
+        - name: TRANSFER_TOKEN_SALT
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: TRANSFER_TOKEN_SALT
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: JWT_SECRET
+        - name: ENCRYPTION_KEY
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: ENCRYPTION_KEY
+        - name: HOST
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: HOST
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: PORT
+        - name: STRAPI_WEBHOOK_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: STRAPI_WEBHOOK_URL
+        - name: STRAPI_WEBHOOK_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: STRAPI_WEBHOOK_SECRET
+        readinessProbe:
+          tcpSocket:
+            port: 1337
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          tcpSocket:
+            port: 1337
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        volumeMounts:
+        - name: strapi-uploads
+          mountPath: /opt/app/public/uploads
+      volumes:
+      - name: strapi-uploads
+        persistentVolumeClaim:
+          claimName: strapi-uploads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: strapi
+  namespace: pmo
+  labels:
+    app: strapi
+spec:
+  type: ClusterIP
+  selector:
+    app: strapi
+  ports:
+  - name: http
+    port: 1337
+    targetPort: 1337
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: pmo
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+      - name: registry-dev-secret
+      containers:
+      - name: frontend
+        image: registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER
+        ports:
+        - containerPort: 3000
+          name: http
+        env:
+        - name: STRAPI_INTERNAL_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: STRAPI_INTERNAL_URL
+        - name: BACKEND_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: BACKEND_URL
+        - name: PNCH_REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: PNCH_REDIS_URL
+        - name: REVALIDATE_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: fe-secret
+              key: REVALIDATE_SECRET
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: pmo
+  labels:
+    app: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+  - name: http
+    port: 3000
+    targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend
+  namespace: pmo
+  labels:
+    app: awing-fe
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: haproxy
+  tls:
+  - hosts:
+    - home.awifi.vn
+    secretName: frontend-tls
+  - hosts:
+    - cms.awifi.vn
+    secretName: cms-tls
+  rules:
+  - host: home.awifi.vn
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend
+            port:
+              number: 3000
+  - host: cms.awifi.vn
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: strapi
+            port:
+              number: 1337

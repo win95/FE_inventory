@@ -2,10 +2,9 @@
 #
 # - Image `registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER`
 #   (registry riêng của dự án, tag = số build CI): CI thay
-#   `$BUILD_NUMBER` bằng số thật trước khi apply (sed trên k8s/all.yaml
-#   sau render.py). Pod kéo image bằng `imagePullSecrets:
-#   registry-dev-secret` (Secret tạo tay bằng kubectl, cùng namespace
-#   awing).
+#   `$BUILD_NUMBER` bằng số thật trước khi apply (sed trên k8s/all-prod.yaml
+#   hoặc k8s/all-staging.yaml sau render.py). Pod kéo image bằng `imagePullSecrets:
+#   registry-dev-secret` (Secret tạo tay bằng kubectl, cùng namespace pmo).
 # - NEXT_PUBLIC_* KHÔNG đặt làm env runtime: chúng được nhúng vào bundle
 #   lúc build (xem Dockerfile ở repo root). Image PHẢI build với:
 #       --build-arg NEXT_PUBLIC_STRAPI_URL=https://cms.awing.cloud
@@ -28,7 +27,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
-  namespace: awing
+  namespace: pmo
   labels:
     app: frontend
 spec:
@@ -112,7 +111,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: frontend
-  namespace: awing
+  namespace: pmo
   labels:
     app: frontend
 spec:

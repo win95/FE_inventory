@@ -8,7 +8,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: fe-config
-  namespace: awing
+  namespace: pmo
   labels:
     app: awing-fe
 data:
@@ -16,7 +16,7 @@ data:
   # docker-compose.yml: STRAPI_INTERNAL_URL=http://strapi:1337).
   STRAPI_INTERNAL_URL: "http://strapi:1337"
   # Frontend gọi BE FastAPI qua BFF proxy /api/backend/* (service `be`
-  # thuộc BE repo, cùng namespace `awing`).
+  # thuộc BE repo, cùng namespace `pmo`).
   BACKEND_URL: "http://be:8000"
   # Redis FE cache — Next Data Cache L2 (service `redis` trong k8s/ này).
   PNCH_REDIS_URL: "redis://redis:6379"
