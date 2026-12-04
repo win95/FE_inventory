@@ -6,9 +6,10 @@
 // - B1 (mục 8): chart Lượt tiếp cận theo miền (Bắc/Trung/Nam + tỉ lệ).
 // - B2 (mục 13): ma trận Địa điểm theo loại × miền.
 // - B3 (mục 12): Top đối tác hạ tầng.
-// Guest: views là chỉ số khóa — trend / miền / loại địa điểm hiện
-// LockedCard, KHÔNG fetch (DataDashboard đã không gọi endpoint khóa).
-// B2/B3/B4 guest được xem (dữ liệu tổng hợp) nên hiện số thật.
+// Guest: views là chỉ số khóa — trend / miền / loại địa điểm / Top tỉnh
+// (B4) / ma trận (B2) / top đối tác (B3) hiện LockedCard, KHÔNG fetch
+// (DataDashboard đã không gọi endpoint khóa). Khóa B2/B3/B4: quyết định
+// 2026-12-04 (views = lead, như B1).
 // View heatmap: thêm bảng mật độ gộp từ ô H3.
 
 "use client";
@@ -357,7 +358,14 @@ export default function RadarPanels({
           </div>
         ) : null}
 
-        {topProvinces ? (
+        {tier === "guest" ? (
+          <LockedCard
+            dark
+            title={t("data.topProvincesTitle")}
+            message={t("data.lockedViews")}
+            source="data-overview-top-provinces"
+          />
+        ) : topProvinces ? (
           <RadarPanel
             title={t("data.topProvincesTitle")}
             subtitle={t("data.topProvincesSubtitle")}
@@ -568,7 +576,14 @@ export default function RadarPanels({
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        {matrix ? (
+        {tier === "guest" ? (
+          <LockedCard
+            dark
+            title={t("data.matrixTitle")}
+            message={t("data.lockedViews")}
+            source="data-overview-matrix"
+          />
+        ) : matrix ? (
           <RadarPanel
             title={t("data.matrixTitle")}
             subtitle={`${t("data.matrixSubtitle")} · ${formatDate(categoryMien?.date ?? null, locale)}`}
@@ -648,7 +663,14 @@ export default function RadarPanels({
           </RadarPanel>
         ) : null}
 
-        {topPartners ? (
+        {tier === "guest" ? (
+          <LockedCard
+            dark
+            title={t("data.topPartnersTitle")}
+            message={t("data.lockedViews")}
+            source="data-overview-top-partners"
+          />
+        ) : topPartners ? (
           <RadarPanel
             title={t("data.topPartnersTitle")}
             subtitle={`${t("data.topPartnersSubtitle")} · ${formatDate(topPartners.as_of, locale)}`}

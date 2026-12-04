@@ -2,7 +2,8 @@
 // /api/network-stats, /api/coverage và SSE /api/events/stats (r2 b5716411).
 // - KPI từ GET /v1/snapshot (7 ngày): views (lead+), places,
 //   partners (null khi cửa sổ ≠ 30/90/365), provinces_covered/total.
-// - Xếp hạng tỉnh: GET /v1/provinces/top (B4, guest được).
+// - Xếp hạng tỉnh: GET /v1/provinces/top (B4, views = lead, khóa
+//   2026-12-04) — guest thấy ổ khóa, KHÔNG fetch.
 // - Phân bổ loại địa điểm: by=venue_type metric=views (lead trở lên)
 //   — guest thấy ổ khóa, KHÔNG fetch.
 // Bỏ danh sách địa điểm chi tiết (v1 không có endpoint đó) và SSE;
@@ -54,14 +55,16 @@ function LocationsPageContent() {
       setTier(detected);
       try {
         const { from, to } = filterQuery({ days: 7, region: "", venue_type: "", province: "" });
-        const [snap, prov] = await Promise.all([
-          fetchSnapshot(7),
-          // B4 dùng chung với /network (mục 7): guest được xem.
-          fetchTopProvinces({ from, to, limit: 10 }),
-        ]);
+        const snap = await fetchSnapshot(7);
         if (cancelled) return;
         setSnapshot(snap);
-        setProvinces(prov);
+        if (detected !== "guest") {
+          // B4 dùng chung với /network (mục 7): views = lead (khóa
+          // 2026-12-04) — guest KHÔNG fetch, panel hiện LockedCard.
+          const prov = await fetchTopProvinces({ from, to, limit: 10 });
+          if (cancelled) return;
+          setProvinces(prov);
+        }
         if (detected !== "guest") {
           const vt = await fetchBreakdown({
             metric: "views",
@@ -149,7 +152,13 @@ function LocationsPageContent() {
       ) : null}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {provinces ? (
+        {tier === "guest" ? (
+          <LockedCard
+            title={t("locations.topProvincesTitle")}
+            message={t("data.lockedViews")}
+            source="locations-top-provinces"
+          />
+        ) : provinces ? (
           <ChartCard
             title={t("locations.topProvincesTitle")}
             subtitle={t("data.topProvincesSubtitle")}

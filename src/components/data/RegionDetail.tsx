@@ -162,11 +162,9 @@ export default function RegionDetail({ slug }: { slug: string }) {
     let cancelled = false;
     (async () => {
       try {
-        const [snap, meta, prov] = await Promise.all([
+        const [snap, meta] = await Promise.all([
           fetchSnapshot(30),
           fetchMeta(locale),
-          // B4 dùng chung với /network (mục 7): rank + views cửa sổ.
-          fetchTopProvinces({ from, to, limit: 34 }),
         ]);
         if (cancelled) return;
         const found = meta.dimensions.provinces.find((p) =>
@@ -179,7 +177,13 @@ export default function RegionDetail({ slug }: { slug: string }) {
         }
         setSnapshot(snap);
         setMetaProvince(found);
-        setProvinces(prov);
+        // B4 dùng chung với /network (mục 7): rank + views cửa sổ.
+        // views = lead (khóa 2026-12-04): guest KHÔNG fetch.
+        if (tier !== "guest") {
+          const prov = await fetchTopProvinces({ from, to, limit: 34 });
+          if (cancelled) return;
+          setProvinces(prov);
+        }
         // Trend views chỉ lead+ (guest: KHÔNG fetch, panel hiện khóa).
         if (tier !== "guest") {
           const ts = await fetchTimeseries({
@@ -375,7 +379,7 @@ export default function RegionDetail({ slug }: { slug: string }) {
               {snapshot.labels.places ?? t("data.metric")}
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(places, locale)}
+              {tier === "guest" ? "—" : formatNumber(places, locale)}
             </p>
           </div>
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">

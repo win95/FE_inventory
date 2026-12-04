@@ -346,7 +346,8 @@ export function fetchRegionBreakdown(params: {
 }
 
 /** B2 — ma trận địa điểm theo loại × miền, 1 ngày (mặc định ngày mới
-    nhất). Guest được xem (số địa điểm tổng hợp). */
+    nhất). views = lead (khóa 2026-12-04): guest 403 — FE KHÔNG gọi
+    khi guest (panel hiện LockedCard thay vì fetch). */
 export function fetchPlacesByCategoryMien(
   date?: string,
 ): Promise<CategoryMienResponse> {
@@ -355,7 +356,8 @@ export function fetchPlacesByCategoryMien(
   );
 }
 
-/** B3 — top đối tác hạ tầng (guest được xem). window_days chỉ 30/90/365
+/** B3 — top đối tác hạ tầng (views = lead, khóa 2026-12-04: guest 403
+    — FE KHÔNG gọi khi guest). window_days chỉ 30/90/365
     (đúng 3 cửa sổ đã sync); mặc định 30. */
 export function fetchTopPartners(
   window_days?: number,
@@ -365,7 +367,8 @@ export function fetchTopPartners(
   );
 }
 
-/** B4 — leaderboard tỉnh theo tổng views cửa sổ (guest được xem).
+/** B4 — leaderboard tỉnh theo tổng views cửa sổ (views = lead, khóa
+    2026-12-04: guest 403 — FE KHÔNG gọi khi guest).
     limit=34 lấy đủ 34 tỉnh cho bong bóng bản đồ (mục 6: hexes gộp
     ngưỡng nên có thể thiếu tỉnh nhỏ, B4 không gộp). */
 export function fetchTopProvinces(params: {
