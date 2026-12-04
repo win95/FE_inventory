@@ -611,6 +611,12 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
           localized: true;
         };
       }>;
+    tags: Schema.Attribute.JSON &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
     title: Schema.Attribute.String &
       Schema.Attribute.Required &
       Schema.Attribute.SetPluginOptions<{
@@ -839,6 +845,7 @@ export interface ApiEventEvent extends Struct.CollectionTypeSchema {
           localized: true;
         };
       }>;
+    slides: Schema.Attribute.Media<'files', true>;
     slug: Schema.Attribute.UID<'title'> &
       Schema.Attribute.Required &
       Schema.Attribute.SetPluginOptions<{
@@ -863,6 +870,7 @@ export interface ApiEventEvent extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    videoUrl: Schema.Attribute.String;
   };
 }
 
@@ -952,8 +960,10 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     defaultSeo: Schema.Attribute.Component<'shared.seo', false>;
+    hotline: Schema.Attribute.String;
     locale: Schema.Attribute.String;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::global.global'>;
+    offices: Schema.Attribute.Component<'shared.office', true>;
     publishedAt: Schema.Attribute.DateTime;
     siteName: Schema.Attribute.String;
     socialLinks: Schema.Attribute.Component<'shared.social-link', true>;
@@ -1039,6 +1049,12 @@ export interface ApiJobJob extends Struct.CollectionTypeSchema {
     };
   };
   attributes: {
+    benefits: Schema.Attribute.Component<'shared.job-benefit-item', true> &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1209,6 +1225,7 @@ export interface ApiProductProduct extends Struct.CollectionTypeSchema {
       }>;
     order: Schema.Attribute.Integer;
     publishedAt: Schema.Attribute.DateTime;
+    resources: Schema.Attribute.Relation<'oneToMany', 'api::resource.resource'>;
     seo: Schema.Attribute.Component<'shared.seo', false> &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
@@ -1238,7 +1255,7 @@ export interface ApiProductProduct extends Struct.CollectionTypeSchema {
 export interface ApiResourceResource extends Struct.CollectionTypeSchema {
   collectionName: 'resources';
   info: {
-    description: 'T\u00E0i nguy\u00EAn (RES-01): Report / Paper / Case study \u2014 hub /resources, l\u1ECDc theo type, ph\u00E2n trang.';
+    description: 'T\u00E0i nguy\u00EAn (RES-01): Report / Paper / Case study \u2014 hub /resources, l\u1ECDc theo type, ph\u00E2n trang. Blocks DZ cho report story (template 15): rich-text / stats / media / cta / hero c\u00F3 s\u1EB5n + moments + chart m\u1EDBi.';
     displayName: 'resource';
     pluralName: 'resources';
     singularName: 'resource';
@@ -1252,6 +1269,22 @@ export interface ApiResourceResource extends Struct.CollectionTypeSchema {
     };
   };
   attributes: {
+    blocks: Schema.Attribute.DynamicZone<
+      [
+        'blocks.block-rich-text',
+        'blocks.block-stats',
+        'blocks.block-media',
+        'blocks.block-cta',
+        'blocks.block-hero',
+        'blocks.block-moments',
+        'blocks.block-chart',
+      ]
+    > &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
     content: Schema.Attribute.RichText &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
@@ -1271,6 +1304,7 @@ export interface ApiResourceResource extends Struct.CollectionTypeSchema {
     >;
     market: Schema.Attribute.Enumeration<['vn', 'global', 'id', 'th']> &
       Schema.Attribute.DefaultTo<'vn'>;
+    product: Schema.Attribute.Relation<'manyToOne', 'api::product.product'>;
     publishedAt: Schema.Attribute.DateTime;
     publishedDate: Schema.Attribute.Date;
     seo: Schema.Attribute.Component<'shared.seo', false> &
@@ -1384,6 +1418,111 @@ export interface ApiSolutionSolution extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+  };
+}
+
+export interface ApiTeamMemberTeamMember extends Struct.CollectionTypeSchema {
+  collectionName: 'team_members';
+  info: {
+    description: 'Th\u00E0nh vi\u00EAn \u0111\u1ED9i ng\u0169 (COMP-01, About) \u2014 trang /about, ch\u01B0a c\u00F3 d\u1EEF li\u1EC7u th\u1EADt n\u00EAn seed kh\u00F4ng t\u1EA1o m\u1EE5c n\u00E0o, editor nh\u1EADp trong admin.';
+    displayName: 'team-member';
+    pluralName: 'team-members';
+    singularName: 'team-member';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  pluginOptions: {
+    i18n: {
+      localized: true;
+    };
+  };
+  attributes: {
+    bio: Schema.Attribute.Text &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::team-member.team-member'
+    >;
+    market: Schema.Attribute.Enumeration<['vn', 'global', 'id', 'th']> &
+      Schema.Attribute.DefaultTo<'vn'>;
+    name: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    order: Schema.Attribute.Integer;
+    photo: Schema.Attribute.Media<'images'>;
+    publishedAt: Schema.Attribute.DateTime;
+    role: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiTimelineItemTimelineItem
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'timeline_items';
+  info: {
+    description: 'M\u1ED1c l\u1ECBch s\u1EED c\u00F4ng ty (COMP-01, About) \u2014 trang /about, ch\u01B0a c\u00F3 d\u1EEF li\u1EC7u th\u1EADt n\u00EAn seed kh\u00F4ng t\u1EA1o m\u1EE5c n\u00E0o, editor nh\u1EADp trong admin.';
+    displayName: 'timeline-item';
+    pluralName: 'timeline-items';
+    singularName: 'timeline-item';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  pluginOptions: {
+    i18n: {
+      localized: true;
+    };
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    description: Schema.Attribute.Text &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    locale: Schema.Attribute.String;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::timeline-item.timeline-item'
+    >;
+    market: Schema.Attribute.Enumeration<['vn', 'global', 'id', 'th']> &
+      Schema.Attribute.DefaultTo<'vn'>;
+    order: Schema.Attribute.Integer;
+    publishedAt: Schema.Attribute.DateTime;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    year: Schema.Attribute.Integer & Schema.Attribute.Required;
   };
 }
 
@@ -1936,6 +2075,8 @@ declare module '@strapi/strapi' {
       'api::product.product': ApiProductProduct;
       'api::resource.resource': ApiResourceResource;
       'api::solution.solution': ApiSolutionSolution;
+      'api::team-member.team-member': ApiTeamMemberTeamMember;
+      'api::timeline-item.timeline-item': ApiTimelineItemTimelineItem;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;

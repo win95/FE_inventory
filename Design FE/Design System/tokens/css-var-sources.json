@@ -1,0 +1,1036 @@
+{
+  "--accent": {
+    "from": [
+      "map",
+      "colorPrimaryAwing"
+    ],
+    "cssVar": "--map-color-primary-awing",
+    "figmaValue": "#C13732",
+    "fallback": "#c13732"
+  },
+  "--accent-hover": {
+    "from": [
+      "map",
+      "colorPrimaryAwing Active"
+    ],
+    "cssVar": "--map-color-primary-awing--active",
+    "figmaValue": "#891E16",
+    "fallback": "#891e16"
+  },
+  "--accent-subtle": {
+    "fallback": "#fef4f2",
+    "source": "dc-export"
+  },
+  "--black": {
+    "fallback": "#000000",
+    "source": "dc-export"
+  },
+  "--blue": {
+    "from": [
+      "map",
+      "colorPrimaryBase"
+    ],
+    "cssVar": "--map-color-primary-base",
+    "figmaValue": "#1F4DB6",
+    "fallback": "#1f4db6"
+  },
+  "--blue-100": {
+    "fallback": "#e0e8f7",
+    "source": "dc-export"
+  },
+  "--blue-200": {
+    "fallback": "#c2d2ef",
+    "source": "dc-export"
+  },
+  "--blue-300": {
+    "fallback": "#98b1e3",
+    "source": "dc-export"
+  },
+  "--blue-400": {
+    "fallback": "#6387d1",
+    "source": "dc-export"
+  },
+  "--blue-50": {
+    "fallback": "#f0f5ff",
+    "source": "dc-export"
+  },
+  "--blue-500": {
+    "from": [
+      "map",
+      "colorPrimaryBase"
+    ],
+    "cssVar": "--map-color-primary-base",
+    "figmaValue": "#1F4DB6",
+    "fallback": "#1f4db6"
+  },
+  "--blue-600": {
+    "fallback": "#113fb1",
+    "source": "dc-export"
+  },
+  "--blue-700": {
+    "fallback": "#0026a4",
+    "source": "dc-export"
+  },
+  "--blue-800": {
+    "from": [
+      "map",
+      "colorPrimaryActive"
+    ],
+    "cssVar": "--map-color-primary-active",
+    "figmaValue": "#000099",
+    "fallback": "#000099"
+  },
+  "--blue-900": {
+    "fallback": "#000059",
+    "source": "dc-export"
+  },
+  "--blue-dark": {
+    "from": [
+      "map",
+      "colorPrimaryActive"
+    ],
+    "cssVar": "--map-color-primary-active",
+    "figmaValue": "#000099",
+    "fallback": "#000099"
+  },
+  "--border": {
+    "fallback": "#e3e5ea",
+    "source": "dc-export"
+  },
+  "--border-strong": {
+    "fallback": "#8c8c8c",
+    "source": "dc-export"
+  },
+  "--breakpoint-lg": {
+    "fallback": "1024px",
+    "source": "dc-export"
+  },
+  "--breakpoint-md": {
+    "fallback": "768px",
+    "source": "dc-export"
+  },
+  "--breakpoint-sm": {
+    "fallback": "360px",
+    "source": "dc-export"
+  },
+  "--breakpoint-xl": {
+    "fallback": "1440px",
+    "source": "dc-export"
+  },
+  "--button-primary-bg": {
+    "from": [
+      "map",
+      "colorPrimaryAwing"
+    ],
+    "cssVar": "--map-color-primary-awing",
+    "figmaValue": "#C13732",
+    "fallback": "#c13732"
+  },
+  "--button-primary-bg-hover": {
+    "from": [
+      "map",
+      "colorPrimaryAwing Active"
+    ],
+    "cssVar": "--map-color-primary-awing--active",
+    "figmaValue": "#891E16",
+    "fallback": "#891e16"
+  },
+  "--button-primary-text": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--button-secondary-border": {
+    "fallback": "#8c8c8c",
+    "source": "dc-export"
+  },
+  "--chart-1": {
+    "fallback": "#c13732",
+    "source": "dc-export"
+  },
+  "--chart-2": {
+    "fallback": "#1f4db6",
+    "source": "dc-export"
+  },
+  "--chart-3": {
+    "fallback": "#14a38b",
+    "source": "dc-export"
+  },
+  "--chart-4": {
+    "fallback": "#f08a24",
+    "source": "dc-export"
+  },
+  "--chart-5": {
+    "fallback": "#7a5bd6",
+    "source": "dc-export"
+  },
+  "--chart-6": {
+    "fallback": "#3a9e3a",
+    "source": "dc-export"
+  },
+  "--chart-7": {
+    "fallback": "#d04fa0",
+    "source": "dc-export"
+  },
+  "--chart-8": {
+    "fallback": "#c49200",
+    "source": "dc-export"
+  },
+  "--chart-axis": {
+    "fallback": "#adadad",
+    "source": "dc-export"
+  },
+  "--chart-div-mid": {
+    "fallback": "#e3e3e3",
+    "source": "dc-export"
+  },
+  "--chart-div-neg-1": {
+    "fallback": "#98b1e3",
+    "source": "dc-export"
+  },
+  "--chart-div-neg-2": {
+    "fallback": "#1f4db6",
+    "source": "dc-export"
+  },
+  "--chart-div-neg-3": {
+    "fallback": "#000099",
+    "source": "dc-export"
+  },
+  "--chart-div-pos-1": {
+    "fallback": "#e07659",
+    "source": "dc-export"
+  },
+  "--chart-div-pos-2": {
+    "fallback": "#c13732",
+    "source": "dc-export"
+  },
+  "--chart-div-pos-3": {
+    "fallback": "#891e16",
+    "source": "dc-export"
+  },
+  "--chart-grid": {
+    "fallback": "#e3e3e3",
+    "source": "dc-export"
+  },
+  "--chart-muted": {
+    "fallback": "#cfcfcf",
+    "source": "dc-export"
+  },
+  "--chart-product-adsmanager": {
+    "fallback": "#703fbc",
+    "source": "dc-export"
+  },
+  "--chart-product-insight": {
+    "fallback": "#10ad5e",
+    "source": "dc-export"
+  },
+  "--chart-product-location": {
+    "fallback": "#e31e24",
+    "source": "dc-export"
+  },
+  "--chart-product-measurement": {
+    "fallback": "#d9a800",
+    "source": "dc-export"
+  },
+  "--chart-product-network": {
+    "fallback": "#0f57ee",
+    "source": "dc-export"
+  },
+  "--chart-product-retail": {
+    "fallback": "#f36c02",
+    "source": "dc-export"
+  },
+  "--chart-seq-1": {
+    "fallback": "#fce6df",
+    "source": "dc-export"
+  },
+  "--chart-seq-2": {
+    "fallback": "#f6c4b6",
+    "source": "dc-export"
+  },
+  "--chart-seq-3": {
+    "fallback": "#e07659",
+    "source": "dc-export"
+  },
+  "--chart-seq-4": {
+    "fallback": "#cd5440",
+    "source": "dc-export"
+  },
+  "--chart-seq-5": {
+    "fallback": "#c13732",
+    "source": "dc-export"
+  },
+  "--chart-seq-6": {
+    "fallback": "#a12721",
+    "source": "dc-export"
+  },
+  "--chart-seq-7": {
+    "fallback": "#891e16",
+    "source": "dc-export"
+  },
+  "--chart-surface": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--container-max": {
+    "fallback": "1280px",
+    "source": "dc-export"
+  },
+  "--duration-base": {
+    "fallback": "240ms",
+    "source": "dc-export"
+  },
+  "--duration-brand": {
+    "fallback": "800ms",
+    "source": "dc-export"
+  },
+  "--duration-drift": {
+    "fallback": "12000ms",
+    "source": "dc-export"
+  },
+  "--duration-fast": {
+    "fallback": "160ms",
+    "source": "dc-export"
+  },
+  "--duration-instant": {
+    "fallback": "100ms",
+    "source": "dc-export"
+  },
+  "--duration-slow": {
+    "fallback": "400ms",
+    "source": "dc-export"
+  },
+  "--ease-enter": {
+    "fallback": "cubic-bezier(0, 0, 0.2, 1)",
+    "source": "dc-export"
+  },
+  "--ease-exit": {
+    "fallback": "cubic-bezier(0.4, 0, 1, 1)",
+    "source": "dc-export"
+  },
+  "--ease-ribbon": {
+    "fallback": "cubic-bezier(0.65, 0, 0.35, 1)",
+    "source": "dc-export"
+  },
+  "--ease-standard": {
+    "fallback": "cubic-bezier(0.2, 0, 0, 1)",
+    "source": "dc-export"
+  },
+  "--focus-ring": {
+    "from": [
+      "map",
+      "colorPrimaryBase"
+    ],
+    "cssVar": "--map-color-primary-base",
+    "figmaValue": "#1F4DB6",
+    "fallback": "#1f4db6"
+  },
+  "--font-sans": {
+    "fallback": "\"Plus Jakarta Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "source": "dc-export"
+  },
+  "--footer-bg": {
+    "fallback": "#f5f6f8",
+    "source": "dc-export"
+  },
+  "--gradient-blue": {
+    "fallback": "linear-gradient(to bottom right, #1f4db6 0%, #000099 100%)",
+    "source": "dc-export"
+  },
+  "--gradient-red": {
+    "fallback": "linear-gradient(to bottom right, #c13732 0%, #891e16 100%)",
+    "source": "dc-export"
+  },
+  "--gradient-red-soft": {
+    "fallback": "linear-gradient(to right, #e07659 0%, #891e16 100%)",
+    "source": "dc-export"
+  },
+  "--gradient-white": {
+    "fallback": "linear-gradient(to bottom, #ffffff 0%, #cfcfcf 100%)",
+    "source": "dc-export"
+  },
+  "--gray-200": {
+    "fallback": "#e3e5ea",
+    "source": "dc-export"
+  },
+  "--gray-50": {
+    "fallback": "#f5f6f8",
+    "source": "dc-export"
+  },
+  "--gray-600": {
+    "fallback": "#5b606b",
+    "source": "dc-export"
+  },
+  "--gray-950": {
+    "fallback": "#111318",
+    "source": "dc-export"
+  },
+  "--grey": {
+    "fallback": "#cfcfcf",
+    "source": "dc-export"
+  },
+  "--grid-columns-lg": {
+    "fallback": "12",
+    "source": "dc-export"
+  },
+  "--grid-columns-md": {
+    "fallback": "8",
+    "source": "dc-export"
+  },
+  "--grid-columns-sm": {
+    "fallback": "4",
+    "source": "dc-export"
+  },
+  "--grid-gutter-lg": {
+    "fallback": "24px",
+    "source": "dc-export"
+  },
+  "--grid-gutter-sm": {
+    "fallback": "16px",
+    "source": "dc-export"
+  },
+  "--grid-margin-md": {
+    "fallback": "32px",
+    "source": "dc-export"
+  },
+  "--grid-margin-sm": {
+    "fallback": "16px",
+    "source": "dc-export"
+  },
+  "--header-bg": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--header-border": {
+    "fallback": "#e3e5ea",
+    "source": "dc-export"
+  },
+  "--header-height": {
+    "fallback": "72px",
+    "source": "dc-export"
+  },
+  "--header-height-mobile": {
+    "fallback": "56px",
+    "source": "dc-export"
+  },
+  "--icon-grid": {
+    "fallback": "24px",
+    "source": "dc-export"
+  },
+  "--image-duotone-shadow": {
+    "fallback": "#891e16",
+    "source": "dc-export"
+  },
+  "--image-placeholder": {
+    "fallback": "#f2f2f2",
+    "source": "dc-export"
+  },
+  "--image-scrim": {
+    "fallback": "#0000009e",
+    "source": "dc-export"
+  },
+  "--image-tint-red": {
+    "fallback": "#891e16c7",
+    "source": "dc-export"
+  },
+  "--ink": {
+    "fallback": "#111318",
+    "source": "dc-export"
+  },
+  "--ink-muted": {
+    "fallback": "#5b606b",
+    "source": "dc-export"
+  },
+  "--input-bg": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--input-border": {
+    "fallback": "#8c8c8c",
+    "source": "dc-export"
+  },
+  "--input-border-error": {
+    "fallback": "#be123c",
+    "source": "dc-export"
+  },
+  "--link": {
+    "from": [
+      "map",
+      "colorPrimaryAwing"
+    ],
+    "cssVar": "--map-color-primary-awing",
+    "figmaValue": "#C13732",
+    "fallback": "#c13732"
+  },
+  "--locked-scrim": {
+    "fallback": "#ffffffb8",
+    "source": "dc-export"
+  },
+  "--logo-flat-below-symbol": {
+    "fallback": "32px",
+    "source": "dc-export"
+  },
+  "--logo-flat-below-wordmark": {
+    "fallback": "120px",
+    "source": "dc-export"
+  },
+  "--logo-min-symbol": {
+    "fallback": "13px",
+    "source": "dc-export"
+  },
+  "--logo-min-wordmark": {
+    "fallback": "70px",
+    "source": "dc-export"
+  },
+  "--map-boundary": {
+    "fallback": "#adadad",
+    "source": "dc-export"
+  },
+  "--map-coverage": {
+    "fallback": "#c1373229",
+    "source": "dc-export"
+  },
+  "--map-land": {
+    "fallback": "#f2f2f2",
+    "source": "dc-export"
+  },
+  "--map-road": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--map-venue": {
+    "fallback": "#c13732",
+    "source": "dc-export"
+  },
+  "--map-venue-selected": {
+    "fallback": "#891e16",
+    "source": "dc-export"
+  },
+  "--map-water": {
+    "fallback": "#e0e8f7",
+    "source": "dc-export"
+  },
+  "--nav-active-bg": {
+    "fallback": "#fef4f2",
+    "source": "dc-export"
+  },
+  "--neutral-100": {
+    "fallback": "#f2f2f2",
+    "source": "dc-export"
+  },
+  "--neutral-200": {
+    "fallback": "#e3e3e3",
+    "source": "dc-export"
+  },
+  "--neutral-300": {
+    "fallback": "#cfcfcf",
+    "source": "dc-export"
+  },
+  "--neutral-400": {
+    "fallback": "#adadad",
+    "source": "dc-export"
+  },
+  "--neutral-50": {
+    "fallback": "#fafafa",
+    "source": "dc-export"
+  },
+  "--neutral-500": {
+    "fallback": "#8c8c8c",
+    "source": "dc-export"
+  },
+  "--neutral-600": {
+    "fallback": "#737373",
+    "source": "dc-export"
+  },
+  "--neutral-700": {
+    "fallback": "#595959",
+    "source": "dc-export"
+  },
+  "--neutral-800": {
+    "fallback": "#3a3a3a",
+    "source": "dc-export"
+  },
+  "--neutral-900": {
+    "fallback": "#1a1a1a",
+    "source": "dc-export"
+  },
+  "--on-accent": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--overlay-backdrop": {
+    "fallback": "#00000080",
+    "source": "dc-export"
+  },
+  "--product-adsmanager": {
+    "from": [
+      "map",
+      "AWING Ads Manager"
+    ],
+    "cssVar": "--map-awing--ads--manager",
+    "figmaValue": "#703FBC",
+    "fallback": "#703fbc"
+  },
+  "--product-adsmanager-combo": {
+    "fallback": "#f5c400",
+    "source": "dc-export"
+  },
+  "--product-adsmanager-dark": {
+    "fallback": "#6d3cb9",
+    "source": "dc-export"
+  },
+  "--product-adsmanager-light": {
+    "fallback": "#f4f1ff",
+    "source": "dc-export"
+  },
+  "--product-adsmanager-subtle": {
+    "fallback": "#f4f1ff",
+    "source": "dc-export"
+  },
+  "--product-adsmanager-text": {
+    "fallback": "#6d3cb9",
+    "source": "dc-export"
+  },
+  "--product-insight": {
+    "from": [
+      "map",
+      "AWING Insight"
+    ],
+    "cssVar": "--map-awing--insight",
+    "figmaValue": "#10AD5E",
+    "fallback": "#10ad5e"
+  },
+  "--product-insight-combo": {
+    "fallback": "#e5408a",
+    "source": "dc-export"
+  },
+  "--product-insight-dark": {
+    "fallback": "#036735",
+    "source": "dc-export"
+  },
+  "--product-insight-light": {
+    "fallback": "#e5faea",
+    "source": "dc-export"
+  },
+  "--product-insight-subtle": {
+    "fallback": "#e5faea",
+    "source": "dc-export"
+  },
+  "--product-insight-text": {
+    "fallback": "#036735",
+    "source": "dc-export"
+  },
+  "--product-location": {
+    "from": [
+      "map",
+      "AWING Location-Based Advertising"
+    ],
+    "cssVar": "--map-awing--location--based--advertising",
+    "figmaValue": "#E31E24",
+    "fallback": "#e31e24"
+  },
+  "--product-location-combo": {
+    "fallback": "#0f57ee",
+    "source": "dc-export"
+  },
+  "--product-location-dark": {
+    "fallback": "#b30a15",
+    "source": "dc-export"
+  },
+  "--product-location-light": {
+    "fallback": "#ffefed",
+    "source": "dc-export"
+  },
+  "--product-location-subtle": {
+    "fallback": "#ffefed",
+    "source": "dc-export"
+  },
+  "--product-location-text": {
+    "fallback": "#b30a15",
+    "source": "dc-export"
+  },
+  "--product-measurement": {
+    "from": [
+      "map",
+      "AWING Measurement"
+    ],
+    "cssVar": "--map-awing--measurement",
+    "figmaValue": "#F5C400",
+    "fallback": "#f5c400"
+  },
+  "--product-measurement-combo": {
+    "fallback": "#703fbc",
+    "source": "dc-export"
+  },
+  "--product-measurement-dark": {
+    "fallback": "#6d5604",
+    "source": "dc-export"
+  },
+  "--product-measurement-light": {
+    "fallback": "#fbf3dd",
+    "source": "dc-export"
+  },
+  "--product-measurement-subtle": {
+    "fallback": "#fbf3dd",
+    "source": "dc-export"
+  },
+  "--product-measurement-text": {
+    "fallback": "#6d5604",
+    "source": "dc-export"
+  },
+  "--product-network": {
+    "from": [
+      "map",
+      "AWING Network"
+    ],
+    "cssVar": "--map-awing--network",
+    "figmaValue": "#0F57EE",
+    "fallback": "#0f57ee"
+  },
+  "--product-network-combo": {
+    "fallback": "#f36c02",
+    "source": "dc-export"
+  },
+  "--product-network-dark": {
+    "fallback": "#0249da",
+    "source": "dc-export"
+  },
+  "--product-network-light": {
+    "fallback": "#eef4ff",
+    "source": "dc-export"
+  },
+  "--product-network-subtle": {
+    "fallback": "#eef4ff",
+    "source": "dc-export"
+  },
+  "--product-network-text": {
+    "fallback": "#0249da",
+    "source": "dc-export"
+  },
+  "--product-retail": {
+    "from": [
+      "map",
+      "AWING Retail Media"
+    ],
+    "cssVar": "--map-awing--retail--media",
+    "figmaValue": "#F36C02",
+    "fallback": "#f36c02"
+  },
+  "--product-retail-combo": {
+    "fallback": "#0f57ee",
+    "source": "dc-export"
+  },
+  "--product-retail-dark": {
+    "fallback": "#953f01",
+    "source": "dc-export"
+  },
+  "--product-retail-light": {
+    "fallback": "#fff0e9",
+    "source": "dc-export"
+  },
+  "--product-retail-subtle": {
+    "fallback": "#fff0e9",
+    "source": "dc-export"
+  },
+  "--product-retail-text": {
+    "fallback": "#953f01",
+    "source": "dc-export"
+  },
+  "--radius-md": {
+    "fallback": "12px",
+    "source": "dc-export"
+  },
+  "--radius-none": {
+    "fallback": "0",
+    "source": "dc-export"
+  },
+  "--radius-pill": {
+    "fallback": "999px",
+    "source": "dc-export"
+  },
+  "--radius-sm": {
+    "fallback": "6px",
+    "source": "dc-export"
+  },
+  "--ratio-hero": {
+    "fallback": "16 / 9",
+    "source": "dc-export"
+  },
+  "--ratio-landscape": {
+    "fallback": "3 / 2",
+    "source": "dc-export"
+  },
+  "--ratio-portrait": {
+    "fallback": "4 / 5",
+    "source": "dc-export"
+  },
+  "--ratio-square": {
+    "fallback": "1 / 1",
+    "source": "dc-export"
+  },
+  "--ratio-story": {
+    "fallback": "9 / 16",
+    "source": "dc-export"
+  },
+  "--red": {
+    "from": [
+      "map",
+      "colorPrimaryAwing"
+    ],
+    "cssVar": "--map-color-primary-awing",
+    "figmaValue": "#C13732",
+    "fallback": "#c13732"
+  },
+  "--red-100": {
+    "fallback": "#fce6df",
+    "source": "dc-export"
+  },
+  "--red-200": {
+    "fallback": "#f6c4b6",
+    "source": "dc-export"
+  },
+  "--red-300": {
+    "from": [
+      "map",
+      "colorPrimaryAwing Hover"
+    ],
+    "cssVar": "--map-color-primary-awing--hover",
+    "figmaValue": "#E07659",
+    "fallback": "#e07659"
+  },
+  "--red-400": {
+    "fallback": "#cd5440",
+    "source": "dc-export"
+  },
+  "--red-50": {
+    "fallback": "#fef4f2",
+    "source": "dc-export"
+  },
+  "--red-500": {
+    "from": [
+      "map",
+      "colorPrimaryAwing"
+    ],
+    "cssVar": "--map-color-primary-awing",
+    "figmaValue": "#C13732",
+    "fallback": "#c13732"
+  },
+  "--red-600": {
+    "fallback": "#a12721",
+    "source": "dc-export"
+  },
+  "--red-700": {
+    "from": [
+      "map",
+      "colorPrimaryAwing Active"
+    ],
+    "cssVar": "--map-color-primary-awing--active",
+    "figmaValue": "#891E16",
+    "fallback": "#891e16"
+  },
+  "--red-800": {
+    "fallback": "#63130d",
+    "source": "dc-export"
+  },
+  "--red-900": {
+    "fallback": "#420906",
+    "source": "dc-export"
+  },
+  "--red-dark": {
+    "from": [
+      "map",
+      "colorPrimaryAwing Active"
+    ],
+    "cssVar": "--map-color-primary-awing--active",
+    "figmaValue": "#891E16",
+    "fallback": "#891e16"
+  },
+  "--red-light": {
+    "from": [
+      "map",
+      "colorPrimaryAwing Hover"
+    ],
+    "cssVar": "--map-color-primary-awing--hover",
+    "figmaValue": "#E07659",
+    "fallback": "#e07659"
+  },
+  "--space-1": {
+    "fallback": "4px",
+    "source": "dc-export"
+  },
+  "--space-10": {
+    "fallback": "40px",
+    "source": "dc-export"
+  },
+  "--space-12": {
+    "fallback": "48px",
+    "source": "dc-export"
+  },
+  "--space-16": {
+    "fallback": "64px",
+    "source": "dc-export"
+  },
+  "--space-2": {
+    "fallback": "8px",
+    "source": "dc-export"
+  },
+  "--space-20": {
+    "fallback": "80px",
+    "source": "dc-export"
+  },
+  "--space-24": {
+    "fallback": "96px",
+    "source": "dc-export"
+  },
+  "--space-3": {
+    "fallback": "12px",
+    "source": "dc-export"
+  },
+  "--space-4": {
+    "fallback": "16px",
+    "source": "dc-export"
+  },
+  "--space-6": {
+    "fallback": "24px",
+    "source": "dc-export"
+  },
+  "--space-8": {
+    "fallback": "32px",
+    "source": "dc-export"
+  },
+  "--status-error": {
+    "fallback": "#be123c",
+    "source": "dc-export"
+  },
+  "--status-error-bg": {
+    "fallback": "#fff1f3",
+    "source": "dc-export"
+  },
+  "--status-info": {
+    "fallback": "#1f4db6",
+    "source": "dc-export"
+  },
+  "--status-info-bg": {
+    "fallback": "#f0f5ff",
+    "source": "dc-export"
+  },
+  "--status-success": {
+    "fallback": "#15803d",
+    "source": "dc-export"
+  },
+  "--status-success-bg": {
+    "fallback": "#ecfdf3",
+    "source": "dc-export"
+  },
+  "--status-warning": {
+    "fallback": "#b45309",
+    "source": "dc-export"
+  },
+  "--status-warning-bg": {
+    "fallback": "#fff7e6",
+    "source": "dc-export"
+  },
+  "--sticky-cta-bg": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--surface": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--surface-subtle": {
+    "fallback": "#f5f6f8",
+    "source": "dc-export"
+  },
+  "--table-header-bg": {
+    "fallback": "#f5f6f8",
+    "source": "dc-export"
+  },
+  "--table-row-hover": {
+    "fallback": "#fafafa",
+    "source": "dc-export"
+  },
+  "--tap-target": {
+    "fallback": "44px",
+    "source": "dc-export"
+  },
+  "--text-body": {
+    "fallback": "400 16px/24px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-body-lg": {
+    "fallback": "400 18px/28px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-body-sm": {
+    "fallback": "400 14px/20px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-caption": {
+    "fallback": "500 12px/16px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-display": {
+    "fallback": "800 56px/72px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-display-mobile": {
+    "fallback": "800 40px/52px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h1": {
+    "fallback": "800 40px/52px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h1-mobile": {
+    "fallback": "800 32px/40px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h2": {
+    "fallback": "800 32px/40px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h2-mobile": {
+    "fallback": "800 24px/32px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h3": {
+    "fallback": "700 24px/32px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h3-mobile": {
+    "fallback": "700 20px/28px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h4": {
+    "fallback": "700 20px/28px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-h4-mobile": {
+    "fallback": "700 18px/24px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-label": {
+    "fallback": "600 14px/20px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-link": {
+    "fallback": "700 14px/20px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--text-paragraph-additional": {
+    "fallback": "600 24px/32px var(--font-sans)",
+    "source": "dc-export"
+  },
+  "--toast-bg": {
+    "fallback": "#111318",
+    "source": "dc-export"
+  },
+  "--toast-text": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  },
+  "--white": {
+    "fallback": "#ffffff",
+    "source": "dc-export"
+  }
+}

@@ -42,14 +42,20 @@ function originOf(url: string | undefined): string | null {
   }
 }
 
-function buildCsp(): string {
-  const connectSrc = ["'self'"];
+function buildCsp(frameAncestors = "'none'"): string {
+  const connectSrc = ["'self'", "https://tiles.openfreemap.org"];
   const scriptSrc = ["'self'", "'unsafe-inline'"];
   // React dev mode cần eval() để dựng lại callstack khi debug; production
   // không dùng eval nên chỉ mở 'unsafe-eval' khi NODE_ENV khác production.
   if (process.env.NODE_ENV !== "production") scriptSrc.push("'unsafe-eval'");
   if (process.env.NEXT_PUBLIC_GTM_ID) scriptSrc.push("https://www.googletagmanager.com");
-  const imgSrc = ["'self'", "data:", "https://lh3.googleusercontent.com"];
+  // Turnstile (form lead): script + iframe challenge của Cloudflare — chỉ mở
+  // khi đã cấu hình site key, nếu không CSP chặn widget và form không gửi được.
+  const turnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  if (turnstile) scriptSrc.push("https://challenges.cloudflare.com");
+  const frameSrc = ["https://www.google.com"];
+  if (turnstile) frameSrc.push("https://challenges.cloudflare.com");
+  const imgSrc = ["'self'", "data:", "blob:", "https://lh3.googleusercontent.com", "https://tiles.openfreemap.org"];
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
@@ -57,13 +63,23 @@ function buildCsp(): string {
     `img-src ${imgSrc.join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${connectSrc.filter(Boolean).join(" ")}`,
+    // FE Radar (/network): nền bản đồ OpenFreeMap dark — style JSON + vector
+    // tile + glyph lấy qua fetch (connect-src), sprite + raster PNG qua
+    // img. Chỉ mở đúng host này, không mở tile host chung.
+    // MapLibre GL tạo web worker từ Blob URL để parse vector tile — CSP
+    // không có worker-src thì trình duyệt fallback sang script-src và
+    // chặn worker (basemap không render được). Mở worker-src + child-src
+    // (fallback cho trình duyệt cũ) với blob:; KHÔNG mở blob: trong
+    // script-src để tránh nới lỏng thực thi script.
+    "worker-src 'self' blob:",
+    "child-src blob:",
     // FE 50: bản đồ Google Maps nhúng trên /contact (iframe www.google.com).
     // Chỉ mở đúng origin này — không mở frame-src chung cho mọi site.
-    "frame-src https://www.google.com",
+    `frame-src ${frameSrc.join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${frameAncestors}`,
   ].join("; ");
 }
 
@@ -77,6 +93,21 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+// Widget nhúng /[locale]/network/embed: trang DUY NHẤT được phép nằm trong
+// iframe site khác (snippet nhúng ở RadarTopBar). Cùng bộ header nhưng
+// frame-ancestors mở (EMBED_FRAME_ANCESTORS, mặc định *) và không có
+// X-Frame-Options. Header khác giữ nguyên.
+const embedHeaders = securityHeaders
+  .filter((h) => h.key !== "X-Frame-Options")
+  .map((h) =>
+    h.key === "Content-Security-Policy"
+      ? { key: h.key, value: buildCsp(process.env.EMBED_FRAME_ANCESTORS || "*") }
+      : h,
+  );
+// Regex path: mọi path TRỪ [/locale]/network/embed (Next áp mọi rule khớp,
+// nên rule chung phải loại embed thì XFO DENY mới không lọt vào).
+const EMBED_PATH = "(?:[a-z]{2}/)?network/embed(?:/.*)?";
+
 const nextConfig: NextConfig = {
   // Output standalone để chạy trong Docker (xem Dockerfile): server Node
   // gọn nhẹ, chỉ cần .next/standalone + .next/static + public.
@@ -86,11 +117,32 @@ const nextConfig: NextConfig = {
   // remotePatterns sang host CDN. Host Strapi đọc từ env lúc build/chạy.
   images: {
     formats: ["image/avif", "image/webp"],
+    // next/image fetches Strapi via STRAPI_INTERNAL_URL (http://strapi:1337)
+    // inside Compose; Next 16 blocks private IPs unless this is set.
+    dangerouslyAllowLocalIP: true,
     remotePatterns: (() => {
-      const origin = originOf(process.env.NEXT_PUBLIC_STRAPI_URL);
-      if (!origin) return [];
-      const url = new URL(origin);
-      return [{ protocol: url.protocol.replace(":", "") as "http" | "https", hostname: url.hostname, port: url.port || undefined, pathname: "/uploads/**" }];
+      type Pattern = { protocol: "http" | "https"; hostname: string; port?: string; pathname: string };
+      // Luôn có sẵn host Docker/local — không phụ thuộc env lúc build image (tránh
+      // cmsImageSrc dùng http://strapi:1337 mà bundle cũ không allow-list).
+      const patterns: Pattern[] = [
+        { protocol: "http", hostname: "localhost", port: "1337", pathname: "/**" },
+        { protocol: "http", hostname: "127.0.0.1", port: "1337", pathname: "/**" },
+        { protocol: "http", hostname: "strapi", port: "1337", pathname: "/**" },
+      ];
+      const add = (origin: string | null | undefined) => {
+        const resolved = originOf(origin ?? undefined);
+        if (!resolved) return;
+        const url = new URL(resolved);
+        const protocol = url.protocol.replace(":", "") as "http" | "https";
+        const port = url.port || undefined;
+        if (patterns.some((p) => p.protocol === protocol && p.hostname === url.hostname && p.port === port)) {
+          return;
+        }
+        patterns.push({ protocol, hostname: url.hostname, port, pathname: "/**" });
+      };
+      add(process.env.NEXT_PUBLIC_STRAPI_URL);
+      add(process.env.STRAPI_INTERNAL_URL);
+      return patterns;
     })(),
     // P0 K8s FE + cache: ảnh tối ưu đi qua cacheHandler số ít (kind
     // IMAGE) để dùng chung Redis + disk thay vì nằm local từng pod.
@@ -146,10 +198,23 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: `/:path((?!${EMBED_PATH}$).*)`, headers: securityHeaders },
+      { source: `/:path(${EMBED_PATH})`, headers: embedHeaders },
+    ];
   },
   async redirects() {
-    return loadRedirects();
+    // B2 (FE v1) — 301 Docs §4.3: URL tin cũ /{locale}/media/news/{slug}
+    // → /{locale}/news/{slug} (118 bài; đợt này CHỈ pattern news, các
+    // redirect cũ khác vẫn chờ bảng BA). Pattern theo doc redirects của
+    // Next 16 (/:locale/...); permanent: true → Next trả 308, Google coi
+    // tương đương 301 (như ghi chú ở scripts/test-redirects.mjs).
+    // /{locale}/media/news không slug → trang danh sách tin.
+    return [
+      ...loadRedirects(),
+      { source: "/:locale(vi|en)/media/news/:slug", destination: "/:locale/news/:slug", permanent: true },
+      { source: "/:locale(vi|en)/media/news", destination: "/:locale/news", permanent: true },
+    ];
   },
 };
 

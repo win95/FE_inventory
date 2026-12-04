@@ -1,12 +1,132 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "../../Design FE/Design System/tokens/awing.css";
 
-/* TODO: R2 design tokens from Figma */
+/* AWING Figma tokens (generated — see Design FE/Design System/README.md) */
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-be-vietnam-pro);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-jakarta);
+}
+
+/* shadcn/ui tokens (Tailwind v4, CSS-first). :root = light (mặc định của
+   site, không đổi màu hiện tại — chỉ thêm biến); .dark chỉ áp dụng bên
+   trong trang /data (div root của dashboard mang class "dark"), phần còn
+   lại của site vẫn sáng. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.09 0 0);
+  --foreground: oklch(0.93 0 0);
+  --card: oklch(0.13 0 0);
+  --card-foreground: oklch(0.93 0 0);
+  --popover: oklch(0.13 0 0);
+  --popover-foreground: oklch(0.93 0 0);
+  --primary: oklch(0.7 0.15 150);
+  --primary-foreground: oklch(0.09 0 0);
+  --secondary: oklch(0.18 0 0);
+  --secondary-foreground: oklch(0.93 0 0);
+  --muted: oklch(0.18 0 0);
+  --muted-foreground: oklch(0.65 0 0);
+  --accent: oklch(0.18 0 0);
+  --accent-foreground: oklch(0.93 0 0);
+  --destructive: oklch(0.65 0.2 25);
+  --border: oklch(0.22 0 0);
+  --input: oklch(0.22 0 0);
+  --ring: oklch(0.45 0.12 150);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* Token Figma đo thật (2090eb7, plank-metal-22306544.figma.site) — bị rớt
+   khi thêm token shadcn (chỉ còn --color-card/--color-border trùng tên).
+   Khôi phục 2026-12-02 vì bg-brand/text-brand/text-ink/border-outline
+   không còn sinh CSS (nút CTA trắng chữ trên nền trong suốt, xem
+   /vi/network/regions/ha-noi trước fix). KHÔNG khôi phục --color-muted:
+   shadcn đã chiếm tên đó cho nền muted (oklch 0.97); chữ muted dùng
+   text-neutral-500 thay cho text-muted (xem Header.tsx). --color-surface
+   không có trong bản Figma gốc nên để nguyên chưa định nghĩa. */
+@theme inline {
+  --color-page: var(--surface-subtle, #f5f6f8);
+  --color-ink: var(--ink, #111318);
+  /* Do not alias --color-brand to shadcn --accent (oklch 0.97, near-white).
+     That made text-brand/bg-brand invisible on the header wordmark and CTAs.
+     Use the AWING design-system primary directly. */
+  --color-brand: #c13732;
+  --color-brand-dark: #891e16;
+  --color-divider: #eaeaea;
+  --color-outline: #e0e0e3;
+  --color-tile: #fce7e8;
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Container marketing site (template 1440 / content 1344px) */
+.site-container {
+  width: 100%;
+  max-width: 1344px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 2.5vw, 32px);
+}
+
+/* Trang /data Radar: nền chấm mờ kiểu Cloudflare Radar (rất nhẹ, chỉ
+   thấy trên nền tối của dashboard). */
+.radar-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Dải KPI cuộn ngang trên mobile: ẩn thanh cuộn cho gọn. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -1,0 +1,106 @@
+# Postgres cho Strapi trên k8s — StatefulSet 1 replica.
+# Theo đúng mẫu BE_inventory/k8s/keycloak-db.yaml (chỉ đổi tên/db/user):
+#
+# - DB RIÊNG của Strapi, không dùng chung DB Keycloak hay DB BE.
+#   Dữ liệu nội dung Strapi nằm đây — backup volume này cùng với
+#   strapi-uploads (xem ke-hoach-deploy.md §5).
+# - 1 replica, PVC RWO 2Gi. Postgres 1 node, không replication ở đây
+#   (muốn HA thì dùng operator/CloudNativePG — việc khác).
+# - PGDATA trỏ vào subdir (khuyến nghị khi mount volume vào
+#   /var/lib/postgresql/data trên k8s).
+# - runAsUser 999 = user `postgres` trong image postgres:16.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: pmo
+  labels:
+    app: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: postgres:16
+          env:
+            - name: POSTGRES_DB
+              value: strapi
+            - name: POSTGRES_USER
+              value: strapi
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: DATABASE_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - containerPort: 5432
+              name: postgres
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "strapi", "-d", "strapi"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "strapi", "-d", "strapi"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+        labels:
+          app: postgres
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: csi-cephfs-sc
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: pmo
+  labels:
+    app: postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

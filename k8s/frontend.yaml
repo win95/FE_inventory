@@ -1,0 +1,124 @@
+# Frontend Next.js trên k8s — Deployment + Service (xem ke-hoach-deploy.md).
+#
+# - Image `registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER`
+#   (registry riêng của dự án, tag = số build CI): CI thay
+#   `$BUILD_NUMBER` bằng số thật trước khi apply (sed trên k8s/all-prod.yaml
+#   hoặc k8s/all-staging.yaml sau render.py). Pod kéo image bằng `imagePullSecrets:
+#   registry-dev-secret` (Secret tạo tay bằng kubectl, cùng namespace pmo).
+# - NEXT_PUBLIC_* KHÔNG đặt làm env runtime: chúng được nhúng vào bundle
+#   lúc build (xem Dockerfile ở repo root). Image PHẢI build với:
+#       --build-arg NEXT_PUBLIC_STRAPI_URL=https://cms.awing.cloud
+#       --build-arg NEXT_PUBLIC_SITE_URL=https://awing.cloud
+#       --build-arg GIT_SHA=<sha>
+#   (NEXT_PUBLIC_STRAPI_URL=https://cms.awing.cloud vì trang /advertisers
+#   gọi API Strapi trực tiếp từ trình duyệt; xem ke-hoach-deploy.md §3.
+#   Tuyệt đối không dùng http://localhost:1337 — optimizer trong container
+#   frontend fetch localhost:1337 sẽ trỏ vào chính container frontend.)
+# - Strategy RollingUpdate được: frontend KHÔNG giữ PVC — disk cache
+#   (.next/cache/awing-multi-tier) nằm trong container, mất khi pod đổi
+#   = cache miss, FE tự build lại từ Strapi (xem ghi chú dưới, không PVC).
+# - Probes httpGet `/`: kubelet tính mọi status 2xx–3xx là pass nên
+#   redirect 307 về /vi vẫn pass — probe này chỉ chứng minh Next.js
+#   đã listen, không kiểm tra nội dung trang.
+# - runAsUser 1001 = user `nextjs` trong image (Dockerfile runner:
+#   `adduser --system --uid 1001 nextjs`, `USER nextjs`, CMD node server.js,
+#   PORT=3000) — manifest khớp đúng user của image, không chạy root.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: pmo
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: registry-dev-secret
+      containers:
+        - name: frontend
+          image: registry.awing.vn/awing-dev/pmo-web-fe:$BUILD_NUMBER
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: STRAPI_INTERNAL_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: STRAPI_INTERNAL_URL
+            - name: BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: BACKEND_URL
+            - name: PNCH_REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: PNCH_REDIS_URL
+            - name: REVALIDATE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: fe-secret
+                  key: REVALIDATE_SECRET
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          # KHÔNG PVC cho frontend: disk cache nằm trong container như
+          # compose (volume duy nhất của frontend trong compose là không
+          # có — cache mất khi pod đổi chỉ là cache miss, xem header).
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: pmo
+  labels:
+    app: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000

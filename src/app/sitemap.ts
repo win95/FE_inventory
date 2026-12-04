@@ -23,6 +23,7 @@ const STATIC_ROUTES: {
   changeFrequency: "daily" | "weekly" | "monthly";
 }[] = [
   { path: "/", priority: 1, changeFrequency: "daily" },
+  { path: "/network", priority: 0.9, changeFrequency: "daily" },
   { path: "/advertisers", priority: 0.8, changeFrequency: "weekly" },
   { path: "/locations", priority: 0.8, changeFrequency: "daily" },
   { path: "/contact", priority: 0.7, changeFrequency: "monthly" },
@@ -37,7 +38,7 @@ const STATIC_ROUTES: {
   { path: "/partners", priority: 0.6, changeFrequency: "monthly" },
   { path: "/customers", priority: 0.6, changeFrequency: "monthly" },
   { path: "/investors", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/support/faq", priority: 0.6, changeFrequency: "monthly" },
   { path: "/search", priority: 0.5, changeFrequency: "daily" },
 ];
 

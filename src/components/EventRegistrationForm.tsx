@@ -28,6 +28,42 @@ function escapeIcsText(value: string): string {
     .replace(/\n/g, "\\n");
 }
 
+export interface EventIcsInput {
+  slug: string;
+  title: string;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+// Nội dung file .ics cho một sự kiện — export để nút "Add to calendar"
+// ở hero trang chi tiết dùng chung (không nhân đôi logic tạo lịch).
+export function buildEventIcs({ slug, title, startDate, endDate }: EventIcsInput): string {
+  const dtStart = toIcsDate(startDate);
+  const dtEnd = toIcsDate(endDate);
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//AWING//Event//EN",
+    "BEGIN:VEVENT",
+    `UID:${slug}@awing.vn`,
+    // DTSTAMP bắt buộc theo RFC 5545 (file cũ thiếu nên một số lịch từ chối).
+    `DTSTAMP:${toIcsDate(new Date().toISOString())}`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd || dtStart}`,
+    `SUMMARY:${escapeIcsText(title)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+}
+
+export function downloadEventIcs(args: EventIcsInput): void {
+  const blob = new Blob([buildEventIcs(args)], { type: "text/calendar" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${args.slug}.ics`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 export default function EventRegistrationForm({
   slug,
   title,
@@ -48,28 +84,7 @@ export default function EventRegistrationForm({
   const [message, setMessage] = useState("");
 
   const downloadIcs = () => {
-    const dtStart = toIcsDate(startDate);
-    const dtEnd = toIcsDate(endDate);
-    const ics = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//AWING//Event//EN",
-      "BEGIN:VEVENT",
-      `UID:${slug}@awing.vn`,
-      // DTSTAMP bắt buộc theo RFC 5545 (file cũ thiếu nên một số lịch từ chối).
-      `DTSTAMP:${toIcsDate(new Date().toISOString())}`,
-      `DTSTART:${dtStart}`,
-      `DTEND:${dtEnd || dtStart}`,
-      `SUMMARY:${escapeIcsText(title)}`,
-      "END:VEVENT",
-      "END:VCALENDAR",
-    ].join("\r\n");
-    const blob = new Blob([ics], { type: "text/calendar" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${slug}.ics`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadEventIcs({ slug, title, startDate, endDate });
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -81,7 +96,7 @@ export default function EventRegistrationForm({
     }
     setState("sending");
     try {
-      await registerEvent(slug, { name: name.trim(), email: email.trim(), phone: phone.trim() || undefined, consent: true, locale }, locale);
+      await registerEvent(slug, { name: name.trim(), email: email.trim(), phone: phone.trim() || undefined, consent: true, locale, eventTitle: title, startDate, endDate });
       setState("done");
     } catch (err: unknown) {
       setState("error");
@@ -93,7 +108,7 @@ export default function EventRegistrationForm({
     return (
       <div className="rounded-2xl border border-border bg-surface p-6">
         <p className="font-semibold text-ink">{t("event.registerDone")}</p>
-        <p className="mt-1 text-sm text-muted">{t("event.registerDoneNote")}</p>
+        <p className="mt-1 text-sm text-neutral-500">{t("event.registerDoneNote")}</p>
         {startDate && (
           <Button type="button" variant="outline" className="mt-4" onClick={downloadIcs}>
             {t("event.addToCalendar")}
@@ -109,7 +124,7 @@ export default function EventRegistrationForm({
       <Input id="event-name" label={t("form.name")} value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
       <Input id="event-email" type="email" label={t("form.email")} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
       <Input id="event-phone" type="tel" label={t("form.phone")} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
-      <label className="flex items-start gap-2 text-sm text-muted">
+      <label className="flex items-start gap-2 text-sm text-neutral-500">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
         {t("event.registerConsent")}
       </label>

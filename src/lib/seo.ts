@@ -1,6 +1,6 @@
 // SEO framework (FE 6) — canonical / hreflang / sitemap / JSON-LD dùng chung.
 //
-// - Domain lấy từ NEXT_PUBLIC_SITE_URL (mặc định https://awing.vn — FIX-01:
+// - Domain lấy từ NEXT_PUBLIC_SITE_URL (mặc định https://awing.cloud — FIX-01:
 //   sitemap/robots/canonical phải trỏ domain thật, không trỏ staging).
 // - Mọi trang locale đều dùng pageMetadata(): canonical tự trỏ (FIX-02),
 //   hreflang vi + en + x-default (FIX-03/04), Open Graph + Twitter.
@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { LOCALES, type Locale } from "./i18n";
 
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://awing.vn";
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://awing.cloud";
 
 /** URL tuyệt đối của một trang theo locale, vd localizedUrl("vi", "/contact"). */
 export function localizedUrl(locale: Locale, path = "/"): string {
@@ -35,20 +35,29 @@ export interface PageMetadataInput {
   path: string;
   title: string;
   description: string;
+  /** Ảnh Open Graph/Twitter (vd. cover bài viết). Bỏ trống thì dùng ảnh OG mặc định theo locale. */
+  image?: { url: string; width?: number; height?: number; alt?: string } | null;
 }
 
-export function pageMetadata({ locale, path, title, description }: PageMetadataInput): Metadata {
+export function pageMetadata({ locale, path, title, description, image }: PageMetadataInput): Metadata {
   const url = localizedUrl(locale, path);
   // Alt ảnh OG theo locale (alt tĩnh của opengraph-image.tsx chỉ có 1 bản).
-  const ogImage = {
-    url: `${SITE_URL}/${locale}/opengraph-image`,
-    width: 1200,
-    height: 630,
-    alt:
-      locale === "en"
-        ? "AWING — Connecting Brands with Real-World Consumer Moments"
-        : "AWING — Kết nối thương hiệu với khoảnh khắc đời thực",
-  };
+  const ogImage = image?.url
+    ? {
+        url: image.url,
+        width: image.width ?? 1200,
+        height: image.height ?? 630,
+        alt: image.alt || title,
+      }
+    : {
+        url: `${SITE_URL}/${locale}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt:
+          locale === "en"
+            ? "AWING — Connecting Brands with Real-World Consumer Moments"
+            : "AWING — Kết nối thương hiệu với khoảnh khắc đời thực",
+      };
   return {
     // metadataBase để ảnh OG (file opengraph-image.tsx) và mọi URL tương
     // đối trong metadata ra URL tuyệt đối với domain thật — không có nó,

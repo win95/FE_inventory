@@ -1,0 +1,33 @@
+# ConfigMap FE — CHỈ biến KHÔNG secret.
+#
+# Mọi giá trị secret (mật khẩu DB, APP_KEYS, các *_SECRET, REVALIDATE_SECRET)
+# nằm trong Secret `fe-secret` (k8s/secret.yaml) — KHÔNG để ở đây.
+# Các Deployment tham chiếu từng key bằng configMapKeyRef (không envFrom
+# cả ConfigMap, để mỗi container chỉ nhận đúng biến nó cần).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fe-config
+  namespace: pmo
+  labels:
+    app: awing-fe
+data:
+  # Frontend gọi Strapi phía server qua tên service nội bộ (xem
+  # docker-compose.yml: STRAPI_INTERNAL_URL=http://strapi:1337).
+  STRAPI_INTERNAL_URL: "http://strapi:1337"
+  # Frontend gọi BE FastAPI qua BFF proxy /api/backend/* (service `be`
+  # thuộc BE repo, cùng namespace `pmo`).
+  BACKEND_URL: "http://be:8000"
+  # Redis FE cache — Next Data Cache L2 (service `redis` trong k8s/ này).
+  PNCH_REDIS_URL: "redis://redis:6379"
+  # Strapi — DB Postgres (service `postgres` trong k8s/ này).
+  DATABASE_CLIENT: "postgres"
+  DATABASE_HOST: "postgres"
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: "strapi"
+  DATABASE_USERNAME: "strapi"
+  # Strapi listen.
+  HOST: "0.0.0.0"
+  PORT: "1337"
+  # Strapi webhook báo cho BE khi publish (service `be` thuộc BE repo).
+  STRAPI_WEBHOOK_URL: "http://be:8000/api/webhooks/strapi"

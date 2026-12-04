@@ -1,0 +1,1766 @@
+{
+  "colorLink": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.08627451211214066,
+        0.46666666865348816,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#1677FF"
+    },
+    "$description": "Control the color of hyperlink.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:3996",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ]
+    }
+  },
+  "colorSplit": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.9333333373069763,
+        0.9372549057006836,
+        0.9450980424880981
+      ],
+      "alpha": 1,
+      "hex": "#EEEFF1"
+    },
+    "$description": "Used as the color of separator, this color is the same as colorBorderSecondary but with transparency.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:3997",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ]
+    }
+  },
+  "fontSizeIcon": {
+    "$type": "number",
+    "$value": 12,
+    "$description": "Control the font size of operation icon in Select, Cascader, etc. Normally same as fontSizeSM.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:3998",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "controlInteractiveSize": {
+    "$type": "number",
+    "$value": 16,
+    "$description": "Control the interactive size of control component.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:3999",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "paddingXL": {
+    "$type": "number",
+    "$value": 32,
+    "$description": "Control the extra large padding of the element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4000",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:f2ccf279b3bc447dce2788b0faf77494c6cc2c15/-1:-1",
+        "targetVariableName": "sizeXL",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingLG": {
+    "$type": "number",
+    "$value": 24,
+    "$description": "Control the large padding of the element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4001",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:b415560a9383261a82165c9704f2cd4e3be05d07/-1:-1",
+        "targetVariableName": "sizeLG",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingMD": {
+    "$type": "number",
+    "$value": 20,
+    "$description": "Control the medium padding of the element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4002",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:466366e7c5d2acb23fc45d852c0f7bb5074d15b2/-1:-1",
+        "targetVariableName": "sizeMD",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "padding": {
+    "$type": "number",
+    "$value": 16,
+    "$description": "Control the padding of the element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4003",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:5ec6b755e1efb992c4128206258aba4e8432ed02/-1:-1",
+        "targetVariableName": "size",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingSM": {
+    "$type": "number",
+    "$value": 12,
+    "$description": "Control the small padding of the element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4004",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:03a58c7e8eb225ddcd89bf67be6a250105c0e1c3/-1:-1",
+        "targetVariableName": "sizeSM",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingXS": {
+    "$type": "number",
+    "$value": 8,
+    "$description": "Control the extra small padding of the element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4005",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:94441166930b8add1369a849c8303a64df6ef9e7/-1:-1",
+        "targetVariableName": "sizeXS",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingXXS": {
+    "$type": "number",
+    "$value": 4,
+    "$description": "Control the extra extra small padding of the element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4006",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:0de91943603c6efe8936a63c63b8249b9b7d6cc7/-1:-1",
+        "targetVariableName": "sizeXXS",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "marginXXL": {
+    "$type": "number",
+    "$value": 48,
+    "$description": "Control the margin of an element, with the largest size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4007",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:090292887387efa5b805a64516ee13ec244047a0/-1:-1",
+        "targetVariableName": "sizeXXL",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "marginXL": {
+    "$type": "number",
+    "$value": 32,
+    "$description": "Control the margin of an element, with an extra-large size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4008",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:f2ccf279b3bc447dce2788b0faf77494c6cc2c15/-1:-1",
+        "targetVariableName": "sizeXL",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "marginLG": {
+    "$type": "number",
+    "$value": 24,
+    "$description": "Control the margin of an element, with a large size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4009",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:b415560a9383261a82165c9704f2cd4e3be05d07/-1:-1",
+        "targetVariableName": "sizeLG",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "marginMD": {
+    "$type": "number",
+    "$value": 20,
+    "$description": "Control the margin of an element, with a medium-large size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4010",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:466366e7c5d2acb23fc45d852c0f7bb5074d15b2/-1:-1",
+        "targetVariableName": "sizeMD",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "margin": {
+    "$type": "number",
+    "$value": 16,
+    "$description": "Control the margin of an element, with a medium size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4011",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:5ec6b755e1efb992c4128206258aba4e8432ed02/-1:-1",
+        "targetVariableName": "size",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "marginSM": {
+    "$type": "number",
+    "$value": 12,
+    "$description": "Control the margin of an element, with a medium-small size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4012",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:03a58c7e8eb225ddcd89bf67be6a250105c0e1c3/-1:-1",
+        "targetVariableName": "sizeSM",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "marginXS": {
+    "$type": "number",
+    "$value": 8,
+    "$description": "Control the margin of an element, with a small size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4013",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:94441166930b8add1369a849c8303a64df6ef9e7/-1:-1",
+        "targetVariableName": "sizeXS",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "marginXXS": {
+    "$type": "number",
+    "$value": 4,
+    "$description": "Control the margin of an element, with the smallest size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4014",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:0de91943603c6efe8936a63c63b8249b9b7d6cc7/-1:-1",
+        "targetVariableName": "sizeXXS",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "controlPaddingHorizontal": {
+    "$type": "number",
+    "$value": 12,
+    "$description": "Control the horizontal padding of an element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4015",
+      "com.figma.scopes": [
+        "GAP"
+      ]
+    }
+  },
+  "controlPaddingHorizontalSM": {
+    "$type": "number",
+    "$value": 8,
+    "$description": "Control the horizontal padding of an element with a small-medium size.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4016",
+      "com.figma.scopes": [
+        "GAP"
+      ]
+    }
+  },
+  "paddingContentHorizontalLG": {
+    "$type": "number",
+    "$value": 24,
+    "$description": "Control the horizontal padding of content element, suitable for large screen devices.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4017",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:b415560a9383261a82165c9704f2cd4e3be05d07/-1:-1",
+        "targetVariableName": "sizeLG",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingContentVerticalLG": {
+    "$type": "number",
+    "$value": 16,
+    "$description": "Control the vertical padding of content element, suitable for large screen devices.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4018",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:82d567b8c470ae1708853a0515073c9bc1f640de/-1:-1",
+        "targetVariableName": "sizeMS",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingContentHorizontal": {
+    "$type": "number",
+    "$value": 16,
+    "$description": "Control the horizontal padding of content element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4019",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:82d567b8c470ae1708853a0515073c9bc1f640de/-1:-1",
+        "targetVariableName": "sizeMS",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingContentVertical": {
+    "$type": "number",
+    "$value": 12,
+    "$description": "Control the vertical padding of content element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4020",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:03a58c7e8eb225ddcd89bf67be6a250105c0e1c3/-1:-1",
+        "targetVariableName": "sizeSM",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingContentHorizontalSM": {
+    "$type": "number",
+    "$value": 16,
+    "$description": "Control the horizontal padding of content element, suitable for small screen devices.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4021",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:5ec6b755e1efb992c4128206258aba4e8432ed02/-1:-1",
+        "targetVariableName": "size",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "paddingContentVerticalSM": {
+    "$type": "number",
+    "$value": 8,
+    "$description": "Control the vertical padding of content element, suitable for small screen devices.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4022",
+      "com.figma.scopes": [
+        "GAP"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:94441166930b8add1369a849c8303a64df6ef9e7/-1:-1",
+        "targetVariableName": "sizeXS",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorLinkHover": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.4117647111415863,
+        0.6941176652908325,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#69B1FF"
+    },
+    "$description": "Control the color of hyperlink when hovering.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4023",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ]
+    }
+  },
+  "colorLinkActive": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.03529411926865578,
+        0.3450980484485626,
+        0.8509804010391235
+      ],
+      "alpha": 1,
+      "hex": "#0958D9"
+    },
+    "$description": "Control the color of hyperlink when clicked.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4024",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ]
+    }
+  },
+  "colorFillContent": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.05999999865889549,
+      "hex": "#000000"
+    },
+    "$description": "Control the background color of content area.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4025",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:c0efab91513adec075dcb1876bd506031592f9a0/-1:-1",
+        "targetVariableName": "colorFillSecondary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorFillContentHover": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.15000000596046448,
+      "hex": "#000000"
+    },
+    "$description": "Control the style of background color of content area when mouse hovers over it.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4026",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:ffc4b9aa2b39a136e3497ffb13ab969a7dce52d3/-1:-1",
+        "targetVariableName": "colorFill",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorFillAlter": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.019999999552965164,
+      "hex": "#000000"
+    },
+    "$description": "Control the alternative background color of element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4027",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:4c563f88cd86f1a58471050ad7f362558f2399c3/-1:-1",
+        "targetVariableName": "colorFillQuaternary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorBgContainerDisabled": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.03999999910593033,
+      "hex": "#000000"
+    },
+    "$description": "Control the background color of container in disabled state.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4028",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:87c7fd0f49536f8c73cd7e89891ba0c9b419970b/-1:-1",
+        "targetVariableName": "colorFillTertiary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorBorderBg": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        1,
+        1,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#FFFFFF"
+    },
+    "$description": "Control the color of background border of element.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4029",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:eb88457acec4876daa91d3cfe0011a9a7d8ff9d7/-1:-1",
+        "targetVariableName": "colorBgContainer",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorTextPlaceholder": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.25,
+      "hex": "#000000"
+    },
+    "$description": "Control the color of placeholder text.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4030",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:891bec41eff6ad44bccca6345382917f739b74bf/-1:-1",
+        "targetVariableName": "colorTextQuaternary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorTextDisabled": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.25,
+      "hex": "#000000"
+    },
+    "$description": "Control the color of text in disabled state.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4031",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:891bec41eff6ad44bccca6345382917f739b74bf/-1:-1",
+        "targetVariableName": "colorTextQuaternary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorTextHeading": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.8799999952316284,
+      "hex": "#000000"
+    },
+    "$description": "Control the font color of heading.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4032",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:e7eca0af7dd31bd3d8b63a318e093609d70420ed/-1:-1",
+        "targetVariableName": "colorText",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorTextLabel": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.6499999761581421,
+      "hex": "#000000"
+    },
+    "$description": "Control the font color of text label.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4033",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:8ec086c83d0955d85ab8cc567d82a4b964eeab12/-1:-1",
+        "targetVariableName": "colorTextSecondary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorTextDescription": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.44999998807907104,
+      "hex": "#000000"
+    },
+    "$description": "Control the font color of text description.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4034",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:3fe629ae1fff1fdf76e22db237259b67c4dde4ba/-1:-1",
+        "targetVariableName": "colorTextTertiary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorTextLightSolid": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        1,
+        1,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#FFFFFF"
+    },
+    "$description": "Control the highlight color of text with background color, such as the text in Primary Button components.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4035",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:920128070b1f01e85dc062ce06823960a024b8df/-1:-1",
+        "targetVariableName": "colorWhite",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorHighlight": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        1,
+        0.6392157077789307,
+        0.6196078658103943
+      ],
+      "alpha": 1,
+      "hex": "#FFA39E"
+    },
+    "$description": "Control the color of page element when highlighted.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4036",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:4a5a18c6e3c13decae89679399ae2a6cd8375d72/-1:-1",
+        "targetVariableName": "colorErrorBorderHover",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorBgTextHover": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.05999999865889549,
+      "hex": "#000000"
+    },
+    "$description": "Control the background color of text in hover state.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4037",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:c0efab91513adec075dcb1876bd506031592f9a0/-1:-1",
+        "targetVariableName": "colorFillSecondary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorBgTextActive": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.15000000596046448,
+      "hex": "#000000"
+    },
+    "$description": "Control the background color of text in active state.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4038",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:ffc4b9aa2b39a136e3497ffb13ab969a7dce52d3/-1:-1",
+        "targetVariableName": "colorFill",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorIcon": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.44999998807907104,
+      "hex": "#000000"
+    },
+    "$description": "Weak action. Such as `allowClear` or Alert close button",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4039",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:3fe629ae1fff1fdf76e22db237259b67c4dde4ba/-1:-1",
+        "targetVariableName": "colorTextTertiary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorIconHover": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.8799999952316284,
+      "hex": "#000000"
+    },
+    "$description": "Weak action hover color. Such as `allowClear` or Alert close button",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4040",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:e7eca0af7dd31bd3d8b63a318e093609d70420ed/-1:-1",
+        "targetVariableName": "colorText",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "colorErrorOutline": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        1,
+        0.3019607961177826,
+        0.30980393290519714
+      ],
+      "alpha": 0.10000000149011612,
+      "hex": "#FF4D4F"
+    },
+    "$description": "Control the outline color of input component in error state.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4041",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ]
+    }
+  },
+  "colorWarningOutline": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.9803921580314636,
+        0.6784313917160034,
+        0.0784313753247261
+      ],
+      "alpha": 0.10000000149011612,
+      "hex": "#FAAD14"
+    },
+    "$description": "Control the outline color of input component in warning state.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4042",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ]
+    }
+  },
+  "controlItemBgHover": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.03999999910593033,
+      "hex": "#000000"
+    },
+    "$description": "Control the background color of control component item when hovering.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4043",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:87c7fd0f49536f8c73cd7e89891ba0c9b419970b/-1:-1",
+        "targetVariableName": "colorFillTertiary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "controlItemBgActive": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.9019607901573181,
+        0.95686274766922,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#E6F4FF"
+    },
+    "$description": "Control the background color of control component item when active.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4044",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:01aa1b937da084c8dab3b5b97c2819b528f1bd30/-1:-1",
+        "targetVariableName": "colorPrimaryBg",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "controlItemBgActiveHover": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.729411780834198,
+        0.8784313797950745,
+        1
+      ],
+      "alpha": 1,
+      "hex": "#BAE0FF"
+    },
+    "$description": "Control the background color of control component item when hovering and active.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4045",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:046f5fbdd2043ec0226c5307e4f113544f049958/-1:-1",
+        "targetVariableName": "colorPrimaryBgHover",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "controlItemBgActiveDisabled": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.15000000596046448,
+      "hex": "#000000"
+    },
+    "$description": "Control the background color of control component item when active and disabled.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4046",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:ffc4b9aa2b39a136e3497ffb13ab969a7dce52d3/-1:-1",
+        "targetVariableName": "colorFill",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "controlTmpOutline": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.019999999552965164,
+      "hex": "#000000"
+    },
+    "$description": "Default style outline color.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4047",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ],
+      "com.figma.aliasData": {
+        "targetVariableId": "VariableID:4c563f88cd86f1a58471050ad7f362558f2399c3/-1:-1",
+        "targetVariableName": "colorFillQuaternary",
+        "targetVariableSetId": "VariableCollectionId:e136b174d0c925e275951baa2c7abc92bd9f199b/-1:-1",
+        "targetVariableSetName": "map"
+      }
+    }
+  },
+  "controlOutline": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.019607843831181526,
+        0.5686274766921997,
+        1
+      ],
+      "alpha": 0.10000000149011612,
+      "hex": "#0591FF"
+    },
+    "$description": "Control the outline color of input component.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4048",
+      "com.figma.scopes": [
+        "ALL_SCOPES"
+      ]
+    }
+  },
+  "controlOutlineWidth": {
+    "$type": "number",
+    "$value": 2,
+    "$description": "Control the outline width of input component.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4049",
+      "com.figma.scopes": [
+        "STROKE_FLOAT"
+      ]
+    }
+  },
+  "opacityLoading": {
+    "$type": "number",
+    "$value": 65,
+    "$description": "Control the opacity of the loading state.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4050",
+      "com.figma.scopes": [
+        "OPACITY"
+      ]
+    }
+  },
+  "screenXS": {
+    "$type": "number",
+    "$value": 320,
+    "$description": "Control the screen width of extra small screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4055",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenSM": {
+    "$type": "number",
+    "$value": 576,
+    "$description": "Control the screen width of small screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4056",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenMD": {
+    "$type": "number",
+    "$value": 768,
+    "$description": "Control the screen width of medium screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4057",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenLG": {
+    "$type": "number",
+    "$value": 992,
+    "$description": "Control the screen width of large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4058",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenXL": {
+    "$type": "number",
+    "$value": 1200,
+    "$description": "Control the screen width of extra large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4059",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenXXL": {
+    "$type": "number",
+    "$value": 1600,
+    "$description": "Control the screen width of extra extra large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4060",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenXSMin": {
+    "$type": "number",
+    "$value": "{screenXS}",
+    "$description": "Control the minimum width of extra small screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4061",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenXSMax": {
+    "$type": "number",
+    "$value": 575,
+    "$description": "Control the maximum width of extra small screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4062",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenSMMin": {
+    "$type": "number",
+    "$value": "{screenSM}",
+    "$description": "Control the minimum width of small screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4063",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenSMMax": {
+    "$type": "number",
+    "$value": 767,
+    "$description": "Control the maximum width of small screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4064",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenMDMin": {
+    "$type": "number",
+    "$value": "{screenMD}",
+    "$description": "Control the minimum width of medium screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4065",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenMDMax": {
+    "$type": "number",
+    "$value": 991,
+    "$description": "Control the maximum width of medium screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4066",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenLGMin": {
+    "$type": "number",
+    "$value": "{screenLG}",
+    "$description": "Control the minimum width of large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4067",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenLGMax": {
+    "$type": "number",
+    "$value": 1199,
+    "$description": "Control the maximum width of large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4068",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenXLMin": {
+    "$type": "number",
+    "$value": "{screenXL}",
+    "$description": "Control the minimum width of extra large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4069",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenXLMax": {
+    "$type": "number",
+    "$value": 1599,
+    "$description": "Control the maximum width of extra large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4070",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "screenXXLMin": {
+    "$type": "number",
+    "$value": "{screenXXL}",
+    "$description": "Control the minimum width of extra extra large screens.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4071",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "lineWidthFocus": {
+    "$type": "number",
+    "$value": 3,
+    "$extensions": {
+      "com.figma.variableId": "VariableID:174:4072",
+      "com.figma.scopes": [
+        "STROKE_FLOAT"
+      ]
+    }
+  },
+  "linkDecoration": {
+    "$type": "string",
+    "$value": "none",
+    "$description": "Control the text decoration style of a link.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:4459:21899",
+      "com.figma.scopes": [
+        "FONT_STYLE"
+      ],
+      "com.figma.type": "string"
+    }
+  },
+  "linkFocusDecoration": {
+    "$type": "string",
+    "$value": "none",
+    "$description": "Control the text decoration style of a link on focus.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:4459:21900",
+      "com.figma.scopes": [
+        "FONT_STYLE"
+      ],
+      "com.figma.type": "string"
+    }
+  },
+  "linkHoverDecoration": {
+    "$type": "string",
+    "$value": "none",
+    "$description": "Control the text decoration style of a link on mouse hover.",
+    "$extensions": {
+      "com.figma.variableId": "VariableID:4459:21901",
+      "com.figma.scopes": [
+        "FONT_STYLE"
+      ],
+      "com.figma.type": "string"
+    }
+  },
+  "fontWeightStrong": {
+    "$type": "number",
+    "$value": 700,
+    "$extensions": {
+      "com.figma.variableId": "VariableID:1392:36925",
+      "com.figma.scopes": [
+        "FONT_STYLE"
+      ]
+    }
+  },
+  "fontWeightNormal": {
+    "$type": "number",
+    "$value": 400,
+    "$extensions": {
+      "com.figma.variableId": "VariableID:1392:46304",
+      "com.figma.scopes": [
+        "FONT_STYLE"
+      ]
+    }
+  },
+  "drawerWidth": {
+    "$type": "number",
+    "$value": 378,
+    "$extensions": {
+      "com.figma.variableId": "VariableID:1500:94658",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "drawerWidthMD": {
+    "$type": "number",
+    "$value": 520,
+    "$extensions": {
+      "com.figma.variableId": "VariableID:1500:94659",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "drawerWidthLG": {
+    "$type": "number",
+    "$value": 736,
+    "$extensions": {
+      "com.figma.variableId": "VariableID:1500:94660",
+      "com.figma.scopes": [
+        "WIDTH_HEIGHT"
+      ]
+    }
+  },
+  "fontStyle": {
+    "reqularItalic": {
+      "$type": "string",
+      "$value": "Reqular Italic",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:174:4053",
+        "com.figma.scopes": [
+          "FONT_STYLE"
+        ],
+        "com.figma.type": "string"
+      }
+    },
+    "semiboldItalic": {
+      "$type": "string",
+      "$value": "Semibold Italic",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:174:4054",
+        "com.figma.scopes": [
+          "FONT_STYLE"
+        ],
+        "com.figma.type": "string"
+      }
+    },
+    "regularItalic": {
+      "$type": "string",
+      "$value": "Regular Italic",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:176:42070",
+        "com.figma.scopes": [
+          "FONT_STYLE"
+        ],
+        "com.figma.type": "string"
+      }
+    },
+    "mediumItalic": {
+      "$type": "string",
+      "$value": "Medium Italic",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:176:42071",
+        "com.figma.scopes": [
+          "FONT_STYLE"
+        ],
+        "com.figma.type": "string"
+      }
+    }
+  },
+  "layout": {
+    "sidebarWidthMD": {
+      "$type": "number",
+      "$value": 256,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:881:26095",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "sidebarWidthSm": {
+      "$type": "number",
+      "$value": 180,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:898:70019",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "sidebarWidthLG": {
+      "$type": "number",
+      "$value": 360,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:898:70018",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "sidebarCollapsedWidth": {
+      "$type": "number",
+      "$value": 48,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:881:26123",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "colorBgSidebar": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9843137264251709,
+          0.9843137264251709,
+          0.9843137264251709
+        ],
+        "alpha": 1,
+        "hex": "#FBFBFB"
+      },
+      "$extensions": {
+        "com.figma.variableId": "VariableID:898:70017",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "headerHeight": {
+      "$type": "number",
+      "$value": 44,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:902:104310",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    },
+    "footerHeight": {
+      "$type": "number",
+      "$value": 34,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:902:104311",
+        "com.figma.scopes": [
+          "ALL_SCOPES"
+        ]
+      }
+    }
+  },
+  "opacity": {
+    "0": {
+      "$type": "number",
+      "$value": 0,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69950",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "1": {
+      "$type": "number",
+      "$value": 2,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69110",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "2": {
+      "$type": "number",
+      "$value": 4,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69928",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "3": {
+      "$type": "number",
+      "$value": 6,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69929",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "4": {
+      "$type": "number",
+      "$value": 8,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69930",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "5": {
+      "$type": "number",
+      "$value": 10,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69931",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "6": {
+      "$type": "number",
+      "$value": 12,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69932",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "7": {
+      "$type": "number",
+      "$value": 16,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69933",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "8": {
+      "$type": "number",
+      "$value": 20,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69934",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "9": {
+      "$type": "number",
+      "$value": 25,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69935",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "10": {
+      "$type": "number",
+      "$value": 30,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69936",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "11": {
+      "$type": "number",
+      "$value": 35,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69939",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "12": {
+      "$type": "number",
+      "$value": 40,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69940",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "13": {
+      "$type": "number",
+      "$value": 45,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69941",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "14": {
+      "$type": "number",
+      "$value": 50,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69942",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "15": {
+      "$type": "number",
+      "$value": 55,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69943",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "16": {
+      "$type": "number",
+      "$value": 60,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69944",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "17": {
+      "$type": "number",
+      "$value": 65,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69945",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "18": {
+      "$type": "number",
+      "$value": 70,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69946",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "19": {
+      "$type": "number",
+      "$value": 75,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69947",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "20": {
+      "$type": "number",
+      "$value": 80,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69937",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "21": {
+      "$type": "number",
+      "$value": 85,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69938",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "22": {
+      "$type": "number",
+      "$value": 90,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69948",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    },
+    "23": {
+      "$type": "number",
+      "$value": 95,
+      "$extensions": {
+        "com.figma.variableId": "VariableID:1399:69949",
+        "com.figma.scopes": [
+          "OPACITY"
+        ]
+      }
+    }
+  },
+  "$extensions": {
+    "com.figma.modeName": "Light"
+  }
+}

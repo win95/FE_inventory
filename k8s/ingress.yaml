@@ -1,0 +1,56 @@
+# Ingress FE — expose Frontend + Strapi admin qua domain thật.
+#
+# - Host: awing.cloud → frontend:3000, cms.awing.cloud → strapi:1337.
+#   Trỏ DNS A/CNAME của CẢ 2 host về IP public của Ingress controller
+#   trước khi apply.
+# - TLS: cert-manager ClusterIssuer `letsencrypt-prod` (phải CÀI
+#   cert-manager trong cluster TRƯỚC; chưa cài thì bỏ block tls +
+#   annotation đi và chạy HTTP tạm thời). Secret `frontend-tls` /
+#   `cms-tls` do cert-manager tự tạo/quản lý, không tạo tay.
+# - TUYỆT ĐỐI KHÔNG claim `auth.awing.cloud` hay `api.awing.cloud` ở
+#   đây: 2 host đó thuộc Ingress BÊN BE repo (keycloak.yaml claim
+#   auth.awing.cloud + TLS `keycloak-tls`; ingress.yaml claim
+#   api.awing.cloud + TLS `be-tls`). Claim trùng host ở 2 Ingress sẽ
+#   làm HAProxy route mập mờ / cert-manager tranh nhau xin chứng chỉ.
+# - Lưu ý: cms.awing.cloud proxy CẢ host Strapi (không giới hạn path)
+#   vì trang /advertisers gọi API Strapi trực tiếp từ trình duyệt —
+#   giống Caddyfile bên đường compose (xem ke-hoach-deploy.md §2).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend
+  namespace: pmo
+  labels:
+    app: awing-fe
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: haproxy
+  tls:
+    - hosts:
+        - awing.cloud
+      secretName: frontend-tls
+    - hosts:
+        - cms.awing.cloud
+      secretName: cms-tls
+  rules:
+    - host: awing.cloud
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 3000
+    - host: cms.awing.cloud
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: strapi
+                port:
+                  number: 1337

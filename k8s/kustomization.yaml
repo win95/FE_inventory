@@ -1,0 +1,40 @@
+# Kustomize — gộp toàn bộ manifest k8s của FE để apply 1 lệnh:
+#   kubectl apply -k k8s/
+#
+# Single-file (deploy K8s chỉ hỗ trợ 1 file) — phương án CHÍNH:
+#   python3 k8s/render.py        # sinh k8s/all-prod.yaml + all-staging.yaml
+#   kubectl apply -f k8s/all-prod.yaml      # production
+#   kubectl apply -f k8s/all-staging.yaml   # staging
+# all-prod.yaml / all-staging.yaml là file GENERATED, không sửa tay (xem header file đó).
+# kubectl apply -k k8s/ ở trên chỉ là phương án thay thế.
+#
+# Lưu ý — đọc TRƯỚC khi apply:
+# - secret.yaml chỉ là TEMPLATE placeholder CHANGE_ME_*: tạo Secret thật
+#   `fe-secret` bằng `kubectl create secret` TRƯỚC (xem header file đó),
+#   rồi XOÁ secret.yaml khỏi danh sách resources dưới đây (hoặc giữ file
+#   nhưng không apply) — tránh ghi đè Secret thật bằng placeholder.
+# - cert-manager phải CÀI trong cluster + ClusterIssuer `letsencrypt-prod`
+#   đã tạo TRƯỚC (Ingress dùng annotation này; chưa cài thì bỏ block tls
+#   + annotation ở ingress.yaml đi và chạy HTTP tạm thời).
+# - StorageClass `csi-cephfs-sc` phải có sẵn (strapi-uploads PVC + 2
+#   volumeClaimTemplates đều để storageClassName: csi-cephfs-sc).
+# - Image registry.awing.vn/awing-dev/pmo-web-fe + pmo-web-strapi,
+#   tag `$BUILD_NUMBER`: build + push lên registry riêng trước khi
+#   apply (xem header frontend.yaml / strapi.yaml); CI thay
+#   `$BUILD_NUMBER` bằng số thật sau render.py. Pod kéo image bằng
+#   imagePullSecrets `registry-dev-secret` (tạo tay trước khi apply).
+# - DNS: awing.cloud + cms.awing.cloud trỏ về IP public của Ingress
+#   controller (xem ingress.yaml). Host auth.awing.cloud / api.awing.cloud
+#   thuộc Ingress BÊN BE repo — không claim ở đây.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pmo
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - postgres.yaml
+  - redis.yaml
+  - strapi.yaml
+  - frontend.yaml
+  - ingress.yaml

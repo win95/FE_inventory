@@ -13,8 +13,10 @@
 // `x-forwarded-for` để backend biết IP thật khi Frontend chạy sau
 // reverse proxy/CDN.
 import { BACKEND_URL, isBackendConfigured } from "@/lib/backend";
+import { forwardedClientIp } from "@/lib/client-ip";
 
-const FORWARD_REQUEST_HEADERS = ["content-type", "authorization", "accept", "cookie", "x-forwarded-for"] as const;
+// `x-forwarded-for` KHÔNG chuyển nguyên — ghi đè bằng forwardedClientIp().
+const FORWARD_REQUEST_HEADERS = ["content-type", "authorization", "accept", "cookie"] as const;
 const FORWARD_RESPONSE_HEADERS = [
   "content-type",
   "cache-control",
@@ -26,11 +28,31 @@ const FORWARD_RESPONSE_HEADERS = [
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
+// Chặn path nội bộ của BE: proxy này mở cho Internet nên KHÔNG được thành
+// cửa sau tới Swagger/OpenAPI hay webhook Strapi (BE→FE/Strapi gọi thẳng
+// http://be:8000 trong mạng Docker, không đi qua đây). So khớp segment đầu
+// (đã decode, không phân biệt hoa thường) + chặn segment "." / "..".
+const BLOCKED_FIRST_SEGMENTS = new Set(["docs", "redoc", "openapi.json"]);
+const BLOCKED_PREFIXES = [["api", "webhooks"]];
+
+function isBlockedPath(path: string[]): boolean {
+  const segs = path.map((seg) => seg.toLowerCase());
+  if (segs.some((seg) => seg === "." || seg === ".." || seg === "")) return true;
+  if (segs.length > 0 && BLOCKED_FIRST_SEGMENTS.has(segs[0])) return true;
+  return BLOCKED_PREFIXES.some((prefix) => prefix.every((seg, i) => segs[i] === seg));
+}
+
 async function proxy(request: Request, path: string[]): Promise<Response> {
   if (!isBackendConfigured()) {
     return Response.json(
       { error: { code: "BACKEND_NOT_CONFIGURED", message: "BACKEND_URL chưa cấu hình." } },
       { status: 503 },
+    );
+  }
+  if (isBlockedPath(path)) {
+    return Response.json(
+      { error: { code: "NOT_FOUND", message: "Không tìm thấy." } },
+      { status: 404 },
     );
   }
   const url = new URL(request.url);
@@ -40,6 +62,8 @@ async function proxy(request: Request, path: string[]): Promise<Response> {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const clientIp = forwardedClientIp(request);
+  if (clientIp) headers.set("x-forwarded-for", clientIp);
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   let res: Response;
   try {

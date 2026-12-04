@@ -20,7 +20,7 @@ export default function Input({ id, label, hint, error, className = "", ...rest 
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-        className={`h-10 w-full rounded-lg border bg-white px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand ${error ? "border-brand" : "border-border"} ${className}`}
+        className={`h-10 w-full rounded-lg border bg-white px-3 text-sm text-ink outline-none placeholder:text-neutral-500 focus:border-brand ${error ? "border-brand" : "border-border"} ${className}`}
         {...rest}
       />
       {error ? (
@@ -28,7 +28,7 @@ export default function Input({ id, label, hint, error, className = "", ...rest 
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-neutral-500">
           {hint}
         </p>
       ) : null}

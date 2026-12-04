@@ -3,118 +3,10 @@
 // của backend FastAPI — khi backend có OpenAPI, sinh lại kiểu TypeScript
 // từ OpenAPI đó và thay file này. Không có dữ liệu mẫu ở đây.
 //
-// Cập nhật theo khám phá click trên Figma (~14:03 +07, 18/11):
-// - Kết quả gợi ý có chip thành phố để bật/tắt (đổi tổng Reach/Engagement/
-//   Impressions) — không có tab Top performing / Highest reach / Premium.
-// - Ad format có thời lượng xem trước (6s/15s/30s).
-// - Location Network có thư mục địa điểm + số liệu theo ngành (khi backend
-//   cung cấp thì hiện, không có thì ẩn — không tự bịa).
-
-export interface NetworkStats {
-  connections: number | null;
-  provinces: number | null;
-  chains: number | null;
-  venues: number | null;
-}
-
-// Mức tương tác 1-5 theo đúng thang của trang mẫu Figma (bản đồ nhiệt
-// Location Network): 1 Emerging, 2 Active, 3 Strong, 4 High, 5 Flagship.
-export type CoverageLevel = 1 | 2 | 3 | 4 | 5;
-
-export interface ProvinceCoverage {
-  /** Khóa ổn định: tên tiếng Anh trong DB — dùng để khớp với lưới heatmap. */
-  province: string;
-  /** Tên hiển thị theo locale (?locale=vi|en); vi -> "Hà Nội", en -> "Ha Noi". */
-  displayName?: string | null;
-  level: CoverageLevel;
-  venues: number;
-}
-
-export interface VenueTypeCount {
-  type: string;
-  count: number;
-}
-
-export interface LocationDirectoryEntry {
-  name: string;
-  category: string;
-  /** Ghi chú dưới tên chuỗi, vd. "63 provinces", "24 cities", "Ha Noi". */
-  subtitle: string;
-  locations: number;
-  /** Reach tính bằng triệu (vd. 4.2 = 4.2M). */
-  reach: number | null;
-}
-
-export interface IndustryStat {
-  industry: string;
-  engagement: number | null;
-  reach: number | null;
-  /** Tổng impressions (nghìn) cho biểu đồ Engagement by Industry. */
-  impressions: number | null;
-}
-
-export interface CityMonthlyStat {
-  city: string;
-  /** Nhãn ngắn cho trục X biểu đồ (vd. HCM), theo locale của request. */
-  short?: string | null;
-  /** Trung bình tháng (triệu) cho biểu đồ Reach vs Engagement by City. */
-  monthlyReach: number | null;
-  monthlyEngagements: number | null;
-}
-
-export interface CoverageResponse {
-  provinces: ProvinceCoverage[];
-  venueTypes: VenueTypeCount[];
-  /** Thư mục địa điểm của Location Network (khi backend cung cấp). */
-  directory?: LocationDirectoryEntry[];
-  /** Số liệu theo ngành: Engagement by Industry + Reach vs Engagement. */
-  industryStats?: IndustryStat[];
-  /** Số liệu tháng theo thành phố cho biểu đồ Reach vs Engagement. */
-  cities?: CityMonthlyStat[];
-}
-
-export interface CampaignOverview {
-  locations: number;
-  venues: number;
-  reach: number | null;
-  engagement: number | null;
-  offPeak: number | null;
-}
-
-export interface SuggestedLocation {
-  name: string;
-  area: string;
-  city: string;
-  reach: number | null;
-}
-
-export interface AdFormat {
-  name: string;
-  metricLabel: string;
-  metricValue: number | null;
-  /** Thời lượng xem trước trong popup điện thoại, tính bằng giây. */
-  durationSeconds?: number | null;
-  /** Mô tả hiển thị trên thẻ format (theo Figma Advertisers). */
-  description?: string | null;
-}
-
-/** Một thành phố trong gợi ý — bật/tắt chip sẽ đổi tổng số liệu. */
-export interface SuggestCity {
-  name: string;
-  reach: number | null;
-  engagements: number | null;
-  impressionsPerDay: number | null;
-  /** Tương tác trung bình tháng, đơn vị TRIỆU — số hiện trên chip khi được chọn. */
-  monthlyEngagements?: number | null;
-}
-
-export interface SuggestResponse {
-  overview: CampaignOverview;
-  locations: SuggestedLocation[];
-  formats: AdFormat[];
-  /** Các thành phố được chọn cho gợi ý (khi backend cung cấp). */
-  cities?: SuggestCity[];
-}
+// R2-2: các kiểu của API R1 đã xóa (NetworkStats, CoverageResponse,
+// SuggestResponse + kiểu con) đã gỡ cùng lúc với BE xóa endpoint
+// (r2 b5716411). Số liệu mạng lưới giờ lấy từ Data API v1, kiểu ở
+// src/lib/data-api.ts.
 
 export interface CaseStudy {
   title: string;
@@ -256,6 +148,10 @@ export interface CmsResource {
   type: string;
   /** Ngành — trường mới thêm R1-4 (backfill 23/11) để lọc ở /resources. */
   industry: string | null;
+  /** Sản phẩm liên quan — trường mới (RES-01: lọc theo sản phẩm). */
+  productSlug: string | null;
+  /** Ảnh bìa (populate cover ở fetchResources, Đợt 2) — null khi chưa có. */
+  coverUrl: string | null;
   publishedDate: string | null;
   /** Nội dung đầy đủ (richtext dạng string). */
   content: string;
@@ -282,9 +178,15 @@ export interface CmsEvent {
   startDate: string | null;
   endDate: string | null;
   mode: string | null;
+  /** Thị trường (enum vn/global/id/th) — dùng cho filter market ở /events. */
+  market: string | null;
   location: string | null;
   agenda: CmsEventAgendaItem[];
   speakers: CmsEventSpeaker[];
+  /** Slide sau sự kiện — trường mới (EVT-02), file đính kèm. */
+  slides: { url: string; name: string }[];
+  /** Video ghi hình sau sự kiện — trường mới (EVT-02). */
+  videoUrl: string | null;
 }
 
 export interface CmsArticle {
@@ -296,6 +198,10 @@ export interface CmsArticle {
   content: string;
   publishedDate: string | null;
   category: string | null;
+  /** Ảnh cover (media Strapi) — dùng cho bài nổi bật ở /news; null khi chưa có ảnh. */
+  coverUrl: string | null;
+  /** Tags — trường mới để lọc đa nhãn (hiện chỉ có category). */
+  tags: string[];
 }
 
 export interface CmsJob {
@@ -307,6 +213,9 @@ export interface CmsJob {
   location: string;
   type: string;
   deadline: string | null;
+  /** Quyền lợi (B1 FE v1): repeatable component shared.job-benefit-item,
+   * mỗi mục 1 dòng text; rỗng thì section Benefits ẩn. */
+  benefits: string[];
 }
 
 export interface CmsPartner {
@@ -373,9 +282,137 @@ export interface CmsSocialLink {
   url: string;
 }
 
+/** Văn phòng trong Global (footer) — component shared.office. */
+export interface CmsOffice {
+  city: string;
+  address: string | null;
+  phone: string | null;
+}
+
 /** Single Global (FE 48, SOC.01): tên site, email liên hệ, link mạng xã hội. */
 export interface CmsGlobal {
   siteName: string;
   contactEmail: string;
+  /** Hotline footer — trường mới (Figma Make 11/2026). */
+  hotline: string;
   socialLinks: CmsSocialLink[];
+  /** Văn phòng footer — trường mới (Figma Make 11/2026). */
+  offices: CmsOffice[];
+}
+
+// ---- Tài khoản website (FE 67-68, R2-3) — khớp docs/r2-3-auth.md (BE) ----
+
+/** User trong response login / session (BE JWT đã giải mã phía server). */
+export interface SessionUser {
+  id: string;
+  email: string;
+  name: string | null;
+  accountType: string;
+  leadId: number | null;
+}
+
+/** POST /v1/auth/login, POST /v1/accounts — trả kèm BE JWT 24h. */
+export interface LoginResponse {
+  user: SessionUser;
+  token: string;
+}
+
+/** POST /v1/accounts — thêm cờ linked (đã convert từ trước). */
+export interface AccountCreateResponse extends LoginResponse {
+  linked: boolean;
+}
+
+/** GET /v1/me — hồ sơ tài khoản (Keycloak attributes là nguồn thật). */
+export interface MeProfile {
+  id: string;
+  email: string;
+  name: string | null;
+  phone: string | null;
+  company: string | null;
+  industry: string | null;
+  brand: string | null;
+  regions: string[];
+  notes: string | null;
+  authProvider: string;
+  accountType: string;
+  emailVerified: boolean | null;
+  status: string;
+  leadId: number | null;
+  grants: { dimension: string; value: string; source: string; grantedAt: string }[];
+}
+
+/** PATCH /v1/me — chỉ gửi trường nào đổi (BE 42). */
+export interface MePatchInput {
+  name?: string | null;
+  phone?: string | null;
+  company?: string | null;
+  industry?: string | null;
+  brand?: string | null;
+  regions?: string[];
+  notes?: string | null;
+  consentMarketing?: boolean;
+}
+
+/** GET /v1/me/views — view đã lưu (filters là dict JSON tự do, BE 41). */
+export interface SavedView {
+  id: number;
+  name: string | null;
+  filters: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavedViewsResponse {
+  views: SavedView[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** GET /v1/me/history — lịch sử truy cập Data API (endpoint dạng /v1/...). */
+export interface HistoryItem {
+  endpoint: string;
+  filters: Record<string, unknown>;
+  viewedAt: string;
+}
+
+export interface HistoryResponse {
+  history: HistoryItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** GET /v1/me/documents — tài liệu đã xem/tải có gate. */
+export interface AccountDocument {
+  resourceType: string | null;
+  resourceSlug: string | null;
+  viewedAt: string;
+}
+
+export interface DocumentsResponse {
+  documents: AccountDocument[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** GET /v1/auth/activate?token= — token hợp lệ trả email. */
+export interface ActivationCheckResponse {
+  email: string;
+}
+
+/** GET /v1/meta — danh sách chiều (tỉnh là nguồn cho form lead). */
+export interface MetaProvince {
+  code: string;
+  label: string;
+  region: string;
+  venues: number;
+}
+
+export interface MetaResponse {
+  asOf: string;
+  dimensions: {
+    provinces: MetaProvince[];
+  };
 }

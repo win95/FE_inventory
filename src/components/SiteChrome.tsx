@@ -4,12 +4,44 @@
 // Layout [locale] render SiteChrome thay cho Header trực tiếp.
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Header from "./Header";
 import LeadDialog from "./LeadDialog";
 import { LeadProvider } from "./LeadContext";
 import MobileBottomBar from "./MobileBottomBar";
 import SearchOverlay from "./SearchOverlay";
+import { useLocale } from "./LocaleProvider";
+import { withLocale } from "@/lib/i18n";
+
+// Trang nhúng /network/embed (FE 57) không có chrome: Header + thanh mobile
+// ẩn trên đường dẫn đó. usePathname() là hook runtime — phải nằm trong
+// Suspense (như Footer ở layout), nếu không trang động (/products/[slug])
+// không prerender được. Chỉ bọc chrome trong Suspense, children (nội
+// dung trang) ở ngoài để không mất prerender.
+function isEmbedPath(pathname: string | null, locale: string): boolean {
+  return pathname === withLocale("/network/embed", locale as "vi" | "en");
+}
+
+function SiteHeader({
+  onOpenSearch,
+  onOpenLead,
+}: {
+  onOpenSearch: () => void;
+  onOpenLead: (source: string) => void;
+}) {
+  const { locale } = useLocale();
+  const pathname = usePathname();
+  if (isEmbedPath(pathname, locale)) return null;
+  return <Header onOpenSearch={onOpenSearch} onOpenLead={onOpenLead} />;
+}
+
+function SiteMobileBar({ onOpenLead }: { onOpenLead: (source: string) => void }) {
+  const { locale } = useLocale();
+  const pathname = usePathname();
+  if (isEmbedPath(pathname, locale)) return null;
+  return <MobileBottomBar onOpenLead={onOpenLead} />;
+}
 
 export default function SiteChrome({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -43,9 +75,13 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
 
   return (
     <LeadProvider value={openLead}>
-      <Header onOpenSearch={() => setSearchOpen(true)} onOpenLead={openLead} />
+      <Suspense fallback={null}>
+        <SiteHeader onOpenSearch={() => setSearchOpen(true)} onOpenLead={openLead} />
+      </Suspense>
       <div>{children}</div>
-      <MobileBottomBar onOpenLead={openLead} />
+      <Suspense fallback={null}>
+        <SiteMobileBar onOpenLead={openLead} />
+      </Suspense>
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
       <LeadDialog open={leadOpen} source={leadSource} onClose={() => setLeadOpen(false)} />
     </LeadProvider>

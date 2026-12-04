@@ -274,9 +274,66 @@ export function richTextExcerpt(text: string | null | undefined): string {
   return first.replace(/^#+\s*/, "");
 }
 
+/** Đưa URL media Strapi về host công khai (NEXT_PUBLIC_STRAPI_URL) khi CMS/API
+ *  trả hostname nội bộ Docker (`strapi`) hoặc STRAPI_INTERNAL_URL. */
+function toPublicStrapiMediaUrl(abs: string): string {
+  const pub = STRAPI_BASE_URL;
+  if (!pub) return abs;
+  try {
+    const u = new URL(abs);
+    const internalHost = process.env.STRAPI_INTERNAL_URL
+      ? new URL(process.env.STRAPI_INTERNAL_URL).hostname
+      : null;
+    const isDockerHost =
+      u.hostname === "strapi" || (internalHost !== null && u.hostname === internalHost);
+    if (!isDockerHost) return abs;
+    const p = new URL(pub);
+    u.protocol = p.protocol;
+    u.hostname = p.hostname;
+    u.port = p.port;
+    return u.toString();
+  } catch {
+    return abs;
+  }
+}
+
 export function strapiMediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;
-  return url.startsWith("http") ? url : `${STRAPI_BASE_URL}${url}`;
+  if (!url.startsWith("http")) return `${STRAPI_BASE_URL}${url}`;
+  return toPublicStrapiMediaUrl(url);
+}
+
+/** URL đưa vào next/image. Trình duyệt chỉ tải /_next/image (same-origin,
+ *  khớp CSP img-src 'self'). Bên trong Docker, optimizer phải fetch file
+ *  qua STRAPI_INTERNAL_URL — localhost:1337 trong container frontend là
+ *  chính Next, không phải Strapi. */
+export function cmsImageSrc(url: string | null | undefined): string | null {
+  const abs =
+    url && url.startsWith("http")
+      ? toPublicStrapiMediaUrl(url)
+      : strapiMediaUrl(url);
+  if (!abs) return null;
+  const internal = process.env.STRAPI_INTERNAL_URL?.replace(/\/$/, "");
+  const pub = STRAPI_BASE_URL;
+  // Optimizer chạy trên server trong Docker — fetch qua hostname service.
+  if (typeof window === "undefined" && internal && pub) {
+    if (abs.startsWith(pub)) {
+      return `${internal}${abs.slice(pub.length)}`;
+    }
+    try {
+      const parsed = new URL(abs);
+      if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+        const i = new URL(internal);
+        parsed.protocol = i.protocol;
+        parsed.hostname = i.hostname;
+        parsed.port = i.port;
+        return parsed.toString();
+      }
+    } catch {
+      return abs;
+    }
+  }
+  return abs;
 }
 
 // --- Fetch theo slug / single type (R1-3) ----------------------------------
@@ -400,6 +457,8 @@ interface StrapiResourceItem {
   industry?: string;
   publishedDate?: string | null;
   content?: string;
+  product?: { slug?: string } | null;
+  cover?: { url?: string } | null;
 }
 
 interface StrapiEventItem {
@@ -409,9 +468,12 @@ interface StrapiEventItem {
   startDate?: string | null;
   endDate?: string | null;
   mode?: string;
+  market?: string;
   location?: string;
   agenda?: { time?: string; title?: string }[];
   speakers?: { name?: string; role?: string; company?: string }[];
+  slides?: { url?: string; name?: string }[];
+  videoUrl?: string;
 }
 
 interface StrapiArticleItem {
@@ -420,6 +482,8 @@ interface StrapiArticleItem {
   publishedDate?: string | null;
   category?: string;
   content?: string;
+  cover?: { url?: string } | null;
+  tags?: string[] | null;
 }
 
 interface StrapiJobItem {
@@ -431,6 +495,7 @@ interface StrapiJobItem {
   location?: string;
   type?: string;
   deadline?: string | null;
+  benefits?: { text?: string }[];
 }
 
 interface StrapiPartnerItem {
@@ -480,7 +545,9 @@ interface StrapiSnapshotItem {
 interface StrapiGlobalItem {
   siteName?: string;
   contactEmail?: string;
+  hotline?: string;
   socialLinks?: { platform?: string; url?: string }[];
+  offices?: { city?: string; address?: string; phone?: string }[];
 }
 
 // --- Map dynamic-zone blocks sang kiểu Block của BlockRenderer -------------
@@ -559,7 +626,10 @@ export function mapStrapiBlocks(dz: StrapiDzBlock[] | undefined, titles: BlockTi
         break;
       case "blocks.block-media": {
         const file = b.file as { url?: string; alternativeText?: string } | null | undefined;
-        const src = strapiMediaUrl(file?.url);
+        // URL cho next/image — xử lý ở tầng parse (server) thay vì chỗ
+        // render: BlocksBare là client component, gọi cmsImageSrc trong
+        // render sẽ lệch URL nội bộ/public khi có STRAPI_INTERNAL_URL.
+        const src = cmsImageSrc(file?.url);
         if (src) {
           out.push({
             type: "media",
@@ -753,6 +823,7 @@ export async function fetchAdFormats(locale: Locale = "vi", cache?: StrapiCacheM
 export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsResource[]> {
   const items = await strapiList<StrapiResourceItem>("resources", {
     locale,
+    populate: "product,cover",
     tag: "strapi:resources",
     cache,
     pageSize: Math.min(limit, 100),
@@ -766,13 +837,15 @@ export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: 
     industry: item.industry ?? null,
     publishedDate: item.publishedDate ?? null,
     content: item.content ?? "",
+    productSlug: item.product?.slug ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
   }));
 }
 
 export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsEvent[]> {
   const items = await strapiList<StrapiEventItem>("events", {
     locale,
-    populate: "agenda,speakers",
+    populate: "agenda,speakers,slides",
     tag: "strapi:events",
     cache,
     pageSize: Math.min(limit, 100),
@@ -786,6 +859,7 @@ export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: str
     startDate: item.startDate ?? null,
     endDate: item.endDate ?? null,
     mode: item.mode ?? null,
+    market: item.market ?? null,
     location: item.location ?? null,
     agenda: (item.agenda ?? []).map((a) => ({ time: a.time ?? "", title: a.title ?? "" })),
     speakers: (item.speakers ?? []).map((sp) => ({
@@ -793,6 +867,8 @@ export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: str
       role: sp.role ?? "",
       company: sp.company ?? "",
     })),
+    slides: (item.slides ?? []).map((f) => ({ url: f.url ?? "", name: f.name ?? "" })).filter((f) => f.url !== ""),
+    videoUrl: item.videoUrl ?? null,
   }));
 }
 
@@ -805,6 +881,7 @@ export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: s
   for (let p = 1; items.length < limit; p++) {
     const chunk = await strapiList<StrapiArticleItem>("articles", {
       locale,
+      populate: "cover",
       tag: "strapi:articles",
       cache,
       pageSize: PAGE,
@@ -821,6 +898,8 @@ export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: s
     content: item.content ?? "",
     publishedDate: item.publishedDate ?? null,
     category: item.category ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
+    tags: Array.isArray(item.tags) ? item.tags.filter((t): t is string => typeof t === "string") : [],
   }));
 }
 
@@ -874,7 +953,7 @@ export async function fetchGlobal(
   const item = await strapiSingle<StrapiGlobalItem>("global", {
     locale,
     inUseCache,
-    populate: "socialLinks",
+    populate: "socialLinks,offices",
     tag: "strapi:global",
     // Layout (tĩnh) đọc Global — phải cache, nếu không build lỗi
     // prerender ở trang tĩnh (/advertisers). Revalidate bằng tag khi
@@ -885,9 +964,13 @@ export async function fetchGlobal(
   return {
     siteName: item.siteName ?? "AWING",
     contactEmail: item.contactEmail ?? "",
+    hotline: item.hotline ?? "",
     socialLinks: (item.socialLinks ?? [])
       .map((s) => ({ platform: s.platform ?? "", url: s.url ?? "" }))
       .filter((s) => s.platform !== "" && s.url !== ""),
+    offices: (item.offices ?? [])
+      .map((o) => ({ city: o.city ?? "", address: o.address ?? null, phone: o.phone ?? null }))
+      .filter((o) => o.city !== ""),
   };
 }
 
@@ -905,12 +988,7 @@ export async function fetchCaseStudies(locale: Locale = "vi", cache?: StrapiCach
   return items.map((item) => {
     // Strapi v5 trả media dạng phẳng { url }; url tương đối thì ghép host Strapi.
     const rawUrl = item.cover?.url ?? null;
-    const coverUrl =
-      rawUrl === null
-        ? null
-        : rawUrl.startsWith("http")
-          ? rawUrl
-          : `${STRAPI_BASE_URL}${rawUrl}`;
+    const coverUrl = strapiMediaUrl(rawUrl);
     return {
       title: item.title ?? "",
       slug: item.slug ?? "",
@@ -934,6 +1012,7 @@ function mapEvent(item: StrapiEventItem): CmsEvent {
     startDate: item.startDate ?? null,
     endDate: item.endDate ?? null,
     mode: item.mode ?? null,
+    market: item.market ?? null,
     location: item.location ?? null,
     agenda: (item.agenda ?? []).map((a) => ({ time: a.time ?? "", title: a.title ?? "" })),
     speakers: (item.speakers ?? []).map((sp) => ({
@@ -941,13 +1020,15 @@ function mapEvent(item: StrapiEventItem): CmsEvent {
       role: sp.role ?? "",
       company: sp.company ?? "",
     })),
+    slides: (item.slides ?? []).map((f) => ({ url: f.url ?? "", name: f.name ?? "" })).filter((f) => f.url !== ""),
+    videoUrl: item.videoUrl ?? null,
   };
 }
 
 export async function fetchEventBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsEvent | null> {
   const item = await strapiBySlug<StrapiEventItem>("events", slug, {
     locale,
-    populate: "agenda,speakers",
+    populate: "agenda,speakers,slides",
     tag: "strapi:events",
     cache,
   });
@@ -957,6 +1038,7 @@ export async function fetchEventBySlug(locale: Locale, slug: string, cache?: Str
 export async function fetchResourceBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsResource | null> {
   const item = await strapiBySlug<StrapiResourceItem>("resources", slug, {
     locale,
+    populate: "product,cover",
     tag: "strapi:resources",
     cache,
   });
@@ -969,12 +1051,15 @@ export async function fetchResourceBySlug(locale: Locale, slug: string, cache?: 
     industry: item.industry ?? null,
     publishedDate: item.publishedDate ?? null,
     content: item.content ?? "",
+    productSlug: item.product?.slug ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
   };
 }
 
 export async function fetchArticleBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsArticle | null> {
   const item = await strapiBySlug<StrapiArticleItem>("articles", slug, {
     locale,
+    populate: "cover",
     tag: "strapi:articles",
     cache,
   });
@@ -986,6 +1071,8 @@ export async function fetchArticleBySlug(locale: Locale, slug: string, cache?: S
     content: item.content ?? "",
     publishedDate: item.publishedDate ?? null,
     category: item.category ?? null,
+    coverUrl: strapiMediaUrl(item.cover?.url ?? null),
+    tags: Array.isArray(item.tags) ? item.tags.filter((t): t is string => typeof t === "string") : [],
   };
 }
 
@@ -1005,28 +1092,11 @@ export async function fetchCaseStudyBySlug(locale: Locale, slug: string, cache?:
     metricLabel: item.metricLabel ?? "",
     metricValue: item.metricValue ?? null,
     summary: item.summary ?? null,
-    coverUrl:
-      rawUrl === null ? null : rawUrl.startsWith("http") ? rawUrl : `${STRAPI_BASE_URL}${rawUrl}`,
+    coverUrl: strapiMediaUrl(rawUrl),
   };
 }
 
-export async function fetchJobs(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsJob[]> {
-  const items = await strapiList<StrapiJobItem>("jobs", { locale, tag: "strapi:jobs", cache, pageSize: 100 });
-  return items.map((item) => ({
-    title: item.title ?? "",
-    slug: item.slug ?? "",
-    description: item.description ?? "",
-    requirements: item.requirements ?? "",
-    department: item.department ?? "",
-    location: item.location ?? "",
-    type: item.type ?? "",
-    deadline: item.deadline ?? null,
-  }));
-}
-
-export async function fetchJobBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsJob | null> {
-  const item = await strapiBySlug<StrapiJobItem>("jobs", slug, { locale, tag: "strapi:jobs", cache });
-  if (!item) return null;
+function mapJob(item: StrapiJobItem): CmsJob {
   return {
     title: item.title ?? "",
     slug: item.slug ?? "",
@@ -1036,7 +1106,25 @@ export async function fetchJobBySlug(locale: Locale, slug: string, cache?: Strap
     location: item.location ?? "",
     type: item.type ?? "",
     deadline: item.deadline ?? null,
+    benefits: (item.benefits ?? []).map((b) => b.text ?? "").filter((t) => t.trim() !== ""),
   };
+}
+
+export async function fetchJobs(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsJob[]> {
+  const items = await strapiList<StrapiJobItem>("jobs", {
+    locale,
+    populate: "benefits",
+    tag: "strapi:jobs",
+    cache,
+    pageSize: 100,
+  });
+  return items.map(mapJob);
+}
+
+export async function fetchJobBySlug(locale: Locale, slug: string, cache?: StrapiCacheMode): Promise<CmsJob | null> {
+  const item = await strapiBySlug<StrapiJobItem>("jobs", slug, { locale, populate: "benefits", tag: "strapi:jobs", cache });
+  if (!item) return null;
+  return mapJob(item);
 }
 
 export async function fetchPartners(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsPartner[]> {
@@ -1091,4 +1179,39 @@ export async function fetchFaqs(locale: Locale = "vi", cache?: StrapiCacheMode):
     order: item.order ?? 0,
   }));
   return faqs.sort((a, b) => a.order - b.order);
+}
+
+interface StrapiTimelineItem {
+  year?: number;
+  title?: string;
+  description?: string;
+  market?: string;
+  order?: number | null;
+}
+
+/** Mốc lịch sử công ty (template 06, /about). Schema đã có, seed chưa
+ * tạo mục nào nên danh sách rỗng cho tới khi editor nhập trong admin. */
+export interface CmsTimelineItem {
+  year: number;
+  title: string;
+  description: string;
+  market: string | null;
+  order: number;
+}
+
+export async function fetchTimeline(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CmsTimelineItem[]> {
+  const items = await strapiList<StrapiTimelineItem>("timeline-items", {
+    locale,
+    tag: "strapi:timeline-items",
+    cache,
+    pageSize: 100,
+  });
+  const timeline = items.map((item) => ({
+    year: item.year ?? 0,
+    title: item.title ?? "",
+    description: item.description ?? "",
+    market: item.market ?? null,
+    order: item.order ?? 0,
+  }));
+  return timeline.sort((a, b) => a.order - b.order || a.year - b.year);
 }
