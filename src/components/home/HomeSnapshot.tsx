@@ -67,20 +67,28 @@ export default function HomeSnapshot({
           {snapshot ? (
             <>
               <StatCell
-                value={`${formatNumber(snapshot.provinces_covered, locale)}/34`}
+                value={`${formatNumber(snapshot.provinces_covered, locale)}/${formatNumber(snapshot.provinces_total, locale)}`}
                 label={beLabels.provinces_covered ?? translate(locale, "data.provincesCovered")}
               />
               <StatCell
-                value={formatNumber(snapshot.venues, locale)}
-                label={beLabels.venues ?? translate(locale, "home.snapshotVenues")}
+                value={formatNumber(snapshot.places, locale)}
+                label={beLabels.places ?? translate(locale, "home.snapshotVenues")}
               />
               <StatCell
-                value={formatNumber(snapshot.connections, locale)}
-                label={beLabels.connections ?? translate(locale, "home.snapshotConnections")}
+                value={
+                  snapshot.views !== undefined
+                    ? formatNumber(snapshot.views, locale)
+                    : translate(locale, "home.metricPending")
+                }
+                label={beLabels.views ?? translate(locale, "home.snapshotConnections")}
                 note={translate(locale, "data.perDay", { value: formatNumber(snapshot.per_day, locale) })}
               />
               <StatCell
-                value={formatNumber(snapshot.partners, locale)}
+                value={
+                  snapshot.partners === null
+                    ? translate(locale, "home.metricPending")
+                    : formatNumber(snapshot.partners, locale)
+                }
                 label={beLabels.partners ?? translate(locale, "home.snapshotPartners")}
               />
             </>

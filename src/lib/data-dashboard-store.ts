@@ -26,8 +26,9 @@ export interface ProvinceSelection {
   kind: "province";
   code: string;
   label: string;
-  connections: number;
-  venues: number;
+  /** Lượt xem trong cửa sổ (B4) + số địa điểm ngày cuối cửa sổ. */
+  views: number;
+  places: number;
   sharePct: number | null;
 }
 

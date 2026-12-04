@@ -1,5 +1,5 @@
 // Panel chi tiết phải cho trang /network Radar: tỉnh hoặc ô H3 đã chọn.
-// Tỉnh: connections, venues, tỉ trọng + sparkline xu hướng (fetch
+// Tỉnh: views, places, tỉ trọng + sparkline xu hướng (fetch
 // timeseries riêng cho tỉnh đó — dữ liệu thật, không bịa). Ô H3: cell +
 // tỉnh + connections/venues. Mobile: bottom sheet. Motion slide-in.
 
@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { MapSelection } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
 import { provinceSlug } from "@/lib/data/province-centroids";
-import type { TimeseriesResponse } from "@/lib/data-api";
+import type { DataTier, TimeseriesResponse } from "@/lib/data-api";
 import { fetchTimeseries } from "@/lib/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
 import { maxOf, minOf } from "@/lib/utils";
@@ -55,12 +55,15 @@ export default function RadarDetailPanel({
   selection,
   from,
   to,
+  tier,
   onFilterProvince,
 }: {
   selection: MapSelection;
   /** from/to hiện tại (cho trend của tỉnh). */
   from: string;
   to: string;
+  /** Tầng hiện tại — guest KHÔNG fetch sparkline views (nội dung khóa). */
+  tier: DataTier;
   /** Lọc timeline theo tỉnh đã chọn (đặt province vào URL). */
   onFilterProvince: (code: string) => void;
 }) {
@@ -78,12 +81,12 @@ export default function RadarDetailPanel({
     selection?.kind === "province" ? selection.code : null;
 
   useEffect(() => {
-    if (!provinceCode) return;
+    if (!provinceCode || tier === "guest") return;
     let cancelled = false;
     (async () => {
       try {
         const ts = await fetchTimeseries({
-          metric: "connections",
+          metric: "views",
           from,
           to,
           province: provinceCode,
@@ -97,7 +100,7 @@ export default function RadarDetailPanel({
     return () => {
       cancelled = true;
     };
-  }, [provinceCode, from, to]);
+  }, [provinceCode, from, to, tier]);
 
   const shownTrend = trend?.code === provinceCode ? trend.data : null;
 
@@ -146,7 +149,12 @@ export default function RadarDetailPanel({
                 {t("data.metric")}
               </dt>
               <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
-                {formatNumber(selection.connections, locale)}
+                {formatNumber(
+                  selection.kind === "province"
+                    ? selection.views
+                    : selection.connections,
+                  locale,
+                )}
               </dd>
             </div>
             <div>
@@ -154,7 +162,12 @@ export default function RadarDetailPanel({
                 {t("data.filterVenueType")}
               </dt>
               <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
-                {formatNumber(selection.venues, locale)}
+                {formatNumber(
+                  selection.kind === "province"
+                    ? selection.places
+                    : selection.venues,
+                  locale,
+                )}
               </dd>
             </div>
             {selection.kind === "province" && selection.sharePct !== null ? (

@@ -1,10 +1,10 @@
 // Mạng lưới địa điểm (R2-2) — viết lại trên Data API v1 sau khi BE xóa
 // /api/network-stats, /api/coverage và SSE /api/events/stats (r2 b5716411).
-// - KPI từ GET /v1/snapshot (7 ngày): connections, venues, partners,
-//   provinces_covered.
-// - Xếp hạng tỉnh: GET /v1/breakdown by=province (guest được).
-// - Phân bổ loại địa điểm: by=venue_type (lead trở lên) — guest thấy ổ
-//   khóa, KHÔNG fetch.
+// - KPI từ GET /v1/snapshot (7 ngày): views (lead+), places,
+//   partners (null khi cửa sổ ≠ 30/90/365), provinces_covered/total.
+// - Xếp hạng tỉnh: GET /v1/provinces/top (B4, guest được).
+// - Phân bổ loại địa điểm: by=venue_type metric=views (lead trở lên)
+//   — guest thấy ổ khóa, KHÔNG fetch.
 // Bỏ danh sách địa điểm chi tiết (v1 không có endpoint đó) và SSE;
 // không còn AdvertiserAuthModal ở trang này.
 
@@ -24,10 +24,12 @@ import type {
   BreakdownResponse,
   DataTier,
   SnapshotResponse,
+  TopProvincesResponse,
 } from "@/lib/data-api";
 import {
   fetchBreakdown,
   fetchSnapshot,
+  fetchTopProvinces,
   getDataTier,
 } from "@/lib/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -38,7 +40,9 @@ function LocationsPageContent() {
   const { locale, t } = useLocale();
   const [tier, setTier] = useState<DataTier | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
-  const [provinces, setProvinces] = useState<BreakdownResponse | null>(null);
+  const [provinces, setProvinces] = useState<TopProvincesResponse | null>(
+    null,
+  );
   const [venueTypes, setVenueTypes] = useState<BreakdownResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,14 +56,15 @@ function LocationsPageContent() {
         const { from, to } = filterQuery({ days: 7, region: "", venue_type: "", province: "" });
         const [snap, prov] = await Promise.all([
           fetchSnapshot(7),
-          fetchBreakdown({ metric: "connections", by: "province", from, to }),
+          // B4 dùng chung với /network (mục 7): guest được xem.
+          fetchTopProvinces({ from, to, limit: 10 }),
         ]);
         if (cancelled) return;
         setSnapshot(snap);
         setProvinces(prov);
         if (detected !== "guest") {
           const vt = await fetchBreakdown({
-            metric: "connections",
+            metric: "views",
             by: "venue_type",
             from,
             to,
@@ -112,15 +117,31 @@ function LocationsPageContent() {
       {snapshot ? (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[
-            [snapshot.labels.connections ?? t("data.metric"), snapshot.connections],
-            [snapshot.labels.venues ?? t("data.metric"), snapshot.venues],
-            [snapshot.labels.partners ?? t("data.metric"), snapshot.partners],
-            [t("data.provincesCovered"), snapshot.provinces_covered],
+            [
+              snapshot.labels.views ?? t("data.metric"),
+              snapshot.views !== undefined
+                ? formatNumber(snapshot.views, locale)
+                : "—",
+            ],
+            [
+              snapshot.labels.places ?? t("data.metric"),
+              formatNumber(snapshot.places, locale),
+            ],
+            [
+              snapshot.labels.partners ?? t("data.metric"),
+              snapshot.partners === null
+                ? "—"
+                : formatNumber(snapshot.partners, locale),
+            ],
+            [
+              t("data.provincesCovered"),
+              `${formatNumber(snapshot.provinces_covered, locale)}/${formatNumber(snapshot.provinces_total, locale)}`,
+            ],
           ].map(([label, value]) => (
             <div key={String(label)} className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
               <p className="text-sm text-gray-600">{label}</p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900 sm:text-3xl">
-                {formatNumber(Number(value), locale)}
+                {value}
               </p>
             </div>
           ))}
@@ -131,34 +152,34 @@ function LocationsPageContent() {
         {provinces ? (
           <ChartCard
             title={t("locations.topProvincesTitle")}
-            subtitle={provinces.label}
+            subtitle={t("data.topProvincesSubtitle")}
             table={
               <DataTable
                 caption={t("data.tableCaption", { title: t("locations.topProvincesTitle") })}
-                columns={[t("data.rank"), t("data.province"), provinces.label, t("data.share")]}
-                rows={provinces.rows.map((r, i) => [
-                  String(i + 1),
-                  r.label,
-                  formatNumber(r.value, locale),
-                  `${formatNumber(r.share_pct, locale, 1)}%`,
+                columns={[
+                  t("data.rank"),
+                  t("data.province"),
+                  snapshot?.labels.views ?? t("data.metric"),
+                  snapshot?.labels.places ?? t("data.filterVenueType"),
+                ]}
+                rows={provinces.provinces.map((p) => [
+                  String(p.rank),
+                  p.province_name,
+                  formatNumber(p.views, locale),
+                  formatNumber(p.places, locale),
                 ])}
               />
             }
           >
             <BarChart
-              rows={provinces.rows.map((r) => ({
-                label: r.label,
-                value: r.value,
-                sharePct: r.share_pct,
+              rows={provinces.provinces.map((p) => ({
+                label: p.province_name,
+                value: p.views,
+                sharePct: null,
               }))}
               locale={locale}
               maxRows={9}
             />
-            {provinces.other ? (
-              <p className="mt-3 text-xs text-gray-500">
-                {provinces.other.label}: {formatNumber(provinces.other.value, locale)}
-              </p>
-            ) : null}
           </ChartCard>
         ) : null}
 

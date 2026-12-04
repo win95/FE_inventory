@@ -79,7 +79,10 @@ export default function RadarExplorer({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const metric = searchParams.get("metric") ?? "connections";
+  // Metric mặc định: views (chỉ còn nguồn từ ACM — connections trả
+  // rỗng + note). Guest thấy views bị khóa (chip khóa + LockedCard,
+  // không fetch) nhờ metricLocked/meta.min_tier.
+  const metric = searchParams.get("metric") ?? "views";
   const by = (searchParams.get("by") ?? "province") as Dimension;
   const chart = (searchParams.get("chart") ?? "line") as ChartType;
 

@@ -9,10 +9,10 @@ import { useRouter } from "next/navigation";
 import { Download, Link2, Menu, Search, Share2 } from "lucide-react";
 import type { DataFilterValues } from "./DataFilters";
 import type {
-  BreakdownResponse,
   DataTier,
   MetaResponse,
   TimeseriesResponse,
+  TopProvincesResponse,
 } from "@/lib/data-api";
 import { TIER_MAX_DAYS } from "@/lib/data-api";
 import type { DashboardView } from "@/lib/data-dashboard-store";
@@ -87,7 +87,7 @@ export default function RadarTopBar({
   shareUrl: string;
   embedUrl: string;
   trend: TimeseriesResponse | null;
-  provinces: BreakdownResponse | null;
+  provinces: TopProvincesResponse | null;
   chartRef: React.RefObject<HTMLDivElement | null>;
   onToggleSidebar: () => void;
 }) {
@@ -123,12 +123,12 @@ export default function RadarTopBar({
       `metric,period,value,prev_value,diff_pct`,
       ...trend.points.map(
         (p) =>
-          `connections,${p.period},${p.value},${p.prev_value ?? ""},${p.diff_pct ?? ""}`,
+          `views,${p.period},${p.value},${p.prev_value ?? ""},${p.diff_pct ?? ""}`,
       ),
       ``,
-      `province,connections,venues,share_pct`,
-      ...provinces.rows.map(
-        (r) => `${r.label},${r.connections},${r.venues},${r.share_pct}`,
+      `province,views,places`,
+      ...provinces.provinces.map(
+        (p) => `${p.province_name},${p.views},${p.places}`,
       ),
     ];
     downloadBlob(

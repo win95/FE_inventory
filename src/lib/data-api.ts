@@ -39,13 +39,19 @@ export interface SnapshotResponse {
   window_days: number;
   from: string;
   to: string;
-  connections: number;
-  views: number;
-  venues: number;
-  partners: number;
+  /** Lượt xem — chỉ lead+ (guest: field vắng, KHÔNG fetch nội dung khóa). */
+  views?: number;
+  /** Địa điểm đã tạo tới cuối kỳ (mục 3 bảng chuẩn tran 2026-12-04). */
+  places: number;
+  places_prev: number | null;
+  /** Đối tác distinct toàn cửa sổ — null khi cửa sổ ≠ 30/90/365. */
+  partners: number | null;
+  partners_prev: number | null;
   provinces_covered: number;
+  provinces_total: number;
   growth_pct: number | null;
   per_day: number;
+  /** = per_day / 1440 (mục 10: chế độ "phút" chỉ là phép chia hiển thị). */
   per_minute: number;
   labels: Record<string, string>;
   clamped?: boolean;
@@ -74,10 +80,13 @@ export interface TimeseriesResponse {
 export interface BreakdownRow {
   key: string;
   label: string;
+  /** = views (BE Phase 1.5 chỉ còn nguồn views). */
   value: number;
-  connections: number;
-  venues: number;
+  views: number;
+  places: number;
   share_pct: number;
+  /** Chỉ by=region có (số tỉnh có số liệu của miền, B1). */
+  provinces?: number;
   split_key?: string;
   split_label?: string;
 }
@@ -86,10 +95,11 @@ export interface BreakdownOther {
   key: "other";
   label: string;
   value: number;
-  connections: number;
-  venues: number;
+  views: number;
+  places: number;
   grouped: number;
   share_pct: number;
+  provinces?: number;
 }
 
 export interface BreakdownResponse {
@@ -111,8 +121,8 @@ export type HexCell =
   | {
       province: string;
       label: string;
-      connections: number;
-      venues: number;
+      views: number;
+      places: number;
       share_pct: number;
     }
   | { h3: string; province: string; connections: number; venues: number };
@@ -122,7 +132,62 @@ export interface HexesResponse {
   res: "province" | 7 | 8;
   date: string;
   cells: HexCell[];
-  other: { connections: number; venues: number; grouped: number } | null;
+  other: { views: number; places: number; grouped: number } | null;
+  note?: string;
+}
+
+/** B2 — ma trận địa điểm theo loại × miền (mục 13 bảng chuẩn). */
+export interface CategoryMienRow {
+  business_category: string | null;
+  mien: string | null;
+  places: number;
+}
+
+export interface CategoryMienResponse {
+  asOf: DataAsOf;
+  date: string;
+  rows: CategoryMienRow[];
+}
+
+/** B3 — top đối tác hạ tầng (mục 12 bảng chuẩn). */
+export interface TopPartner {
+  rank: number;
+  workspace_id: number;
+  workspace_name: string;
+  workspace_class: string | null;
+  business_category: string | null;
+  views: number;
+  places: number;
+}
+
+export interface TopPartnersResponse {
+  asOf: DataAsOf;
+  window_days: number;
+  as_of: string;
+  partners: TopPartner[];
+}
+
+/** B4 — leaderboard tỉnh theo tổng views cửa sổ (mục 7 bảng chuẩn:
+    rank tính lại từ tổng views cửa sổ, không lấy rank ngày lẻ). */
+export interface TopProvince {
+  rank: number;
+  province_code: string;
+  province_name: string;
+  region_name: string | null;
+  mien: string | null;
+  views: number;
+  places: number;
+  partners: number;
+  top_categories: string | null;
+}
+
+export interface TopProvincesResponse {
+  asOf: DataAsOf;
+  from: string;
+  to: string;
+  provinces: TopProvince[];
+  clamped?: boolean;
+  note?: string;
 }
 
 export interface MetaMetric {
@@ -267,6 +332,48 @@ export function fetchHexes(params: {
 
 export function fetchMeta(locale: string = "vi"): Promise<MetaResponse> {
   return fetchData<MetaResponse>(`/v1/meta${qs({ locale })}`);
+}
+
+/** B1 — breakdown theo miền (mục 8 bảng chuẩn). Chỉ lead+ được xem
+    metric=views: guest KHÔNG gọi (panel hiện LockedCard thay vì fetch). */
+export function fetchRegionBreakdown(params: {
+  from: string;
+  to: string;
+  region?: string;
+  province?: string;
+}): Promise<BreakdownResponse> {
+  return fetchBreakdown({ metric: "views", by: "region", ...params });
+}
+
+/** B2 — ma trận địa điểm theo loại × miền, 1 ngày (mặc định ngày mới
+    nhất). Guest được xem (số địa điểm tổng hợp). */
+export function fetchPlacesByCategoryMien(
+  date?: string,
+): Promise<CategoryMienResponse> {
+  return fetchData<CategoryMienResponse>(
+    `/v1/places/by-category-mien${qs({ date })}`,
+  );
+}
+
+/** B3 — top đối tác hạ tầng (guest được xem). window_days chỉ 30/90/365
+    (đúng 3 cửa sổ đã sync); mặc định 30. */
+export function fetchTopPartners(
+  window_days?: number,
+): Promise<TopPartnersResponse> {
+  return fetchData<TopPartnersResponse>(
+    `/v1/partners/top${qs({ window_days })}`,
+  );
+}
+
+/** B4 — leaderboard tỉnh theo tổng views cửa sổ (guest được xem).
+    limit=34 lấy đủ 34 tỉnh cho bong bóng bản đồ (mục 6: hexes gộp
+    ngưỡng nên có thể thiếu tỉnh nhỏ, B4 không gộp). */
+export function fetchTopProvinces(params: {
+  from?: string;
+  to?: string;
+  limit?: number;
+}): Promise<TopProvincesResponse> {
+  return fetchData<TopProvincesResponse>(`/v1/provinces/top${qs(params)}`);
 }
 
 export function fetchEtlStatus(): Promise<EtlStatusResponse> {

@@ -32,10 +32,11 @@ import {
   provinceSlug,
 } from "@/lib/data/province-centroids";
 import {
-  fetchBreakdown,
   fetchMeta,
   fetchSnapshot,
   fetchTimeseries,
+  fetchTopProvinces,
+  fetchBreakdown,
   getDataTier,
   isForbidden,
   type BreakdownResponse,
@@ -43,6 +44,7 @@ import {
   type MetaDimensionItem,
   type SnapshotResponse,
   type TimeseriesResponse,
+  type TopProvincesResponse,
 } from "@/lib/data-api";
 import { AUTH_CHANGE_EVENT } from "@/lib/auth";
 import { formatCompact, formatDate, formatNumber } from "@/lib/format";
@@ -104,7 +106,9 @@ export default function RegionDetail({ slug }: { slug: string }) {
   const [metaProvince, setMetaProvince] = useState<MetaDimensionItem | null>(
     null,
   );
-  const [provinces, setProvinces] = useState<BreakdownResponse | null>(null);
+  const [provinces, setProvinces] = useState<TopProvincesResponse | null>(
+    null,
+  );
   const [trend, setTrend] = useState<TimeseriesResponse | null>(null);
   const [venueTypes, setVenueTypes] = useState<BreakdownResponse | null>(null);
   const [venueTypeError, setVenueTypeError] = useState<string | null>(null);
@@ -161,12 +165,8 @@ export default function RegionDetail({ slug }: { slug: string }) {
         const [snap, meta, prov] = await Promise.all([
           fetchSnapshot(30),
           fetchMeta(locale),
-          fetchBreakdown({
-            metric: "connections",
-            by: "province",
-            from,
-            to,
-          }),
+          // B4 dùng chung với /network (mục 7): rank + views cửa sổ.
+          fetchTopProvinces({ from, to, limit: 34 }),
         ]);
         if (cancelled) return;
         const found = meta.dimensions.provinces.find((p) =>
@@ -180,19 +180,22 @@ export default function RegionDetail({ slug }: { slug: string }) {
         setSnapshot(snap);
         setMetaProvince(found);
         setProvinces(prov);
-        const ts = await fetchTimeseries({
-          metric: "connections",
-          from,
-          to,
-          province: found.code,
-          granularity: "day",
-        });
-        if (cancelled) return;
-        setTrend(ts);
+        // Trend views chỉ lead+ (guest: KHÔNG fetch, panel hiện khóa).
+        if (tier !== "guest") {
+          const ts = await fetchTimeseries({
+            metric: "views",
+            from,
+            to,
+            province: found.code,
+            granularity: "day",
+          });
+          if (cancelled) return;
+          setTrend(ts);
+        }
         if (tier !== "guest") {
           try {
             const vt = await fetchBreakdown({
-              metric: "connections",
+              metric: "views",
               by: "venue_type",
               from,
               to,
@@ -229,36 +232,41 @@ export default function RegionDetail({ slug }: { slug: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tierResolved, tier, locale, slug]);
 
-  // Hàng số liệu của tỉnh này trong breakdown (vắng = 0, tỉnh chưa có dữ liệu).
+  // Hàng số liệu của tỉnh này trong B4 (vắng = 0, tỉnh chưa có dữ liệu).
   const row = useMemo(
     () =>
-      provinces?.rows.find(
-        (r) => metaProvince && r.key === metaProvince.code,
+      provinces?.provinces.find(
+        (p) => metaProvince && p.province_code === metaProvince.code,
       ) ?? null,
     [provinces, metaProvince],
   );
-  const connections = row?.connections ?? 0;
-  const venues = row?.venues ?? 0;
-  const sharePct = row?.share_pct ?? null;
+  const views = row?.views ?? 0;
+  const places = row?.places ?? 0;
+  const totalViews = useMemo(
+    () => (provinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
+    [provinces],
+  );
+  const sharePct =
+    totalViews > 0 ? (views * 100) / totalViews : null;
 
   const bubbles: BubbleDatum[] = useMemo(() => {
     if (!provinces) return [];
-    return provinces.rows
-      .map((r) => {
-        const c = provinceCentroid(r.key);
+    return provinces.provinces
+      .map((p) => {
+        const c = provinceCentroid(p.province_code);
         if (!c) return null;
         return {
-          code: r.key,
-          label: r.label,
-          connections: r.connections,
-          venues: r.venues,
-          sharePct: r.share_pct,
+          code: p.province_code,
+          label: p.province_name,
+          views: p.views,
+          places: p.places,
+          sharePct: totalViews > 0 ? (p.views * 100) / totalViews : null,
           lng: c.lng,
           lat: c.lat,
         } as BubbleDatum;
       })
       .filter((b): b is BubbleDatum => b !== null);
-  }, [provinces]);
+  }, [provinces, totalViews]);
 
   // Bấm bong bóng tỉnh khác trên map nhỏ → sang trang tỉnh đó.
   const onSelectProvince = useCallback(
@@ -356,18 +364,18 @@ export default function RegionDetail({ slug }: { slug: string }) {
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">
             <p className="text-xs text-neutral-400">
-              {snapshot.labels.connections ?? t("data.metric")}
+              {snapshot.labels.views ?? t("data.metric")}
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(connections, locale)}
+              {tier === "guest" ? "—" : formatNumber(views, locale)}
             </p>
           </div>
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">
             <p className="text-xs text-neutral-400">
-              {snapshot.labels.venues ?? t("data.metric")}
+              {snapshot.labels.places ?? t("data.metric")}
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums">
-              {formatNumber(venues, locale)}
+              {formatNumber(places, locale)}
             </p>
           </div>
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">
@@ -394,13 +402,20 @@ export default function RegionDetail({ slug }: { slug: string }) {
               onSelectProvince={onSelectProvince}
               onSelectHex={() => {}}
               labels={{
-                connections: snapshot.labels.connections ?? t("data.metric"),
-                venues: snapshot.labels.venues ?? t("data.metric"),
+                views: snapshot.labels.views ?? t("data.metric"),
+                places: snapshot.labels.places ?? t("data.metric"),
               }}
             />
           </div>
 
-          {trend ? (
+          {tier === "guest" ? (
+            <LockedCard
+              title={t("data.trendTitle")}
+              message={t("data.lockedViews")}
+              source="network-region-trend"
+              dark
+            />
+          ) : trend ? (
             <Panel
               title={t("data.trendTitle")}
               subtitle={trend.label}
@@ -508,11 +523,15 @@ export default function RegionDetail({ slug }: { slug: string }) {
                   columns={[
                     t("data.rank"),
                     t("data.filterVenueType"),
+                    snapshot.labels.views ?? t("data.metric"),
+                    snapshot.labels.places ?? t("data.filterVenueType"),
                     t("data.share"),
                   ]}
                   rows={venueTypes.rows.map((r, i) => [
                     String(i + 1),
                     r.label,
+                    formatNumber(r.value, locale),
+                    formatNumber(r.places, locale),
                     r.share_pct !== null
                       ? `${formatNumber(r.share_pct, locale, 1)}%`
                       : "—",

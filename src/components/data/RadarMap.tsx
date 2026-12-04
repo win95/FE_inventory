@@ -1,11 +1,11 @@
 // Bản đồ Radar cho trang /data thống nhất (P1).
 //
 // MapLibre GL JS qua react-map-gl + deck.gl (MapboxOverlay):
-// - ScatterplotLayer: bong bóng tỉnh (34), size theo connections (sqrt),
+// - ScatterplotLayer: bong bóng tỉnh (34), size theo views (sqrt),
 //   màu theo mật độ (d3 scaleSequentialLog, xanh lá sáng dần trên nền tối).
 // - H3HexagonLayer: ô H3 cấp 7/8 (hình học suy từ index h3 — không tọa
 //   độ thô nào được trả).
-// - HeatmapLayer: mật độ từ centroid ô H3 / tỉnh, weight = connections.
+// - HeatmapLayer: mật độ từ centroid ô H3 / tỉnh, weight = views.
 // - ArcLayer: KHÔNG có (D2: arcs bỏ hẳn, không có dữ liệu OD thật).
 // Style nền: OpenFreeMap dark (https://tiles.openfreemap.org/styles/dark
 // — free, không key; đã verify JSON style v8 hợp lệ 2026-12-01).
@@ -45,8 +45,9 @@ export const VIETNAM_VIEW = {
 export interface BubbleDatum {
   code: string;
   label: string;
-  connections: number;
-  venues: number;
+  /** Lượt xem trong cửa sổ (B4) + số địa điểm ngày cuối cửa sổ. */
+  views: number;
+  places: number;
   sharePct: number | null;
   lng: number;
   lat: number;
@@ -69,8 +70,8 @@ export interface RadarHover {
   x: number;
   y: number;
   label: string;
-  connections: number;
-  venues: number;
+  views: number;
+  places: number;
 }
 
 /** Feature tỉnh trong GeoJSON tĩnh (public/data/vietnam-provinces.json,
@@ -130,7 +131,7 @@ export default function RadarMap({
   flyToProvince: string | null;
   onSelectProvince: (b: BubbleDatum) => void;
   onSelectHex: (h: HexDatum) => void;
-  labels: { connections: string; venues: string };
+  labels: { views: string; places: string };
 }) {
   const { locale, t } = useLocale();
   const mapRef = useRef<MapRef>(null);
@@ -159,15 +160,15 @@ export default function RadarMap({
     };
   }, []);
 
-  const maxConnections = useMemo(
-    () => maxOf([...bubbles.map((b) => b.connections), ...hexes.map((h) => h.connections)], 1),
+  const maxViews = useMemo(
+    () => maxOf([...bubbles.map((b) => b.views), ...hexes.map((h) => h.connections)], 1),
     [bubbles, hexes],
   );
 
   const colorFor = useCallback(
-    (connections: number): [number, number, number, number] =>
-      densityColor(connections, maxConnections),
-    [maxConnections],
+    (views: number): [number, number, number, number] =>
+      densityColor(views, maxViews),
+    [maxViews],
   );
 
   const handleHover = useCallback(
@@ -181,8 +182,10 @@ export default function RadarMap({
         x: info.x,
         y: info.y,
         label: "label" in obj ? obj.label : obj.province,
-        connections: obj.connections,
-        venues: obj.venues,
+        // Bong bóng tỉnh: views/places; ô H3 (BE hiện trả rỗng):
+        // connections/venues cũ mang cùng ý nghĩa lượt/địa điểm.
+        views: "views" in obj ? obj.views : obj.connections,
+        places: "places" in obj ? obj.places : obj.venues,
       });
     },
     [],
@@ -209,8 +212,8 @@ export default function RadarMap({
         x: info.x,
         y: info.y,
         label: b?.label ?? f.properties.province,
-        connections: b?.connections ?? 0,
-        venues: b?.venues ?? 0,
+        views: b?.views ?? 0,
+        places: b?.places ?? 0,
       });
     },
     [provinceByName],
@@ -231,8 +234,8 @@ export default function RadarMap({
               provinceByName[normProvinceName(f.properties.province)];
             // Tỉnh chưa có số liệu: tô mờ để đọc là "trống", không lẫn
             // với tỉnh ít lượt (thang log bắt đầu từ 1).
-            if (!b || b.connections <= 0) return [24, 64, 40, 70];
-            return colorFor(b.connections);
+            if (!b || b.views <= 0) return [24, 64, 40, 70];
+            return colorFor(b.views);
           },
           getLineColor: [255, 255, 255, 40],
           lineWidthMinPixels: 1,
@@ -251,8 +254,8 @@ export default function RadarMap({
               onSelectProvince({
                 code: province,
                 label: province,
-                connections: 0,
-                venues: 0,
+                views: 0,
+                places: 0,
                 sharePct: 0,
                 lng: c.lng,
                 lat: c.lat,
@@ -274,8 +277,8 @@ export default function RadarMap({
           radiusMaxPixels: 64,
           lineWidthMinPixels: 1,
           getPosition: (d) => [d.lng, d.lat],
-          getRadius: (d) => Math.sqrt(d.connections) * 30,
-          getFillColor: (d) => colorFor(d.connections),
+          getRadius: (d) => Math.sqrt(d.views) * 30,
+          getFillColor: (d) => colorFor(d.views),
           getLineColor: [255, 255, 255, 220],
           onHover: handleHover,
           onClick: (info) => {
@@ -315,7 +318,7 @@ export default function RadarMap({
           : bubbles.map((b) => ({
               lng: b.lng,
               lat: b.lat,
-              weight: b.connections,
+              weight: b.views,
             }));
       if (points.length > 0) {
         out.push(
@@ -411,7 +414,7 @@ export default function RadarMap({
             background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1]
               .map(
                 (s) =>
-                  `${densityCss(Math.max(1, Math.round(maxConnections * s)), Math.max(maxConnections, 2))} ${s * 100}%`,
+                  `${densityCss(Math.max(1, Math.round(maxViews * s)), Math.max(maxViews, 2))} ${s * 100}%`,
               )
               .join(", ")})`,
           }}
@@ -419,7 +422,7 @@ export default function RadarMap({
         />
         <div className="mt-1 flex w-40 justify-between font-mono text-[10px] text-neutral-500">
           <span>0</span>
-          <span>{formatCompact(maxConnections, locale)}</span>
+          <span>{formatCompact(maxViews, locale)}</span>
         </div>
       </div>
       {mapError ? (
@@ -437,8 +440,8 @@ export default function RadarMap({
         >
           <p className="font-semibold text-neutral-100">{hover.label}</p>
           <p className="text-neutral-400">
-            {formatNumber(hover.connections, locale)} {labels.connections} ·{" "}
-            {formatNumber(hover.venues, locale)} {labels.venues}
+            {formatNumber(hover.views, locale)} {labels.views} ·{" "}
+            {formatNumber(hover.places, locale)} {labels.places}
           </p>
         </div>
       ) : null}

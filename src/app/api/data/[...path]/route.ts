@@ -5,7 +5,8 @@
 // do client gửi (lead token), nếu không có thì đọc cookie httpOnly
 // `awing_session` (= BE JWT 24h) phía server rồi gắn Bearer; không có
 // gì cả thì gọi guest. Trình duyệt không bao giờ thấy BE JWT.
-// Chỉ GET, chỉ forward /v1/{meta,snapshot,timeseries,breakdown,hexes,etl/*}.
+// Chỉ GET, chỉ forward /v1/{meta,snapshot,timeseries,breakdown,hexes,etl/*,
+// places/*, partners/*, provinces/*}.
 // /v1/* trả theo tầng/người dùng nên KHÔNG cache (no-store) — xem R1
 // §10: dữ liệu theo tầng không vào shared Next cache.
 
@@ -21,6 +22,11 @@ const ALLOWED_RESOURCES = new Set([
   "breakdown",
   "hexes",
   "etl",
+  // Phần B (2026-12-04): B2 /v1/places/by-category-mien,
+  // B3 /v1/partners/top, B4 /v1/provinces/top.
+  "places",
+  "partners",
+  "provinces",
 ]);
 // Mỗi segment chỉ chữ/số/-/_ — Next đã decode params nên "..%2f" thành
 // "../" trong segment; chặn để không thoát khỏi allowlist (path traversal).

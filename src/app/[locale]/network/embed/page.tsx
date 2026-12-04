@@ -50,18 +50,22 @@ function EmbedPageContent() {
     let cancelled = false;
     (async () => {
       try {
-        const [snap, ts] = await Promise.all([
+        const fetches: [Promise<SnapshotResponse>, Promise<TimeseriesResponse | null>] = [
           fetchSnapshot(f.days),
-          fetchTimeseries({
-            metric: "connections",
-            from,
-            to,
-            region: f.region || undefined,
-            province: f.province || undefined,
-            venue_type: f.venue_type || undefined,
-            granularity: f.days <= 30 ? "day" : f.days <= 90 ? "week" : "month",
-          }),
-        ]);
+          // Trend views chỉ lead+ (guest không fetch nội dung khóa).
+          tier !== "guest"
+            ? fetchTimeseries({
+                metric: "views",
+                from,
+                to,
+                region: f.region || undefined,
+                province: f.province || undefined,
+                venue_type: f.venue_type || undefined,
+                granularity: f.days <= 30 ? "day" : f.days <= 90 ? "week" : "month",
+              })
+            : Promise.resolve(null),
+        ];
+        const [snap, ts] = await Promise.all(fetches);
         if (cancelled) return;
         setSnapshot(snap);
         setTrend(ts);
@@ -85,15 +89,31 @@ function EmbedPageContent() {
         <>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              [snapshot.labels.connections ?? t("data.metric"), snapshot.connections],
-              [snapshot.labels.venues ?? t("data.metric"), snapshot.venues],
-              [snapshot.labels.partners ?? t("data.metric"), snapshot.partners],
-              [t("data.provincesCovered"), snapshot.provinces_covered],
+              [
+                snapshot.labels.views ?? t("data.metric"),
+                snapshot.views !== undefined
+                  ? formatNumber(snapshot.views, locale)
+                  : "—",
+              ],
+              [
+                snapshot.labels.places ?? t("data.metric"),
+                formatNumber(snapshot.places, locale),
+              ],
+              [
+                snapshot.labels.partners ?? t("data.metric"),
+                snapshot.partners === null
+                  ? "—"
+                  : formatNumber(snapshot.partners, locale),
+              ],
+              [
+                t("data.provincesCovered"),
+                `${formatNumber(snapshot.provinces_covered, locale)}/${formatNumber(snapshot.provinces_total, locale)}`,
+              ],
             ].map(([label, value]) => (
               <div key={String(label)} className="rounded-xl border border-gray-200 bg-white p-3">
                 <p className="text-xs text-gray-600">{label}</p>
                 <p className="mt-0.5 text-xl font-bold tabular-nums text-gray-900">
-                  {formatNumber(Number(value), locale)}
+                  {value}
                 </p>
               </div>
             ))}

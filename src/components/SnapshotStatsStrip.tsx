@@ -3,7 +3,8 @@
 // client như DataDashboard / network embed: fetch trong effect, BE chưa
 // chạy hoặc lỗi thì giữ "—", không bịa số).
 //
-// Map CHỈ 2 ô rõ ràng: venues → REAL PLACES, connections → REAL PEOPLE.
+// Map CHỈ 2 ô rõ ràng: places → REAL PLACES, views → REAL PEOPLE
+// (views chỉ lead+ — guest thấy "—", không fetch nội dung khóa).
 // Ô REAL IMPACT không có map rõ (partners không phải impact) nên luôn
 // "—" kèm ghi chú chờ BA chốt — xem báo cáo Đợt 1.
 "use client";
@@ -70,12 +71,12 @@ export default function SnapshotStatsStrip({
     <div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCell
-          value={snap ? formatNumber(snap.venues, locale) : "—"}
+          value={snap ? formatNumber(snap.places, locale) : "—"}
           label={labels.places}
           note={labels.placesNote}
         />
         <StatCell
-          value={snap ? formatNumber(snap.connections, locale) : "—"}
+          value={snap?.views !== undefined ? formatNumber(snap.views, locale) : "—"}
           label={labels.people}
           note={labels.peopleNote}
         />

@@ -42,16 +42,23 @@ import {
   fetchBreakdown,
   fetchHexes,
   fetchMeta,
+  fetchPlacesByCategoryMien,
+  fetchRegionBreakdown,
   fetchSnapshot,
   fetchTimeseries,
+  fetchTopPartners,
+  fetchTopProvinces,
   getDataTier,
   isForbidden,
   type BreakdownResponse,
+  type CategoryMienResponse,
   type DataTier,
   type HexesResponse,
   type MetaResponse,
   type SnapshotResponse,
   type TimeseriesResponse,
+  type TopPartnersResponse,
+  type TopProvincesResponse,
 } from "@/lib/data-api";
 import { AUTH_CHANGE_EVENT } from "@/lib/auth";
 import { useLocale } from "../LocaleProvider";
@@ -84,13 +91,26 @@ export default function DataDashboard() {
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [trend, setTrend] = useState<TimeseriesResponse | null>(null);
-  const [provinces, setProvinces] = useState<BreakdownResponse | null>(null);
+  // B4 — leaderboard tỉnh (mục 7): nguồn DUY NHẤT cho Top tỉnh + bong
+  // bóng bản đồ (mục 6, limit=34 lấy đủ 34 tỉnh — breakdown by=province
+  // gộp ngưỡng nên thiếu tỉnh nhỏ, B4 không gộp). Guest được xem.
+  const [topProvinces, setTopProvinces] =
+    useState<TopProvincesResponse | null>(null);
   const [venueTypes, setVenueTypes] = useState<BreakdownResponse | null>(null);
+  // B1 — breakdown theo miền (mục 8, chỉ lead+ mới được xem views).
+  const [regionBd, setRegionBd] = useState<BreakdownResponse | null>(null);
+  // B2 — ma trận loại × miền (mục 13, guest được xem).
+  const [categoryMien, setCategoryMien] =
+    useState<CategoryMienResponse | null>(null);
+  // B3 — top đối tác hạ tầng (mục 12, guest được xem).
+  const [topPartners, setTopPartners] =
+    useState<TopPartnersResponse | null>(null);
   const [hexes, setHexes] = useState<HexesResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hexError, setHexError] = useState<string | null>(null);
   const [venueTypeError, setVenueTypeError] = useState<string | null>(null);
+  const [regionError, setRegionError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [origin] = useState(() =>
@@ -120,12 +140,16 @@ export default function DataDashboard() {
     setPrevTier(tier);
     setSnapshot(null);
     setTrend(null);
-    setProvinces(null);
+    setTopProvinces(null);
     setVenueTypes(null);
+    setRegionBd(null);
+    setCategoryMien(null);
+    setTopPartners(null);
     setHexes(null);
     setError(null);
     setHexError(null);
     setVenueTypeError(null);
+    setRegionError(null);
     setLoading(true);
   }
 
@@ -186,9 +210,13 @@ export default function DataDashboard() {
     };
   }, [locale]);
 
-  // Dữ liệu chính: snapshot + timeseries + breakdown tỉnh (+ venue_type
-  // khi tier cho). Chạy lại khi tier/locale/view/filters đổi. Việc xóa
-  // dữ liệu tier cũ đã làm ở render-guard trên, effect này chỉ fetch.
+  // Dữ liệu chính: snapshot + B4 (tỉnh) + B2 (ma trận) + B3 (đối tác)
+  // cho mọi tầng; timeseries + B1 (miền) + venue_type theo metric=views
+  // CHỈ khi tier cho (guest: KHÔNG fetch nội dung khóa — panel hiện
+  // LockedCard). Chạy lại khi tier/locale/filters đổi. Việc xóa dữ liệu
+  // tier cũ đã làm ở render-guard trên, effect này chỉ fetch.
+  // Metric connections KHÔNG còn nguồn từ ACM (BE trả rỗng + note) nên
+  // mọi fetch ở đây dùng metric=views.
   useEffect(() => {
     if (!tierResolved) return;
     let cancelled = false;
@@ -196,37 +224,63 @@ export default function DataDashboard() {
       try {
         const granularity =
           filters.days <= 30 ? "day" : filters.days <= 90 ? "week" : "month";
-        const [snap, ts, prov] = await Promise.all([
+        // B3 chỉ có 3 cửa sổ đã sync (30/90/365) — map days của filter
+        // về cửa sổ gần nhất.
+        const partnerWindow =
+          filters.days <= 30 ? 30 : filters.days <= 90 ? 90 : 365;
+        const [snap, topProv, matrix, partners] = await Promise.all([
           fetchSnapshot(filters.days),
-          fetchTimeseries({
-            metric: "connections",
-            from,
-            to,
-            region: filters.region || undefined,
-            province: filters.province || undefined,
-            venue_type: filters.venue_type || undefined,
-            granularity,
-          }),
-          fetchBreakdown({
-            metric: "connections",
-            by: "province",
-            from,
-            to,
-            region: filters.region || undefined,
-            province: filters.province || undefined,
-            venue_type: filters.venue_type || undefined,
-          }),
+          fetchTopProvinces({ from, to, limit: 34 }),
+          fetchPlacesByCategoryMien(to),
+          fetchTopPartners(partnerWindow),
         ]);
         if (cancelled) return;
         setError(null);
         setVenueTypeError(null);
+        setRegionError(null);
         setSnapshot(snap);
-        setTrend(ts);
-        setProvinces(prov);
+        setTopProvinces(topProv);
+        setCategoryMien(matrix);
+        setTopPartners(partners);
         if (tier !== "guest") {
           try {
+            const [ts, regions] = await Promise.all([
+              fetchTimeseries({
+                metric: "views",
+                from,
+                to,
+                region: filters.region || undefined,
+                province: filters.province || undefined,
+                venue_type: filters.venue_type || undefined,
+                granularity,
+              }),
+              fetchRegionBreakdown({
+                from,
+                to,
+                region: filters.region || undefined,
+                province: filters.province || undefined,
+              }),
+            ]);
+            if (cancelled) return;
+            setTrend(ts);
+            setRegionBd(regions);
+            setRegionError(null);
+          } catch (viewsErr) {
+            if (!cancelled) {
+              setTrend(null);
+              setRegionBd(null);
+              setRegionError(
+                isForbidden(viewsErr)
+                  ? t("data.lockedViews")
+                  : viewsErr instanceof Error
+                    ? viewsErr.message
+                    : t("data.loadFailed"),
+              );
+            }
+          }
+          try {
             const vt = await fetchBreakdown({
-              metric: "connections",
+              metric: "views",
               by: "venue_type",
               from,
               to,
@@ -251,8 +305,11 @@ export default function DataDashboard() {
             }
           }
         } else {
+          setTrend(null);
+          setRegionBd(null);
           setVenueTypes(null);
           setVenueTypeError(null);
+          setRegionError(null);
         }
       } catch (err) {
         if (!cancelled)
@@ -319,24 +376,34 @@ export default function DataDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needHexes, effRes, to, filters.region, filters.province]);
 
+  // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
+  // ngưỡng như hexes/breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
+  // vào `other` ở 2 nguồn kia và biến khỏi bản đồ).
+  const totalTopViews = useMemo(
+    () => (topProvinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
+    [topProvinces],
+  );
   const bubbles: BubbleDatum[] = useMemo(() => {
-    if (!provinces) return [];
-    return provinces.rows
-      .map((r) => {
-        const c = provinceCentroid(r.key);
+    if (!topProvinces) return [];
+    return topProvinces.provinces
+      .map((p) => {
+        const c = provinceCentroid(p.province_code);
         if (!c) return null;
         return {
-          code: r.key,
-          label: r.label,
-          connections: r.connections,
-          venues: r.venues,
-          sharePct: r.share_pct,
+          code: p.province_code,
+          label: p.province_name,
+          views: p.views,
+          places: p.places,
+          sharePct:
+            totalTopViews > 0
+              ? (p.views * 100) / totalTopViews
+              : null,
           lng: c.lng,
           lat: c.lat,
         } as BubbleDatum;
       })
       .filter((b): b is BubbleDatum => b !== null);
-  }, [provinces]);
+  }, [topProvinces, totalTopViews]);
 
   const hexData: HexDatum[] = useMemo(() => {
     if (!shownHexes) return [];
@@ -392,8 +459,8 @@ export default function DataDashboard() {
         kind: "province",
         code: b.code,
         label: b.label,
-        connections: b.connections,
-        venues: b.venues,
+        views: b.views,
+        places: b.places,
         sharePct: b.sharePct,
       });
       setFlyTo(b.code);
@@ -473,8 +540,14 @@ export default function DataDashboard() {
     : "";
 
   const mapLabels = {
-    connections: snapshot?.labels.connections ?? t("data.metric"),
-    venues: snapshot?.labels.venues ?? t("data.metric"),
+    views:
+      snapshot?.labels.views ??
+      meta?.metrics.find((m) => m.key === "views")?.label ??
+      t("data.metric"),
+    places:
+      snapshot?.labels.places ??
+      meta?.metrics.find((m) => m.key === "places")?.label ??
+      t("data.metric"),
   };
 
   return (
@@ -494,7 +567,7 @@ export default function DataDashboard() {
         shareUrl={shareUrl}
         embedUrl={embedUrl}
         trend={trend}
-        provinces={provinces}
+        provinces={topProvinces}
         chartRef={chartRef}
         onToggleSidebar={onToggleSidebar}
       />
@@ -556,12 +629,13 @@ export default function DataDashboard() {
                     shownSelection ? "right-3 md:right-[21.5rem]" : "right-3"
                   }`}
                 >
-                  <KpiStrip tier={tier} meta={meta} snapshot={snapshot} />
+                  <KpiStrip meta={meta} snapshot={snapshot} />
                 </div>
                 <RadarDetailPanel
                   selection={shownSelection}
                   from={from}
                   to={to}
+                  tier={tier}
                   onFilterProvince={onFilterProvince}
                 />
               </div>
@@ -578,11 +652,16 @@ export default function DataDashboard() {
               ) : (
                 <RadarPanels
                   tier={tier}
+                  meta={meta}
                   snapshot={snapshot}
                   trend={trend}
-                  provinces={provinces}
+                  topProvinces={topProvinces}
                   venueTypes={venueTypes}
                   venueTypeError={venueTypeError}
+                  regionBd={regionBd}
+                  regionError={regionError}
+                  categoryMien={categoryMien}
+                  topPartners={topPartners}
                   hexes={shownHexes}
                   view={view === "heatmap" ? "heatmap" : "overview"}
                   chartRef={chartRef}
