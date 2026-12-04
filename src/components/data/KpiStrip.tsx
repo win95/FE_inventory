@@ -21,6 +21,7 @@ import type {
 } from "@/lib/data-api";
 import { formatNumber } from "@/lib/format";
 import { useLocale } from "../LocaleProvider";
+import { LockIcon } from "./LockedCard";
 
 function ChangePill({ value }: { value: number | null }) {
   const { locale, t } = useLocale();
@@ -62,6 +63,9 @@ function KpiCard({
   return (
     <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3 backdrop-blur min-w-[148px] shrink-0 snap-start sm:min-w-0">
       <p className="text-[11px] text-neutral-500">
+        {locked ? (
+          <LockIcon className="mr-1 inline h-3 w-3 align-[-1px] text-neutral-400" />
+        ) : null}
         {label}
         {locked ? ` · ${t("data.locked")}` : null}
       </p>

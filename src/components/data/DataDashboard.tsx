@@ -23,6 +23,8 @@ import RadarPanels from "./RadarPanels";
 import RadarDetailPanel from "./RadarDetailPanel";
 import RadarExplorer from "./RadarExplorer";
 import KpiStrip from "./KpiStrip";
+import { LockIcon } from "./LockedCard";
+import { useOpenLead } from "../LeadContext";
 import { Skeleton } from "@/components/shadcn-ui/skeleton";
 import {
   filterQuery,
@@ -516,6 +518,17 @@ export default function DataDashboard() {
     return selection;
   }, [selection, tier]);
 
+  // Guest bấm tỉnh trên bản đồ: click vẫn ghi vào store
+  // (detailOpen=true) nhưng shownSelection null nên panel chi tiết không
+  // mở — đưa tỉnh guest bấm vào RadarDetailPanel để mở panel KHÓA thay
+  // vì im lặng. Tier lấy động như các chỗ khóa khác, không hardcode.
+  const guestProvinceSelection: MapSelection = useMemo(() => {
+    if (tier !== "guest" || !selection) return null;
+    return selection.kind === "province" ? selection : null;
+  }, [tier, selection]);
+
+  const openLead = useOpenLead();
+
   const onSearchProvince = useCallback(
     (code: string) => {
       const b = bubbles.find((x) => x.code === code);
@@ -643,11 +656,25 @@ export default function DataDashboard() {
                 </div>
                 <RadarDetailPanel
                   selection={shownSelection}
+                  lockedSelection={guestProvinceSelection}
                   from={from}
                   to={to}
                   tier={tier}
                   onFilterProvince={onFilterProvince}
                 />
+                {/* Guest bị khóa B4 nên bản đồ không có bong bóng tỉnh:
+                    hiện gợi ý khóa gọn trên bản đồ (bấm mở form lead),
+                    thay vì để bản đồ trống không dấu hiệu. */}
+                {tier === "guest" && bubbles.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => openLead("data-map-bubbles")}
+                    className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-full border border-neutral-700 bg-neutral-950/90 px-3 py-1.5 text-xs font-medium text-neutral-200 shadow-lg hover:bg-neutral-900"
+                  >
+                    <LockIcon className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                    {t("data.mapLocked")}
+                  </button>
+                ) : null}
               </div>
 
               {loading && !snapshot ? (

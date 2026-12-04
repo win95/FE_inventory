@@ -23,7 +23,7 @@ import {
 } from "recharts";
 import RadarMap, { type BubbleDatum } from "./RadarMap";
 import TopRows from "./TopRows";
-import LockedCard from "./LockedCard";
+import LockedCard, { LockIcon } from "./LockedCard";
 import { CHART_PALETTE, DataTable } from "./charts";
 import { filterQuery } from "./DataFilters";
 import {
@@ -370,25 +370,61 @@ export default function RegionDetail({ slug }: { slug: string }) {
             <p className="text-xs text-neutral-400">
               {snapshot.labels.views ?? t("data.metric")}
             </p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {tier === "guest" ? "—" : formatNumber(views, locale)}
+            <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums">
+              {tier === "guest" ? (
+                <>
+                  <LockIcon className="h-4 w-4 shrink-0 text-neutral-500" />
+                  <span>—</span>
+                </>
+              ) : (
+                formatNumber(views, locale)
+              )}
             </p>
+            {tier === "guest" ? (
+              <p className="mt-0.5 text-[11px] text-neutral-500">
+                {t("data.locked")}
+              </p>
+            ) : null}
           </div>
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">
             <p className="text-xs text-neutral-400">
               {snapshot.labels.places ?? t("data.metric")}
             </p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {tier === "guest" ? "—" : formatNumber(places, locale)}
+            <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums">
+              {tier === "guest" ? (
+                <>
+                  <LockIcon className="h-4 w-4 shrink-0 text-neutral-500" />
+                  <span>—</span>
+                </>
+              ) : (
+                formatNumber(places, locale)
+              )}
             </p>
+            {tier === "guest" ? (
+              <p className="mt-0.5 text-[11px] text-neutral-500">
+                {t("data.locked")}
+              </p>
+            ) : null}
           </div>
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">
             <p className="text-xs text-neutral-400">{t("data.share")}</p>
-            <p className="mt-1 text-xl font-bold tabular-nums">
-              {sharePct !== null
-                ? `${formatNumber(sharePct, locale, 1)}%`
-                : "—"}
+            <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums">
+              {tier === "guest" ? (
+                <>
+                  <LockIcon className="h-4 w-4 shrink-0 text-neutral-500" />
+                  <span>—</span>
+                </>
+              ) : sharePct !== null ? (
+                `${formatNumber(sharePct, locale, 1)}%`
+              ) : (
+                "—"
+              )}
             </p>
+            {tier === "guest" ? (
+              <p className="mt-0.5 text-[11px] text-neutral-500">
+                {t("data.locked")}
+              </p>
+            ) : null}
           </div>
         </div>
 
