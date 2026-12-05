@@ -1,0 +1,96 @@
+name: Deploy to server
+
+on:
+  push:
+    branches: [r2]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-FE_inventory
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_DIR: /home/ubuntux99/awing-web/FE_inventory
+  PUBLIC_SWITCH_DIR: /home/ubuntux99/awing-web/public-switch
+  DEPLOY_BRANCH: r2
+  COMPOSE_PROJECT: fe_inventory
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 45
+    steps:
+      # Deploy in the existing server directory (not the runner workspace):
+      # it keeps its own .env and its SSH remote, so no secrets/GITHUB_TOKEN are needed here.
+      - name: Update deploy dir (fast-forward only)
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          test "$(git rev-parse --abbrev-ref HEAD)" = "$DEPLOY_BRANCH" || { echo "::error::deploy dir is not on $DEPLOY_BRANCH"; exit 1; }
+          if ! git diff --quiet HEAD; then
+            echo "::error::tracked local changes in $DEPLOY_DIR, refusing to deploy"
+            git status --short --untracked-files=no
+            exit 1
+          fi
+          OLD_SHA=$(git rev-parse HEAD)
+          git fetch origin "$DEPLOY_BRANCH"
+          git merge --ff-only "origin/$DEPLOY_BRANCH"
+          NEW_SHA=$(git rev-parse HEAD)
+          if git diff --quiet "$OLD_SHA" "$NEW_SHA" -- cms/; then CMS_CHANGED=false; else CMS_CHANGED=true; fi
+          echo "NEW_SHA=$NEW_SHA" >> "$GITHUB_ENV"
+          echo "CMS_CHANGED=$CMS_CHANGED" >> "$GITHUB_ENV"
+          echo "Deploy dir: $OLD_SHA -> $NEW_SHA (cms/ changed: $CMS_CHANGED)"
+          git log --oneline "$OLD_SHA..$NEW_SHA" | head -20
+
+      - name: Build images (old containers keep running if this fails)
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          SERVICES=frontend
+          if [ "$CMS_CHANGED" = "true" ]; then SERVICES="strapi frontend"; fi
+          docker compose -p "$COMPOSE_PROJECT" \
+            -f docker-compose.yml -f "$PUBLIC_SWITCH_DIR/fe-public.override.yml" \
+            build $SERVICES
+
+      - name: Restart services
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          SERVICES=frontend
+          if [ "$CMS_CHANGED" = "true" ]; then SERVICES="strapi frontend"; fi
+          docker compose -p "$COMPOSE_PROJECT" \
+            -f docker-compose.yml -f "$PUBLIC_SWITCH_DIR/fe-public.override.yml" \
+            up -d $SERVICES
+
+      - name: Health checks
+        run: |
+          set -uo pipefail
+          check() {
+            for i in $(seq 1 24); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1" || true)
+              if [ "$code" = "200" ]; then echo "OK   $1 (200)"; return 0; fi
+              echo "wait $1 -> ${code:-000} ($i/24)"; sleep 5
+            done
+            echo "::error::health check failed: $1"
+            return 1
+          }
+          fail=0
+          check http://localhost:3000/vi || fail=1
+          check https://awing.cloud/vi || fail=1
+          if [ "$CMS_CHANGED" = "true" ]; then
+            check https://cms.awing.cloud/admin || fail=1
+          fi
+          if [ "$fail" -ne 0 ]; then
+            cd "$DEPLOY_DIR"
+            docker compose -p "$COMPOSE_PROJECT" -f docker-compose.yml -f "$PUBLIC_SWITCH_DIR/fe-public.override.yml" ps || true
+            docker logs --tail 80 "${COMPOSE_PROJECT}-frontend-1" 2>&1 || true
+            if [ "$CMS_CHANGED" = "true" ]; then docker logs --tail 80 "${COMPOSE_PROJECT}-strapi-1" 2>&1 || true; fi
+            exit 1
+          fi
+
+      - name: Cleanup dangling images
+        if: success()
+        run: docker image prune -f
