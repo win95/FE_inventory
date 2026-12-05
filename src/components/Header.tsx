@@ -1,11 +1,10 @@
 // Header sau báo cáo lỗi header/dropdown (12/2026) — IA mới:
 // Home + Products (mega 6 cột theo màu sản phẩm, mỗi cột: num · goal,
 // tên, slogan, danh sách SOLUTIONS dạng link + link "View all" và ghi
-// chú Network) + Solutions (mega nhóm THEO NGÀNH, 7 nhóm — quyết định
-// 2026-12-03, commit a727158; mục 3.3 báo cáo mới yêu cầu nhóm theo sản
-// phẩm đã REVERT ngày 2026-12-05 theo lệnh của tran; mega chỉ hiện 7 mục
-// ngành, KHÔNG liệt kê từng solution — theo yêu cầu của tran 2026-12-05)
-// + Network ▾ | Resources ▾ | Who is ▾, thanh công cụ theo thứ tự
+// chú Network) + Solutions (dropdown thường như Network/Resources/Who is:
+// All products + 6 sản phẩm, mỗi sản phẩm dẫn tới /solutions?product=...
+// — theo yêu cầu của tran 2026-12-05; trước đó là mega nhóm theo ngành,
+// đã bỏ) + Network ▾ | Resources ▾ | Who is ▾, thanh công cụ theo thứ tự
 // Search | EN/VI | Your Account | AWING Platform. KHÔNG còn nút "Nhận
 // dữ liệu" trên header desktop (CTA chỉ còn ở sticky mobile + in-page +
 // drawer mobile).
@@ -181,8 +180,6 @@ export default function Header({
       items: allSolutions.filter((row) => row.solution.industries.includes(industry)),
     }))
     .sort((a, b) => b.items.length - a.items.length);
-  const industryHref = (industry: Industry) =>
-    withLocale(`/solutions?industry=${encodeURIComponent(industry)}`, locale);
   const solutionHref = (productSlug: string, solutionSlug: string) =>
     withLocale(`/products/${productSlug}/${solutionSlug}`, locale);
 
@@ -208,6 +205,17 @@ export default function Header({
     { label: t("nav.compInvestors"), href: withLocale("/about/investors", locale) },
     { label: t("nav.compCareers"), href: withLocale("/about/careers", locale) },
     { label: t("nav.compContact"), href: withLocale("/about/contact", locale) },
+  ];
+  // Solutions dropdown: All products + 6 sản phẩm — theo yêu cầu của tran
+  // 2026-12-05 (thay mega liệt kê ngành/solution). Mỗi sản phẩm dẫn tới
+  // /solutions?product=<slug> (lọc theo sản phẩm); dùng chung renderLinks
+  // với các dropdown khác nên font đồng bộ (text-sm).
+  const solutionsLinks: MenuLink[] = [
+    { label: t("nav.allProducts"), href: withLocale("/solutions", locale) },
+    ...PRODUCTS.map((product) => ({
+      label: product.name,
+      href: withLocale(`/solutions?product=${product.slug}`, locale),
+    })),
   ];
   // AWING Platform: chưa có URL nền tảng thật — cả 4 mục DISABLED, chờ
   // chốt URL/SSO (BLOCKED, không bịa link). "Đăng nhập ACM/AAP" (SSO R4)
@@ -464,9 +472,7 @@ export default function Header({
             <li className="relative" onMouseEnter={() => setOpenMenu("products")}>
               {menuButton("products", t("nav.products"), true)}
             </li>
-            <li className="relative" onMouseEnter={() => setOpenMenu("solutions")}>
-              {menuButton("solutions", t("nav.solutions"), true)}
-            </li>
+            {dropdown("solutions", t("nav.solutions"), solutionsLinks)}
             {dropdown("data", t("nav.data"), dataLinks)}
             <li className="relative">
               {menuButton("insights", t("nav.insights"))}
@@ -613,41 +619,6 @@ export default function Header({
               </Link>
               .
             </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Mega menu Giải pháp: chỉ hiện 7 mục ngành (category), KHÔNG liệt
-          kê từng solution — theo yêu cầu của tran 2026-12-05 (mega cũ liệt
-          kê hết 26 solution, nhóm dài nhất 17 link, quá dài). Mỗi mục là
-          link tới /solutions?industry=...; ô cuối là link xem tất cả.
-          Luôn trong DOM, ẩn khi đóng. */}
-      <div
-        hidden={openMenu !== "solutions"}
-        aria-hidden={openMenu !== "solutions"}
-        className={`absolute top-full right-0 left-0 border-b border-border bg-white shadow-lg ${
-          openMenu !== "solutions" ? "hidden" : ""
-        }`}
-      >
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-3 xl:grid-cols-4">
-            {solutionsByIndustry.map((group) => (
-              <Link
-                key={group.industry}
-                href={industryHref(group.industry)}
-                onClick={() => setOpenMenu(null)}
-                className="text-sm font-bold text-ink hover:text-brand"
-              >
-                {group.industry} · {group.items.length}
-              </Link>
-            ))}
-            <Link
-              href={withLocale("/solutions", locale)}
-              onClick={() => setOpenMenu(null)}
-              className="flex items-start rounded-xl border border-border bg-surface px-5 py-4 text-sm font-bold text-brand hover:underline"
-            >
-              {t("sol.emptyFilterReset")}
-            </Link>
           </div>
         </div>
       </div>

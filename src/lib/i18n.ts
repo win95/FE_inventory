@@ -444,6 +444,7 @@ const vi = {
   "nav.compContact": "Liên hệ",
   // Đợt 0 FE v1: mega menu theo template 07 + nút AWING Platform.
   "nav.viewAllSolutions": "Xem tất cả 6 sản phẩm và 26 solution →",
+  "nav.allProducts": "Tất cả sản phẩm",
   "nav.networkNote": "AWING Network là sản phẩm 05. Muốn xem dữ liệu mạng lưới công khai? Tới",
   "nav.platform": "AWING Platform",
   "nav.platformAdsManager": "Ads Manager",
@@ -1381,6 +1382,7 @@ const en: Record<DictKey, string> = {
   "nav.compContact": "Contact",
   // Đợt 0 FE v1: mega menu theo template 07 + nút AWING Platform.
   "nav.viewAllSolutions": "View all 6 products and 26 solutions →",
+  "nav.allProducts": "All products",
   "nav.networkNote": "AWING Network is product 05. Looking for public network data? Go to",
   "nav.platform": "AWING Platform",
   "nav.platformAdsManager": "Ads Manager",
