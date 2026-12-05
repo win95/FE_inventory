@@ -66,7 +66,7 @@ export default function SignUpForm({ token }: { token: string | null }) {
         router.push(withLocale("/account", locale));
         router.refresh();
       } else {
-        router.push(withLocale("/signin", locale));
+        router.push(withLocale("/account/login", locale));
       }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
@@ -92,7 +92,7 @@ export default function SignUpForm({ token }: { token: string | null }) {
           {t("auth.signUpNoToken")}
         </p>
         <Link
-          href={withLocale("/contact", locale)}
+          href={withLocale("/about/contact", locale)}
           className="inline-flex h-11 w-fit items-center rounded-lg bg-brand px-6 font-semibold text-white hover:bg-brand-dark"
         >
           {t("auth.signUpGoLead")}

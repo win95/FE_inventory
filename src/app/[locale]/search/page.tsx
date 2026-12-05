@@ -196,7 +196,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
               <div className="mt-4 rounded-xl bg-surface p-5 text-[15px] leading-6 text-ink">
                 <strong>{translate(loc, "searchpage.cantFindTitle")}</strong>{" "}
                 {translate(loc, "searchpage.cantFindHint")}{" "}
-                <a href={withLocale("/contact", loc)}>{translate(loc, "searchpage.askTeam")}</a>.
+                <a href={withLocale("/about/contact", loc)}>{translate(loc, "searchpage.askTeam")}</a>.
               </div>
             </>
           )}

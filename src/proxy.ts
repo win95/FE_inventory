@@ -17,12 +17,14 @@ export function proxy(request: NextRequest) {
   const locale = first === "vi" || first === "en"
     ? first
     : parseLocale(request.cookies.get(LOCALE_COOKIE_KEY)?.value);
-  // Bảo vệ /account/* (FE 68, R2-3): chưa đăng nhập thì về /signin kèm
-  // ?next= để đăng nhập xong quay lại. Chỉ kiểm tra CÓ cookie phiên hay
-  // không — không verify JWT ở đây (BE verify thật khi trang /account gọi
-  // /v1/me; token hết hạn / đã thu hồi thì trang tự chuyển về /signin).
+  // Bảo vệ /account/* (FE 68, R2-3): chưa đăng nhập thì về /account/login
+  // kèm ?next= để đăng nhập xong quay lại. Chỉ kiểm tra CÓ cookie phiên
+  // hay không — không verify JWT ở đây (BE verify thật khi trang /account
+  // gọi /v1/me; token hết hạn / đã thu hồi thì trang tự chuyển về
+  // /account/login).
   // /account/activate không bị chặn (kích hoạt từ link email khi chưa
-  // đăng nhập); /signin, /signup cũng không.
+  // đăng nhập); /account/login và /account/create cũng không (chúng nằm
+  // dưới /account/* sau khi dời /signin, /signup — báo cáo header §1.3).
   const effectivePath =
     first === "vi" || first === "en"
       ? pathname
@@ -33,10 +35,12 @@ export function proxy(request: NextRequest) {
   if (
     isAccountPage &&
     effectivePath !== `/${locale}/account/activate` &&
+    effectivePath !== `/${locale}/account/login` &&
+    effectivePath !== `/${locale}/account/create` &&
     !request.cookies.get(SESSION_COOKIE)
   ) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${locale}/signin`;
+    url.pathname = `/${locale}/account/login`;
     url.searchParams.set("next", effectivePath);
     return NextResponse.redirect(url);
   }

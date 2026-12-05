@@ -6,15 +6,20 @@
 // Keycloak (?auth_token=) vẫn được đón ở đây nhưng đổi lấy cookie qua
 // /api/auth/oidc (route handler xác thực với BE trước khi đặt cookie),
 // rồi dọn khỏi URL để không lộ trong lịch sử / link chia sẻ.
-// Chưa đăng nhập thì hiện nút Đăng nhập + dropdown 2 lựa chọn (FE 16,
-// Docs §4.1): khách hàng AWING qua ACM/AAP (chưa có — SSO ở R4, hiện mờ)
-// và tài khoản website → /signin. Dùng useSearchParams nên phải nằm
-// trong Suspense.
+// Chưa đăng nhập thì hiện "Your Account ▾" gom Login + Create account
+// (báo cáo header §1.2–1.3 → /account/login, /account/create). Đăng nhập
+// ACM/AAP (SSO R4) KHÔNG ở đây nữa — nằm trong Platform ▾ (báo cáo §2.4).
+// State khởi đầu là null (coi như chưa đăng nhập) để SignInMenu — cùng
+// 2 link — render ngay ở server, có trong HTML ban đầu (§1.3); effect
+// sau hydrate đọc phiên thật và đổi sang view đã đăng nhập nếu có. Không
+// dùng useSearchParams (nó bắt component bail out khỏi prerender, link
+// sẽ chỉ xuất hiện sau hydrate); ?auth_token= đọc từ window.location
+// trong effect. Không bọc Suspense (xem cuối file).
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   AUTH_CHANGE_EVENT,
   exchangeOidcToken,
@@ -27,15 +32,17 @@ import { withLocale } from "@/lib/i18n";
 
 function AuthSessionInner() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { locale, t } = useLocale();
-  const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  // null = chưa đăng nhập (render SignInMenu ngay ở server — xem chú thích
+  // đầu file); undefined = đang tải phiên (chỉ dùng sau khi đã mount, khi
+  // session đổi mà chưa đọc xong — không render ở server).
+  const [user, setUser] = useState<SessionUser | null | undefined>(null);
 
   useEffect(() => {
     // setState chỉ nằm trong callback bất đồng bộ (.then), không chạy
     // đồng bộ trong effect (lint react-hooks/set-state-in-effect).
     let cancelled = false;
-    const incoming = searchParams.get("auth_token");
+    const incoming = new URLSearchParams(window.location.search).get("auth_token");
     const afterExchange = incoming
       ? exchangeOidcToken(incoming).then(() => {
           const url = new URL(window.location.href);
@@ -58,12 +65,12 @@ function AuthSessionInner() {
       cancelled = true;
       window.removeEventListener(AUTH_CHANGE_EVENT, onChange);
     };
-  }, [searchParams, router]);
+  }, [router]);
 
   if (user === undefined) {
     return (
       <span className="rounded-lg border border-outline px-3 py-1.5 text-sm font-medium text-neutral-500/50">
-        {t("nav.signIn")}
+        {t("nav.yourAccount")}
       </span>
     );
   }
@@ -132,42 +139,56 @@ function SignInMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((prev) => !prev)}
-        className="rounded border border-border px-2.5 py-1.5 text-sm text-neutral-500 transition-colors hover:text-ink"
+        className="flex items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-sm whitespace-nowrap text-neutral-500 transition-colors hover:text-ink"
       >
-        {t("nav.signIn")}
+        {t("nav.yourAccount")}
+        <svg
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`transition-transform ${open ? "rotate-180" : ""}`}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
-      {open && (
-        <div className="absolute top-full right-0 z-50 mt-2 w-72 rounded-xl border border-border bg-white py-1 shadow-lg">
-          <span
-            title={t("nav.signInSoon")}
-            className="block cursor-not-allowed px-4 py-2.5 text-sm text-neutral-500/50"
-          >
-            {t("nav.signInCustomer")}
-          </span>
-          <Link
-            href={withLocale("/signin", locale)}
-            onClick={() => setOpen(false)}
-            className="block px-4 py-2.5 text-sm text-neutral-500 hover:bg-surface hover:text-ink"
-          >
-            {t("nav.signInWebsite")}
-          </Link>
-        </div>
-      )}
+      {/* Panel luôn trong DOM, ẩn khi đóng (như mega/dropdown header). */}
+      <div
+        hidden={!open}
+        aria-hidden={!open}
+        className={`absolute top-full right-0 z-50 mt-2 w-72 rounded-xl border border-border bg-white py-1 shadow-lg ${
+          !open ? "hidden" : ""
+        }`}
+      >
+        <Link
+          href={withLocale("/account/login", locale)}
+          onClick={() => setOpen(false)}
+          className="block px-4 py-2.5 text-sm text-neutral-500 hover:bg-surface hover:text-ink"
+        >
+          {t("nav.signIn")}
+        </Link>
+        <Link
+          href={withLocale("/account/create", locale)}
+          onClick={() => setOpen(false)}
+          className="block px-4 py-2.5 text-sm text-neutral-500 hover:bg-surface hover:text-ink"
+        >
+          {t("nav.createAccount")}
+        </Link>
+      </div>
     </div>
   );
 }
 
+// Không bọc Suspense: AuthSessionInner không còn dùng dynamic API
+// (useSearchParams đã bỏ — xem chú thích đầu file) nên render inline
+// trong <header> ở HTML ban đầu, link /account/login + /account/create
+// nằm đúng trong markup header (báo cáo §1.3).
 export default function AuthSession() {
-  const { t } = useLocale();
-  return (
-    <Suspense
-      fallback={
-        <span className="rounded-lg border border-outline px-3 py-1.5 text-sm font-medium text-neutral-500/50">
-          {t("nav.signIn")}
-        </span>
-      }
-    >
-      <AuthSessionInner />
-    </Suspense>
-  );
+  return <AuthSessionInner />;
 }

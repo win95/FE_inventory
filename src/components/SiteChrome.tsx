@@ -6,7 +6,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import Header from "./Header";
+import Header, { type LatestResourceLink } from "./Header";
 import LeadDialog from "./LeadDialog";
 import { LeadProvider } from "./LeadContext";
 import MobileBottomBar from "./MobileBottomBar";
@@ -26,14 +26,16 @@ function isEmbedPath(pathname: string | null, locale: string): boolean {
 function SiteHeader({
   onOpenSearch,
   onOpenLead,
+  latestResources,
 }: {
   onOpenSearch: () => void;
   onOpenLead: (source: string) => void;
+  latestResources?: LatestResourceLink[];
 }) {
   const { locale } = useLocale();
   const pathname = usePathname();
   if (isEmbedPath(pathname, locale)) return null;
-  return <Header onOpenSearch={onOpenSearch} onOpenLead={onOpenLead} />;
+  return <Header onOpenSearch={onOpenSearch} onOpenLead={onOpenLead} latestResources={latestResources} />;
 }
 
 function SiteMobileBar({ onOpenLead }: { onOpenLead: (source: string) => void }) {
@@ -43,7 +45,13 @@ function SiteMobileBar({ onOpenLead }: { onOpenLead: (source: string) => void })
   return <MobileBottomBar onOpenLead={onOpenLead} />;
 }
 
-export default function SiteChrome({ children }: { children: React.ReactNode }) {
+export default function SiteChrome({
+  children,
+  latestResources = [],
+}: {
+  children: React.ReactNode;
+  latestResources?: LatestResourceLink[];
+}) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [leadOpen, setLeadOpen] = useState(false);
   const [leadSource, setLeadSource] = useState("header");
@@ -76,7 +84,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   return (
     <LeadProvider value={openLead}>
       <Suspense fallback={null}>
-        <SiteHeader onOpenSearch={() => setSearchOpen(true)} onOpenLead={openLead} />
+        <SiteHeader onOpenSearch={() => setSearchOpen(true)} onOpenLead={openLead} latestResources={latestResources} />
       </Suspense>
       <div>{children}</div>
       <Suspense fallback={null}>

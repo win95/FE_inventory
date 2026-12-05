@@ -57,13 +57,14 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       desc: translate(loc, "about.modelBrandDesc"),
     },
   ];
-  // Chỉ các trang con đã có route (Story / Leadership chưa có route nên không link).
+  // Các trang con đã có route (Story là chính trang này).
   const moreLinks = [
-    { href: "/partners", title: translate(loc, "partners.title"), desc: translate(loc, "partners.subtitle") },
-    { href: "/customers", title: translate(loc, "customers.title"), desc: translate(loc, "customers.subtitle") },
-    { href: "/investors", title: translate(loc, "investors.title"), desc: translate(loc, "investors.subtitle") },
-    { href: "/careers", title: translate(loc, "jobs.title"), desc: translate(loc, "jobs.subtitle") },
-    { href: "/contact", title: translate(loc, "contactPage.title"), desc: translate(loc, "contactPage.subtitle") },
+    { href: "/about/leadership", title: translate(loc, "leadership.title"), desc: translate(loc, "leadership.subtitle") },
+    { href: "/about/partners", title: translate(loc, "partners.title"), desc: translate(loc, "partners.subtitle") },
+    { href: "/about/clients", title: translate(loc, "customers.title"), desc: translate(loc, "customers.subtitle") },
+    { href: "/about/investors", title: translate(loc, "investors.title"), desc: translate(loc, "investors.subtitle") },
+    { href: "/about/careers", title: translate(loc, "jobs.title"), desc: translate(loc, "jobs.subtitle") },
+    { href: "/about/contact", title: translate(loc, "contactPage.title"), desc: translate(loc, "contactPage.subtitle") },
   ];
 
   return (
@@ -211,7 +212,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           </a>
         </p>
         <Link
-          href={withLocale("/contact", loc)}
+          href={withLocale("/about/contact", loc)}
           className="mt-6 inline-flex h-12 items-center rounded-full bg-brand px-7 text-base font-bold text-white hover:bg-brand-dark"
         >
           {translate(loc, "about.talkCta")}

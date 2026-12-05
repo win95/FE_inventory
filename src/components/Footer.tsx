@@ -136,8 +136,8 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
               <li>{link(t("nav.resReports"), withLocale("/resources?type=report", locale))}</li>
               <li>{link(t("nav.resPapers"), withLocale("/resources?type=paper", locale))}</li>
               <li>{link(t("nav.resCaseStudies"), withLocale("/resources?type=case-study", locale))}</li>
-              <li>{link(t("nav.resEvents"), withLocale("/events", locale))}</li>
-              <li>{link(t("nav.resNews"), withLocale("/news", locale))}</li>
+              <li>{link(t("nav.resEvents"), withLocale("/resources/events", locale))}</li>
+              <li>{link(t("nav.resNews"), withLocale("/resources/news", locale))}</li>
             </ul>
           </nav>
 
@@ -145,11 +145,11 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
             <p className={COL_TITLE}>{t("footer.company")}</p>
             <ul className="mt-3">
               <li>{link(t("nav.compAbout"), withLocale("/about", locale))}</li>
-              <li>{link(t("nav.compPartners"), withLocale("/partners", locale))}</li>
-              <li>{link(t("nav.compCustomers"), withLocale("/customers", locale))}</li>
-              <li>{link(t("nav.compInvestors"), withLocale("/investors", locale))}</li>
-              <li>{link(t("nav.compCareers"), withLocale("/careers", locale))}</li>
-              <li>{link(t("nav.compContact"), withLocale("/contact", locale))}</li>
+              <li>{link(t("nav.compPartners"), withLocale("/about/partners", locale))}</li>
+              <li>{link(t("nav.compCustomers"), withLocale("/about/clients", locale))}</li>
+              <li>{link(t("nav.compInvestors"), withLocale("/about/investors", locale))}</li>
+              <li>{link(t("nav.compCareers"), withLocale("/about/careers", locale))}</li>
+              <li>{link(t("nav.compContact"), withLocale("/about/contact", locale))}</li>
             </ul>
           </nav>
 

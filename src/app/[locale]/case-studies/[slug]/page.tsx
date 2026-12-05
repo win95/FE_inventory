@@ -184,7 +184,7 @@ export default async function CaseStudyDetailPage({ params }: { params: Promise<
             <span className="max-w-md text-[17px] leading-6 font-bold text-ink">
               {translate(loc, "caseStudy.ctaTitle")}
             </span>
-            <Button href={withLocale("/contact", loc)} variant="primary" size="lg">
+            <Button href={withLocale("/about/contact", loc)} variant="primary" size="lg">
               {translate(loc, "caseStudy.ctaButton")}
             </Button>
           </div>

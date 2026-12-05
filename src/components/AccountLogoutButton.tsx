@@ -14,11 +14,11 @@ export default function AccountLogoutButton() {
   const onClick = () => {
     logoutAccount()
       .then(() => {
-        router.push(withLocale("/signin", locale));
+        router.push(withLocale("/account/login", locale));
         router.refresh();
       })
       .catch(() => {
-        router.push(withLocale("/signin", locale));
+        router.push(withLocale("/account/login", locale));
       });
   };
 

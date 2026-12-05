@@ -18,7 +18,7 @@
 // pipeline lỗi vì Keycloak chết đúng lúc verify — lúc đó PATCH vẫn chạy).
 // Client không có mật khẩu ngẫu nhiên (chỉ có trong email) nên không thể
 // tự đăng nhập hay PATCH /v1/me ở bước này: gặp 409 thì hiện thông báo
-// "tài khoản đã tạo, mật khẩu gửi qua email" + link /signin. Các trường
+// "tài khoản đã tạo, mật khẩu gửi qua email" + link /account/login. Các trường
 // tùy chọn đã nhập ở bước 1 vẫn lưu vào lead + pipeline copy sang
 // Keycloak attributes, không mất.
 // Khu vực đọc từ GET /v1/meta (34 tỉnh, dữ liệu — không hardcode); lỗi
@@ -212,13 +212,13 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
     try {
       const res = await verifyLeadOtp(leadId, code.trim(), locale);
       setLeadToken(res.leadToken);
-      // Lưu lead token để /signup đọc (tạo tài khoản từ lead) — token
-      // lead 60 phút, chỉ dùng cho chuyển đổi tài khoản; /signup xoá sau
+      // Lưu lead token để /account/create đọc (tạo tài khoản từ lead) — token
+      // lead 60 phút, chỉ dùng cho chuyển đổi tài khoản; /account/create xoá sau
       // khi tạo xong. Không phải JWT phiên (phiên dùng cookie httpOnly).
       try {
         window.localStorage.setItem(LEAD_TOKEN_STORAGE_KEY, res.leadToken);
       } catch {
-        // Storage không dùng được thì /signup vẫn nhận ?token= trên URL.
+        // Storage không dùng được thì /account/create vẫn nhận ?token= trên URL.
       }
       setStep("done");
       trackEvent("lead_verified", { source });
@@ -478,14 +478,14 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
           <p className="mt-1 text-sm text-green-600">{t("lead.accountCreatedBody")}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <Link
-              href={withLocale("/signin", locale)}
+              href={withLocale("/account/login", locale)}
               className="inline-flex h-11 items-center rounded-lg bg-brand px-6 font-semibold text-white hover:bg-brand-dark"
             >
               {t("lead.goSignIn")}
             </Link>
             {leadToken && (
               <Link
-                href={`${withLocale("/signup", locale)}?token=${encodeURIComponent(leadToken)}`}
+                href={`${withLocale("/account/create", locale)}?token=${encodeURIComponent(leadToken)}`}
                 className="inline-flex h-11 items-center rounded-lg border border-border px-4 text-sm text-neutral-500 hover:text-ink"
               >
                 {t("lead.setPasswordNow")}
@@ -616,9 +616,9 @@ export default function LeadForm({ mode = "embedded", source = "home", onDone }:
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           {/* Đăng nhập Google đã bỏ ở BE 40c — tài khoản giờ đăng nhập bằng
-              mật khẩu / Keycloak ở /signin. */}
+              mật khẩu / Keycloak ở /account/login. */}
           <Link
-            href={withLocale("/signin", locale)}
+            href={withLocale("/account/login", locale)}
             className="inline-flex h-11 items-center rounded-lg bg-brand px-6 font-semibold text-white hover:bg-brand-dark"
           >
             {t("lead.goSignIn")}

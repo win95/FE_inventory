@@ -27,7 +27,7 @@ export default function HomeCta({ locale }: { locale: Locale }) {
             {translate(locale, "home.heroGetData")}
           </Link>
           <Link
-            href={withLocale("/contact", locale)}
+            href={withLocale("/about/contact", locale)}
             className="inline-flex h-[52px] items-center rounded-full border border-white bg-transparent px-7 text-base font-bold text-white"
           >
             {translate(locale, "home.heroTalkToUs")}

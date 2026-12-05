@@ -161,7 +161,7 @@ export default async function SupportFaqPage({
           <strong>{translate(loc, "faq.ctaTitle")}</strong> {translate(loc, "faq.ctaText")}
         </p>
         <Link
-          href={withLocale("/contact", loc)}
+          href={withLocale("/about/contact", loc)}
           className="inline-flex h-12 items-center rounded-full border border-ink px-6 text-sm font-bold text-ink"
         >
           {translate(loc, "faq.contactSupport")}

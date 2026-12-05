@@ -3,16 +3,23 @@ import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import Footer from "@/components/Footer";
+import type { LatestResourceLink } from "@/components/Header";
 import LocaleProvider from "@/components/LocaleProvider";
 import SiteChrome from "@/components/SiteChrome";
 import { ToastViewport } from "@/components/ui";
-import { LOCALES, type Locale } from "@/lib/i18n";
+import { LOCALES, withLocale, type Locale } from "@/lib/i18n";
 import {
   organizationJsonLd,
   pageMetadata,
   websiteJsonLd,
 } from "@/lib/seo";
-import { fetchGlobal } from "@/lib/strapi";
+import {
+  fetchArticles,
+  fetchCaseStudies,
+  fetchEvents,
+  fetchGlobal,
+  fetchResources,
+} from "@/lib/strapi";
 import { todayIso } from "@/lib/format";
 
 // Layout cho mọi trang theo locale (/vi, /en — Docs §4.2, FE 4).
@@ -39,6 +46,40 @@ async function getGlobal(locale: Locale) {
   cacheLife("global");
   cacheTag("strapi:global");
   return fetchGlobal(locale, { inUseCache: true }).catch(() => null);
+}
+
+// Bài mới nhất theo loại cho mega Resources (báo cáo header §3.9):
+// 1 report + 1 paper (từ /resources) + 1 case study + 1 tin + 1 sự
+// kiện, lấy từ Strapi server-side. Loại nào không có bài thì vắng mặt
+// trong mảng — Header ẩn cả mục "Mới nhất" khi mảng rỗng, không bịa
+// nội dung. Cùng pattern "use cache" như getGlobal để không chặn
+// prerender trang tĩnh; lỗi bắt BÊN TRONG hàm cache.
+async function getLatestResources(locale: Locale): Promise<LatestResourceLink[]> {
+  "use cache";
+  cacheLife("content");
+  cacheTag("strapi:resources", "strapi:articles", "strapi:events", "strapi:case-studies");
+  try {
+    const [resources, articles, events, studies] = await Promise.all([
+      fetchResources(locale, 10, "publishedDate:desc", "force-cache", true).catch(() => []),
+      fetchArticles(locale, 1, "publishedDate:desc", "force-cache", true).catch(() => []),
+      fetchEvents(locale, 1, "startDate:desc", "force-cache", true).catch(() => []),
+      fetchCaseStudies(locale, "force-cache", true).catch(() => []),
+    ]);
+    const out: LatestResourceLink[] = [];
+    const report = resources.find((r) => r.type === "report" && r.slug);
+    if (report) out.push({ kind: "res.typeReport", title: report.title, href: withLocale(`/resources/${report.slug}`, locale) });
+    const paper = resources.find((r) => r.type === "paper" && r.slug);
+    if (paper) out.push({ kind: "res.typePaper", title: paper.title, href: withLocale(`/resources/${paper.slug}`, locale) });
+    const study = studies.find((s) => s.slug);
+    if (study) out.push({ kind: "res.typeCaseStudy", title: study.title, href: withLocale(`/case-studies/${study.slug}`, locale) });
+    const article = articles.find((a) => a.slug);
+    if (article) out.push({ kind: "nav.resNews", title: article.title, href: withLocale(`/resources/news/${article.slug}`, locale) });
+    const event = events.find((e) => e.slug);
+    if (event) out.push({ kind: "nav.resEvents", title: event.title, href: withLocale(`/resources/events/${event.slug}`, locale) });
+    return out;
+  } catch {
+    return [];
+  }
 }
 
 // Năm bản quyền: tính trong "use cache" — new Date() trực tiếp trong
@@ -87,6 +128,7 @@ export default async function LocaleLayout({
   // Link mạng xã hội (FE 48) lấy từ single Global — Strapi lỗi thì footer
   // giữ nút mờ, layout không crash.
   const global = await getGlobal(locale as Locale);
+  const latestResources = await getLatestResources(locale as Locale);
   const year = await getYear();
   return (
     <LocaleProvider locale={locale as Locale}>
@@ -96,7 +138,7 @@ export default async function LocaleLayout({
           __html: JSON.stringify([organizationJsonLd(), websiteJsonLd()]),
         }}
       />
-      <SiteChrome>{children}</SiteChrome>
+      <SiteChrome latestResources={latestResources}>{children}</SiteChrome>
       {/* P0 K8s FE + cache: Footer dùng usePathname() (ẩn footer ở
           /advertisers) — hook runtime nên phải nằm trong Suspense, nếu
           không mọi trang tĩnh đều không prerender được (Next 16 chặn

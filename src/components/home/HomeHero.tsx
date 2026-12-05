@@ -70,7 +70,7 @@ export default function HomeHero({
               {translate(locale, "home.heroGetData")} →
             </Link>
             <Link
-              href={withLocale("/contact", locale)}
+              href={withLocale("/about/contact", locale)}
               className="inline-flex h-[52px] items-center rounded-full border border-ink bg-white px-7 text-base font-bold text-ink"
             >
               {translate(locale, "home.heroTalkToUs")}

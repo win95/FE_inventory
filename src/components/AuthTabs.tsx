@@ -1,9 +1,9 @@
-// Khung auth chung cho /signin + /signup (Đợt 4, template 25).
+// Khung auth chung cho /account/login + /account/create (Đợt 4, template 25).
 //
 // Hai route riêng vẫn hoạt động (link cũ không vỡ) nhưng nội dung dùng
 // chung component này: tab "Log in" / "Create account" trên cùng 1 trang,
 // tiêu đề/phụ đổi theo tab. Tab active đồng bộ với route — tab là <Link>
-// sang route còn lại (giữ ?next=, và ?token= khi sang /signup), không giữ
+// sang route còn lại (giữ ?next=, và ?token= khi sang /account/create), không giữ
 // tab trong state nên không thể lệch khỏi URL.
 //
 // SSO Google/Microsoft CHỈ là UI chờ: Keycloak realm-awing.json chỉ có
@@ -24,14 +24,14 @@ import { withLocale } from "@/lib/i18n";
 export type AuthTab = "login" | "create";
 
 function buildHref(
-  path: "/signin" | "/signup",
+  path: "/account/login" | "/account/create",
   locale: "vi" | "en",
   next: string | null,
   token: string | null,
 ): string {
   const params = new URLSearchParams();
   if (next) params.set("next", next);
-  if (path === "/signup" && token) params.set("token", token);
+  if (path === "/account/create" && token) params.set("token", token);
   const query = params.toString();
   return withLocale(path, locale) + (query ? `?${query}` : "");
 }
@@ -70,7 +70,7 @@ export default function AuthTabs({
             <Link
               role="tab"
               aria-selected={isLogin}
-              href={buildHref("/signin", locale, next, token)}
+              href={buildHref("/account/login", locale, next, token)}
               className={tabClass(isLogin)}
             >
               {t("auth.tabLogin")}
@@ -78,7 +78,7 @@ export default function AuthTabs({
             <Link
               role="tab"
               aria-selected={!isLogin}
-              href={buildHref("/signup", locale, next, token)}
+              href={buildHref("/account/create", locale, next, token)}
               className={tabClass(!isLogin)}
             >
               {t("auth.tabCreate")}

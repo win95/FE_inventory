@@ -205,15 +205,32 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // B2 (FE v1) — 301 Docs §4.3: URL tin cũ /{locale}/media/news/{slug}
-    // → /{locale}/news/{slug} (118 bài; đợt này CHỈ pattern news, các
-    // redirect cũ khác vẫn chờ bảng BA). Pattern theo doc redirects của
-    // Next 16 (/:locale/...); permanent: true → Next trả 308, Google coi
-    // tương đương 301 (như ghi chú ở scripts/test-redirects.mjs).
+    // → /{locale}/resources/news/{slug} (118 bài; đợt này CHỈ pattern
+    // news, các redirect cũ khác vẫn chờ bảng BA). Pattern theo doc
+    // redirects của Next 16 (/:locale/...); permanent: true → Next trả
+    // 308, Google coi tương đương 301 (như ghi chú ở
+    // scripts/test-redirects.mjs).
     // /{locale}/media/news không slug → trang danh sách tin.
+    // Báo cáo header (12/2026): các route dời — /signin → /account/login,
+    // /signup → /account/create, /news → /resources/news, /events →
+    // /resources/events, /contact|careers|partners|customers|investors →
+    // /about/* — đều 308 về đích mới (cả dạng có :slug).
     return [
       ...loadRedirects(),
-      { source: "/:locale(vi|en)/media/news/:slug", destination: "/:locale/news/:slug", permanent: true },
-      { source: "/:locale(vi|en)/media/news", destination: "/:locale/news", permanent: true },
+      { source: "/:locale(vi|en)/media/news/:slug", destination: "/:locale/resources/news/:slug", permanent: true },
+      { source: "/:locale(vi|en)/media/news", destination: "/:locale/resources/news", permanent: true },
+      { source: "/:locale(vi|en)/signin", destination: "/:locale/account/login", permanent: true },
+      { source: "/:locale(vi|en)/signup", destination: "/:locale/account/create", permanent: true },
+      { source: "/:locale(vi|en)/news/:slug", destination: "/:locale/resources/news/:slug", permanent: true },
+      { source: "/:locale(vi|en)/news", destination: "/:locale/resources/news", permanent: true },
+      { source: "/:locale(vi|en)/events/:slug", destination: "/:locale/resources/events/:slug", permanent: true },
+      { source: "/:locale(vi|en)/events", destination: "/:locale/resources/events", permanent: true },
+      { source: "/:locale(vi|en)/contact", destination: "/:locale/about/contact", permanent: true },
+      { source: "/:locale(vi|en)/careers/:slug", destination: "/:locale/about/careers/:slug", permanent: true },
+      { source: "/:locale(vi|en)/careers", destination: "/:locale/about/careers", permanent: true },
+      { source: "/:locale(vi|en)/partners", destination: "/:locale/about/partners", permanent: true },
+      { source: "/:locale(vi|en)/customers", destination: "/:locale/about/clients", permanent: true },
+      { source: "/:locale(vi|en)/investors", destination: "/:locale/about/investors", permanent: true },
     ];
   },
 };

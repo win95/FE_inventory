@@ -74,7 +74,7 @@ export default function ActivateForm({ token }: { token: string }) {
     } catch (err: unknown) {
       if (err instanceof ApiError && err.code === "INVALID_CREDENTIALS") {
         // Kích hoạt xong nhưng đăng nhập lại lỗi — về /signin nhập tay.
-        router.push(withLocale("/signin", locale));
+        router.push(withLocale("/account/login", locale));
         return;
       }
       setError(
@@ -152,7 +152,7 @@ export default function ActivateForm({ token }: { token: string }) {
             </form>
           ))}
         <Link
-          href={withLocale("/signin", locale)}
+          href={withLocale("/account/login", locale)}
           className="text-sm text-neutral-500 underline hover:text-ink"
         >
           {t("auth.signInButton")}

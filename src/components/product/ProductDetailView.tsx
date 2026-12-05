@@ -91,7 +91,7 @@ export default function ProductDetailView({
               ) : null}
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
-                  href={withLocale("/contact", locale)}
+                  href={withLocale("/about/contact", locale)}
                   className="inline-flex h-[52px] items-center rounded-full bg-brand px-7 text-base font-bold text-white"
                 >
                   {translate(locale, "home.heroGetData")}

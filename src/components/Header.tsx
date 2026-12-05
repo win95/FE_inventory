@@ -1,26 +1,40 @@
-// Header R1-2 (FE 15-17, Docs §4.1) + R1-3/R1-4 + Đợt 0 FE v1: giữ vỏ cố định
-// của Figma cũ (nền mờ rgba(244,244,247,0.95) + blur, logo AWING, h-16) với
-// IA mới: Home + Products (mega menu 6 cột theo màu sản phẩm, mỗi cột: num · goal,
-// tên, slogan, danh sách features dạng text thường + link "View all" và ghi
-// chú Network) + Data + Resources + Who is (dropdown), thanh
-// công cụ (Search, ngôn ngữ, AWING Platform, Sign in 2 lựa chọn, Get data),
-// menu mobile dạng Drawer.
+// Header sau báo cáo lỗi header/dropdown (12/2026) — IA mới:
+// Home + Products (mega 6 cột theo màu sản phẩm, mỗi cột: num · goal,
+// tên, slogan, danh sách SOLUTIONS dạng link + link "View all" và ghi
+// chú Network) + Solutions (mega nhóm THEO NGÀNH, 7 nhóm — quyết định
+// 2026-12-03, commit a727158; mục 3.3 báo cáo mới yêu cầu nhóm theo sản
+// phẩm đã REVERT ngày 2026-12-05 theo lệnh của tran) + Network ▾ |
+// Resources ▾ | Who is ▾, thanh công cụ theo thứ tự
+// Search | EN/VI | Your Account | AWING Platform. KHÔNG còn nút "Nhận
+// dữ liệu" trên header desktop (CTA chỉ còn ở sticky mobile + in-page +
+// drawer mobile).
 //
-// Mega menu mở khi hover HOẶC bấm; đóng khi di chuột khỏi header, Escape,
-// bấm ngoài, và điều hướng bằng bàn phím (mũi tên trong dropdown, Tab trong
-// mega menu). Mọi mục menu đều là link tới trang đã có thật — quy ước "không
-// nút chết" của dự án — trừ 2 mục AWING Platform (chưa có URL nền tảng) và
-// link /solutions (route làm ở Đợt 1, link trước theo quyết định).
+// Tất cả mega/dropdown render LUÔN trong DOM, ẩn khi đóng (class hidden
+// + aria-hidden) thay vì conditional render — để có trong HTML ban đầu.
+// Behavior mở/đóng giữ nguyên: hover HOẶC bấm mở, đóng khi di chuột khỏi
+// header, Escape, bấm ngoài, điều hướng bằng bàn phím.
+//
+// "Bài mới nhất" trong Resources mega (3.9) lấy từ Strapi server-side:
+// layout [locale] fetch rồi truyền qua SiteChrome → prop
+// latestResources; không có bài thì ẩn cả mục, không bịa nội dung.
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AuthSession from "./AuthSession";
 import { useLocale } from "./LocaleProvider";
-import { withLocale } from "@/lib/i18n";
+import { withLocale, type DictKey } from "@/lib/i18n";
 import { INDUSTRIES, PRODUCTS, PRODUCT_HEX, type Industry } from "@/lib/products";
 import { Drawer } from "./ui";
+
+/** Một bài mới nhất trong mega Resources: nhãn loại (key i18n), tiêu đề
+ *  và href đã gắn locale (layout build sẵn từ Strapi). */
+export interface LatestResourceLink {
+  kind: DictKey;
+  title: string;
+  href: string;
+}
 
 function GlobeIcon() {
   return (
@@ -108,21 +122,24 @@ function GridIcon() {
 interface MenuLink {
   label: string;
   href: string | null;
+  /** Ghi chú khi mục bị disabled (mặc định dùng disabledTitle của menu). */
+  title?: string;
 }
 
 export default function Header({
   onOpenSearch,
   onOpenLead,
+  latestResources = [],
 }: {
   onOpenSearch: () => void;
   onOpenLead: (source: string) => void;
+  latestResources?: LatestResourceLink[];
 }) {
   const { locale, setLocale, t } = useLocale();
   const pathname = usePathname();
   const homeHref = withLocale("/", locale);
   const isHome = pathname === homeHref || pathname === `${homeHref}/`;
-  const target = locale === "vi" ? "en" : "vi";
-  // Menu đang mở: null | "products" | "data" | "insights" | "company" | "platform".
+  // Menu đang mở: null | "products" | "solutions" | "data" | "insights" | "company" | "platform".
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
@@ -168,7 +185,7 @@ export default function Header({
   const solutionHref = (productSlug: string, solutionSlug: string) =>
     withLocale(`/products/${productSlug}/${solutionSlug}`, locale);
 
-  // Data (Radar): 3 view của trang /network thống nhất.
+  // Network: 3 view của trang /network thống nhất.
   const dataLinks: MenuLink[] = [
     { label: t("nav.dataOverview"), href: withLocale("/network", locale) },
     { label: t("nav.dataExplorer"), href: withLocale("/network?view=explorer", locale) },
@@ -178,21 +195,31 @@ export default function Header({
     { label: t("nav.resReports"), href: withLocale("/resources?type=report", locale) },
     { label: t("nav.resPapers"), href: withLocale("/resources?type=paper", locale) },
     { label: t("nav.resCaseStudies"), href: withLocale("/resources?type=case-study", locale) },
-    { label: t("nav.resEvents"), href: withLocale("/events", locale) },
-    { label: t("nav.resNews"), href: withLocale("/news", locale) },
+    { label: t("nav.resEvents"), href: withLocale("/resources/events", locale) },
+    { label: t("nav.resNews"), href: withLocale("/resources/news", locale) },
   ];
+  // Who is: 7 trang con dưới /about/ (báo cáo §3.10–3.12).
   const companyLinks: MenuLink[] = [
     { label: t("nav.compAbout"), href: withLocale("/about", locale) },
-    { label: t("nav.compPartners"), href: withLocale("/partners", locale) },
-    { label: t("nav.compCustomers"), href: withLocale("/customers", locale) },
-    { label: t("nav.compInvestors"), href: withLocale("/investors", locale) },
-    { label: t("nav.compCareers"), href: withLocale("/careers", locale) },
-    { label: t("nav.compContact"), href: withLocale("/contact", locale) },
+    { label: t("nav.compLeadership"), href: withLocale("/about/leadership", locale) },
+    { label: t("nav.compPartners"), href: withLocale("/about/partners", locale) },
+    { label: t("nav.compClients"), href: withLocale("/about/clients", locale) },
+    { label: t("nav.compInvestors"), href: withLocale("/about/investors", locale) },
+    { label: t("nav.compCareers"), href: withLocale("/about/careers", locale) },
+    { label: t("nav.compContact"), href: withLocale("/about/contact", locale) },
   ];
-  // AWING Platform: chưa có URL nền tảng — 2 mục mờ, chờ chốt URL (Đợt 0).
+  // AWING Platform: chưa có URL nền tảng thật — cả 4 mục DISABLED, chờ
+  // chốt URL/SSO (BLOCKED, không bịa link). "Đăng nhập ACM/AAP" (SSO R4)
+  // nằm đúng trong Platform ▾, không còn ở AuthSession.
   const platformLinks: MenuLink[] = [
     { label: t("nav.platformAdsManager"), href: null },
     { label: t("nav.platformAap"), href: null },
+    { label: t("nav.platformOthers"), href: null },
+    {
+      label: t("nav.platformSignIn"),
+      href: null,
+      title: t("nav.signInSoon"),
+    },
   ];
 
   // Điều hướng bằng phím mũi tên trong dropdown (theo ARIA menu pattern).
@@ -228,7 +255,7 @@ export default function Header({
             <span
               role="menuitem"
               aria-disabled="true"
-              title={disabledTitle ?? t("nav.noDestination")}
+              title={link.title ?? disabledTitle ?? t("nav.noDestination")}
               className="block cursor-not-allowed px-4 py-2 text-sm text-neutral-500/50"
             >
               {link.label}
@@ -239,10 +266,10 @@ export default function Header({
     </ul>
   );
 
-  // openOnly: nút Products vừa mở khi hover (onMouseEnter ở <li>) vừa mở
-  // khi bấm — toggle sẽ đóng ngay menu mà hover vừa mở (chuột di tới nút
-  // luôn hover trước khi click), nên nút này chỉ mở, không toggle. Đóng
-  // bằng mouseleave header / Escape / bấm ngoài / bấm link.
+  // openOnly: nút Products/Solutions vừa mở khi hover (onMouseEnter ở <li>)
+  // vừa mở khi bấm — toggle sẽ đóng ngay menu mà hover vừa mở (chuột di
+  // tới nút luôn hover trước khi click), nên nút này chỉ mở, không toggle.
+  // Đóng bằng mouseleave header / Escape / bấm ngoài / bấm link.
   const menuButton = (id: string, label: string, openOnly = false) => (
     <button
       type="button"
@@ -261,19 +288,66 @@ export default function Header({
     </button>
   );
 
+  // Panel dropdown LUÔN trong DOM, ẩn khi đóng (hidden + aria-hidden) —
+  // giữ nguyên behavior mở/đóng, chỉ đổi cách ẩn/hiện (báo cáo §3.1).
   const dropdown = (id: string, label: string, links: MenuLink[]) => (
     <li className="relative">
       {menuButton(id, label)}
-      {openMenu === id && (
-        <div className="absolute top-full left-0 z-50 mt-2 w-56 rounded-xl border border-border bg-white py-1 shadow-lg">
-          {renderLinks(links)}
-        </div>
-      )}
+      <div
+        hidden={openMenu !== id}
+        aria-hidden={openMenu !== id}
+        className={`absolute top-full left-0 z-50 mt-2 w-56 rounded-xl border border-border bg-white py-1 shadow-lg ${
+          openMenu !== id ? "hidden" : ""
+        }`}
+      >
+        {renderLinks(links)}
+      </div>
     </li>
   );
 
-  const mobileGroup = (title: string, links: MenuLink[]) => (
-    <details className="border-b border-divider py-3">
+  // Mục "Bài mới nhất" trong Resources mega — chỉ render khi có bài thật
+  // từ Strapi (không có thì ẩn cả mục).
+  const latestSection = (onNavigate: () => void) =>
+    latestResources.length > 0 ? (
+      <div className="border-t border-border px-4 py-3">
+        <p className="text-xs font-bold tracking-wide text-neutral-500 uppercase">
+          {t("nav.latestResources")}
+        </p>
+        <ul className="mt-2 space-y-2">
+          {latestResources.map((item) => (
+            <li key={`${item.kind}:${item.href}`}>
+              <Link
+                href={item.href}
+                onClick={onNavigate}
+                className="block text-sm text-neutral-500 hover:text-brand"
+              >
+                <span className="font-semibold text-ink">{t(item.kind)}: </span>
+                {item.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null;
+
+  const openDrawerPlatform = () => {
+    const details = document.getElementById("drawer-platform");
+    if (details instanceof HTMLDetailsElement) {
+      details.open = true;
+      details.scrollIntoView({ block: "nearest" });
+    }
+  };
+
+  const mobileGroup = (
+    title: string,
+    links: MenuLink[],
+    opts?: { id?: string; defaultOpen?: boolean; extra?: ReactNode },
+  ) => (
+    <details
+      id={opts?.id}
+      className="border-b border-divider py-3"
+      open={opts?.defaultOpen}
+    >
       <summary className="cursor-pointer text-sm font-semibold text-ink">{title}</summary>
       <ul className="mt-2 space-y-1">
         {links.map((link) => (
@@ -287,12 +361,45 @@ export default function Header({
                 {link.label}
               </Link>
             ) : (
-              <span className="block py-1.5 pl-2 text-sm text-neutral-500/50">{link.label}</span>
+              <span
+                title={link.title ?? t("nav.platformSoon")}
+                className="block cursor-not-allowed py-1.5 pl-2 text-sm text-neutral-500/50"
+              >
+                {link.label}
+              </span>
             )}
           </li>
         ))}
       </ul>
+      {opts?.extra}
     </details>
+  );
+
+  // Nút chọn ngôn ngữ EN/VI: hiện rõ cả 2, highlight cái đang dùng
+  // (báo cáo §1.5). Dùng ở cả header desktop và đầu drawer mobile.
+  const languageSwitch = (className: string) => (
+    <span
+      role="group"
+      aria-label={t("nav.switchLanguage")}
+      className={`items-center gap-1 rounded border border-border px-1 py-1 text-sm ${className}`}
+    >
+      <GlobeIcon />
+      {(["en", "vi"] as const).map((code) => (
+        <button
+          key={code}
+          type="button"
+          aria-pressed={locale === code}
+          onClick={() => setLocale(code)}
+          className={`rounded px-1.5 py-0.5 transition-colors ${
+            locale === code
+              ? "bg-surface font-bold text-ink"
+              : "text-neutral-500 hover:text-ink"
+          }`}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </span>
   );
 
   return (
@@ -360,11 +467,26 @@ export default function Header({
               {menuButton("solutions", t("nav.solutions"), true)}
             </li>
             {dropdown("data", t("nav.data"), dataLinks)}
-            {dropdown("insights", t("nav.insights"), insightsLinks)}
+            <li className="relative">
+              {menuButton("insights", t("nav.insights"))}
+              <div
+                hidden={openMenu !== "insights"}
+                aria-hidden={openMenu !== "insights"}
+                className={`absolute top-full left-0 z-50 mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-white shadow-lg ${
+                  openMenu !== "insights" ? "hidden" : ""
+                }`}
+              >
+                {renderLinks(insightsLinks)}
+                {latestSection(() => setOpenMenu(null))}
+              </div>
+            </li>
             {dropdown("company", t("nav.company"), companyLinks)}
           </ul>
         </nav>
 
+        {/* Thanh công cụ theo đúng thứ tự wireframe (báo cáo §1.4):
+            Search | EN/VI | Your Account | AWING Platform. Không còn nút
+            "Nhận dữ liệu" trên header desktop (§1.1). */}
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -375,19 +497,10 @@ export default function Header({
           >
             <SearchIcon />
           </button>
+          {languageSwitch("hidden sm:flex")}
           <div className="hidden sm:block">
             <AuthSession />
           </div>
-          <button
-            type="button"
-            onClick={() => setLocale(target)}
-            title={t("nav.switchLanguage")}
-            aria-label={t("nav.switchLanguage")}
-            className="flex items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-sm text-neutral-500 transition-colors hover:text-ink"
-          >
-            <GlobeIcon />
-            {target === "en" ? "EN" : "VI"}
-          </button>
           <div className="relative hidden sm:block">
             <button
               type="button"
@@ -405,106 +518,56 @@ export default function Header({
               {t("nav.platform")}
               <ChevronIcon open={openMenu === "platform"} />
             </button>
-            {openMenu === "platform" && (
-              <div className="absolute top-full right-0 z-50 mt-2 w-56 rounded-xl border border-border bg-white py-1 shadow-lg">
-                {renderLinks(platformLinks, t("nav.platformSoon"))}
-              </div>
-            )}
+            <div
+              hidden={openMenu !== "platform"}
+              aria-hidden={openMenu !== "platform"}
+              className={`absolute top-full right-0 z-50 mt-2 w-56 rounded-xl border border-border bg-white py-1 shadow-lg ${
+                openMenu !== "platform" ? "hidden" : ""
+              }`}
+            >
+              {renderLinks(platformLinks, t("nav.platformSoon"))}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenLead("header")}
-            className="hidden rounded bg-brand px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-700 sm:block"
-          >
-            {t("nav.getData")}
-          </button>
         </div>
       </div>
 
-      {/* Mega menu Products: 6 cột theo màu sản phẩm (template 07). */}
-      {openMenu === "products" && (
-        <div className="absolute top-full right-0 left-0 border-b border-border bg-white shadow-lg">
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3 xl:grid-cols-6">
-              {PRODUCTS.map((product, index) => {
-                const hex = PRODUCT_HEX[product.color];
-                return (
-                  <div
-                    key={product.slug}
-                    className="border-t-4 pt-4"
-                    style={{ borderColor: hex.base }}
-                  >
-                    <p
-                      className="text-xs font-bold tracking-wide"
-                      style={{ color: hex.dark }}
-                    >
-                      {String(index + 1).padStart(2, "0")} · {product.goal}
-                    </p>
-                    <Link
-                      href={withLocale(`/products/${product.slug}`, locale)}
-                      onClick={() => setOpenMenu(null)}
-                      className="mt-1 block text-sm font-bold text-ink hover:text-brand"
-                    >
-                      {product.name}
-                    </Link>
-                    <p className="mt-1 text-xs leading-5 text-neutral-500">{product.slogan}</p>
-                    <ul className="mt-3 space-y-1.5">
-                      {product.features.map((feature) => (
-                        <li key={feature} className="text-xs text-neutral-500">
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-8 flex flex-col gap-2 border-t border-border pt-4">
-              <Link
-                href={withLocale("/solutions", locale)}
-                onClick={() => setOpenMenu(null)}
-                className="text-sm font-bold text-brand hover:underline"
-              >
-                {t("nav.viewAllSolutions")}
-              </Link>
-              <p className="text-xs leading-5 text-neutral-500">
-                {t("nav.networkNote")}{" "}
-                <Link
-                  href={withLocale("/network", locale)}
-                  onClick={() => setOpenMenu(null)}
-                  className="font-semibold text-brand hover:underline"
+      {/* Mega menu Products: 6 cột theo màu sản phẩm (template 07), mỗi
+          cột list SOLUTIONS dạng link (báo cáo §3.2) thay cho features
+          text. Luôn trong DOM, ẩn khi đóng (§3.1). */}
+      <div
+        hidden={openMenu !== "products"}
+        aria-hidden={openMenu !== "products"}
+        className={`absolute top-full right-0 left-0 border-b border-border bg-white shadow-lg ${
+          openMenu !== "products" ? "hidden" : ""
+        }`}
+      >
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3 xl:grid-cols-6">
+            {PRODUCTS.map((product, index) => {
+              const hex = PRODUCT_HEX[product.color];
+              return (
+                <div
+                  key={product.slug}
+                  className="border-t-4 pt-4"
+                  style={{ borderColor: hex.base }}
                 >
-                  {t("nav.data")}
-                </Link>
-                .
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Mega menu Giải pháp: 7 nhóm theo ngành, derive từ PRODUCTS lúc
-          runtime (xếp theo số lượng giảm dần); ô cuối là link xem tất cả.
-          Nhóm dài nhất 17 link — list dùng leading-[18px] + space-y-0.5
-          (li mặc định kế thừa line-height 24px của body sẽ đẩy panel lên
-          833px, vượt viewport 720) + panel py-6: panel đo thực tế ~645px,
-          đáy ~709px trong viewport 720, không cuộn trong panel. */}
-      {openMenu === "solutions" && (
-        <div className="absolute top-full right-0 left-0 border-b border-border bg-white shadow-lg">
-          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
-              {solutionsByIndustry.map((group) => (
-                <div key={group.industry}>
-                  <Link
-                    href={industryHref(group.industry)}
-                    onClick={() => setOpenMenu(null)}
-                    className="text-sm font-bold text-ink hover:text-brand"
+                  <p
+                    className="text-xs font-bold tracking-wide"
+                    style={{ color: hex.dark }}
                   >
-                    {group.industry} · {group.items.length}
+                    {String(index + 1).padStart(2, "0")} · {product.goal}
+                  </p>
+                  <Link
+                    href={withLocale(`/products/${product.slug}`, locale)}
+                    onClick={() => setOpenMenu(null)}
+                    className="mt-1 block text-sm font-bold text-ink hover:text-brand"
+                  >
+                    {product.name}
                   </Link>
-                  <ul className="mt-2 space-y-0.5 leading-[18px]">
-                    {group.items.map(({ product, solution }) => (
-                      <li key={`${product.slug}/${solution.slug}`}>
+                  <p className="mt-1 text-xs leading-5 text-neutral-500">{product.slogan}</p>
+                  <ul className="mt-3 space-y-1.5">
+                    {product.solutions.map((solution) => (
+                      <li key={solution.slug}>
                         <Link
                           href={solutionHref(product.slug, solution.slug)}
                           onClick={() => setOpenMenu(null)}
@@ -515,19 +578,94 @@ export default function Header({
                       </li>
                     ))}
                   </ul>
+                  {/* 5.1 — Phân biệt sản phẩm 05 Network với trang dữ liệu
+                      /network: cross-link trực tiếp trong cột Network. */}
+                  {product.slug === "network" && (
+                    <Link
+                      href={withLocale("/network", locale)}
+                      onClick={() => setOpenMenu(null)}
+                      className="mt-3 block text-xs font-semibold text-brand hover:underline"
+                    >
+                      {t("nav.viewNetworkData")}
+                    </Link>
+                  )}
                 </div>
-              ))}
+              );
+            })}
+          </div>
+          <div className="mt-8 flex flex-col gap-2 border-t border-border pt-4">
+            <Link
+              href={withLocale("/solutions", locale)}
+              onClick={() => setOpenMenu(null)}
+              className="text-sm font-bold text-brand hover:underline"
+            >
+              {t("nav.viewAllSolutions")}
+            </Link>
+            <p className="text-xs leading-5 text-neutral-500">
+              {t("nav.networkNote")}{" "}
               <Link
-                href={withLocale("/solutions", locale)}
+                href={withLocale("/network", locale)}
                 onClick={() => setOpenMenu(null)}
-                className="flex items-start rounded-xl border border-border bg-surface px-5 py-4 text-sm font-bold text-brand hover:underline"
+                className="font-semibold text-brand hover:underline"
               >
-                {t("sol.emptyFilterReset")}
+                {t("nav.data")}
               </Link>
-            </div>
+              .
+            </p>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* Mega menu Giải pháp: 7 nhóm theo ngành, derive từ PRODUCTS lúc
+          runtime (xếp theo số lượng giảm dần); ô cuối là link xem tất cả.
+          Nhóm dài nhất 17 link — list dùng leading-[18px] + space-y-0.5
+          (li mặc định kế thừa line-height 24px của body sẽ đẩy panel lên
+          833px, vượt viewport 720) + panel py-6: panel đo thực tế ~645px,
+          đáy ~709px trong viewport 720, không cuộn trong panel.
+          Luôn trong DOM, ẩn khi đóng. */}
+      <div
+        hidden={openMenu !== "solutions"}
+        aria-hidden={openMenu !== "solutions"}
+        className={`absolute top-full right-0 left-0 border-b border-border bg-white shadow-lg ${
+          openMenu !== "solutions" ? "hidden" : ""
+        }`}
+      >
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
+            {solutionsByIndustry.map((group) => (
+              <div key={group.industry}>
+                <Link
+                  href={industryHref(group.industry)}
+                  onClick={() => setOpenMenu(null)}
+                  className="text-sm font-bold text-ink hover:text-brand"
+                >
+                  {group.industry} · {group.items.length}
+                </Link>
+                <ul className="mt-2 space-y-0.5 leading-[18px]">
+                  {group.items.map(({ product, solution }) => (
+                    <li key={`${product.slug}/${solution.slug}`}>
+                      <Link
+                        href={solutionHref(product.slug, solution.slug)}
+                        onClick={() => setOpenMenu(null)}
+                        className="text-xs text-neutral-500 hover:text-brand"
+                      >
+                        {solution.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <Link
+              href={withLocale("/solutions", locale)}
+              onClick={() => setOpenMenu(null)}
+              className="flex items-start rounded-xl border border-border bg-surface px-5 py-4 text-sm font-bold text-brand hover:underline"
+            >
+              {t("sol.emptyFilterReset")}
+            </Link>
+          </div>
+        </div>
+      </div>
 
     </header>
       {/* Drawer nằm ngoài <header>: header có backdrop-filter: blur(16px)
@@ -536,26 +674,36 @@ export default function Header({
           viewport, khiến menu mobile chỉ hiện một dải 64px. */}
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={t("nav.menu")} side="left">
         <div className="grid gap-4">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerOpen(false);
-                onOpenSearch();
-              }}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-neutral-500"
-            >
-              <SearchIcon />
-              {t("nav.search")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocale(target)}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-neutral-500"
-            >
-              <GlobeIcon />
-              {target === "en" ? "EN" : "VI"}
-            </button>
+          {/* 4 công cụ đầu drawer (mirror desktop, báo cáo §4.2):
+              Search | EN/VI | Your Account | AWING Platform. */}
+          <div className="grid gap-2">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  onOpenSearch();
+                }}
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-neutral-500"
+              >
+                <SearchIcon />
+                {t("nav.search")}
+              </button>
+              {languageSwitch("flex")}
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex-1">
+                <AuthSession />
+              </div>
+              <button
+                type="button"
+                onClick={openDrawerPlatform}
+                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-neutral-500"
+              >
+                <GridIcon />
+                {t("nav.platform")}
+              </button>
+            </div>
           </div>
           <button
             type="button"
@@ -595,9 +743,15 @@ export default function Header({
                         {product.name}
                       </Link>
                       <ul className="mt-1 space-y-1">
-                        {product.features.map((feature) => (
-                          <li key={feature} className="block py-0.5 text-xs text-neutral-500">
-                            {feature}
+                        {product.solutions.map((solution) => (
+                          <li key={solution.slug}>
+                            <Link
+                              href={solutionHref(product.slug, solution.slug)}
+                              onClick={() => setDrawerOpen(false)}
+                              className="block py-0.5 text-xs text-neutral-500 hover:text-brand"
+                            >
+                              {solution.name}
+                            </Link>
                           </li>
                         ))}
                       </ul>
@@ -648,11 +802,11 @@ export default function Header({
               </div>
             </details>
             {mobileGroup(t("nav.data"), dataLinks)}
-            {mobileGroup(t("nav.insights"), insightsLinks)}
+            {mobileGroup(t("nav.insights"), insightsLinks, {
+              extra: latestSection(() => setDrawerOpen(false)),
+            })}
             {mobileGroup(t("nav.company"), companyLinks)}
-          </div>
-          <div className="border-t border-divider pt-4">
-            <AuthSession />
+            {mobileGroup(t("nav.platform"), platformLinks, { id: "drawer-platform" })}
           </div>
         </div>
       </Drawer>

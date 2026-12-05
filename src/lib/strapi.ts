@@ -65,6 +65,10 @@ export interface StrapiListOptions {
   /** Sắp xếp phía Strapi, vd "publishedDate:desc" — bắt buộc khi chỉ lấy
    * vài mục mới nhất (fetch limit nhỏ rồi sort trong bộ nhớ sẽ sai). */
   sort?: string;
+  /** Đặt true khi gọi từ trong hàm "use cache" — Strapi không tới được
+   * thì ném ApiError luôn, không hoãn prerender bằng connection()
+   * (giống StrapiSingleOptions.inUseCache). */
+  inUseCache?: boolean;
   /** Populate sâu 1 cấp trong dynamic zone / component, vd. ["blocks"]:
    * Strapi chỉ trả component trong DZ khi populate=blocks, còn các
    * repeatable lồng trong đó (items/steps) thì KHÔNG — phải thêm
@@ -228,7 +232,7 @@ function appendPopulate(params: URLSearchParams, populate?: string, deepPopulate
 
 export async function strapiList<T>(
   collection: string,
-  { locale, market, populate, tag, cache, pageSize, page, deepPopulate, sort }: StrapiListOptions,
+  { locale, market, populate, tag, cache, pageSize, page, deepPopulate, sort, inUseCache }: StrapiListOptions,
 ): Promise<T[]> {
   if (!isStrapiConfigured()) return [];
   const params = new URLSearchParams({ locale });
@@ -245,7 +249,7 @@ export async function strapiList<T>(
   try {
     res = await strapiFetch(`${strapiFetchBase()}/api/${collection}?${params}`, init, locale);
   } catch {
-    return throwStrapiUnreachable(locale);
+    return throwStrapiUnreachable(locale, !inUseCache);
   }
   if (!res.ok) {
     throw new ApiError(translate(locale, "api.strapiError", { status: String(res.status) }), res.status);
@@ -820,7 +824,7 @@ export async function fetchAdFormats(locale: Locale = "vi", cache?: StrapiCacheM
   }));
 }
 
-export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsResource[]> {
+export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode, inUseCache = false): Promise<CmsResource[]> {
   const items = await strapiList<StrapiResourceItem>("resources", {
     locale,
     populate: "product,cover",
@@ -828,6 +832,7 @@ export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: 
     cache,
     pageSize: Math.min(limit, 100),
     sort,
+    inUseCache,
   });
   return items.slice(0, limit).map((item) => ({
     title: item.title ?? "",
@@ -842,7 +847,7 @@ export async function fetchResources(locale: Locale = "vi", limit = 100, sort?: 
   }));
 }
 
-export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsEvent[]> {
+export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode, inUseCache = false): Promise<CmsEvent[]> {
   const items = await strapiList<StrapiEventItem>("events", {
     locale,
     populate: "agenda,speakers,slides",
@@ -850,6 +855,7 @@ export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: str
     cache,
     pageSize: Math.min(limit, 100),
     sort,
+    inUseCache,
   });
   return items.slice(0, limit).map((item) => ({
     title: item.title ?? "",
@@ -872,7 +878,7 @@ export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: str
   }));
 }
 
-export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode): Promise<CmsArticle[]> {
+export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode, inUseCache = false): Promise<CmsArticle[]> {
   // Strapi giới hạn pageSize tối đa 100/trang — 118 bài cần đọc 2 trang.
   // Limit nhỏ (vd. showcase ở home chỉ cần 3 bài mới nhất) thì đọc đúng
   // từng đó, không đọc cả 100 rồi cắt trong bộ nhớ.
@@ -887,6 +893,7 @@ export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: s
       pageSize: PAGE,
       page: p,
       sort,
+      inUseCache,
     });
     items.push(...chunk);
     if (chunk.length < PAGE) break;
@@ -978,12 +985,13 @@ export async function fetchGlobal(
 // Strapi hoặc chưa có bài published thì trả danh sách rỗng — giao diện hiện
 // trạng thái rỗng, không tự điền số. Locale đi qua ?locale= để nội dung
 // Strapi đổi theo nút EN/VN (mặc định vi, khớp locale mặc định của Strapi).
-export async function fetchCaseStudies(locale: Locale = "vi", cache?: StrapiCacheMode): Promise<CaseStudy[]> {
+export async function fetchCaseStudies(locale: Locale = "vi", cache?: StrapiCacheMode, inUseCache = false): Promise<CaseStudy[]> {
   const items = await strapiList<StrapiCaseStudyItem>("case-studies", {
     locale,
     populate: "cover",
     tag: "strapi:case-studies",
     cache,
+    inUseCache,
   });
   return items.map((item) => {
     // Strapi v5 trả media dạng phẳng { url }; url tương đối thì ghép host Strapi.
