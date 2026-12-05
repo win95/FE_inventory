@@ -98,7 +98,7 @@ function normProvinceName(s: string): string {
 
 function DeckOverlay({ layers }: { layers: Layer[] }) {
   const overlay = useControl<MapboxOverlay>(
-    () => new MapboxOverlay({ interleaved: true, layers: [] }),
+    () => new MapboxOverlay({ interleaved: false, layers: [] }),
   );
   useEffect(() => {
     overlay.setProps({ layers });
