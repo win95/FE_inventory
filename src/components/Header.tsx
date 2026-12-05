@@ -3,8 +3,9 @@
 // tên, slogan, danh sách SOLUTIONS dạng link + link "View all" và ghi
 // chú Network) + Solutions (mega nhóm THEO NGÀNH, 7 nhóm — quyết định
 // 2026-12-03, commit a727158; mục 3.3 báo cáo mới yêu cầu nhóm theo sản
-// phẩm đã REVERT ngày 2026-12-05 theo lệnh của tran) + Network ▾ |
-// Resources ▾ | Who is ▾, thanh công cụ theo thứ tự
+// phẩm đã REVERT ngày 2026-12-05 theo lệnh của tran; mega chỉ hiện 7 mục
+// ngành, KHÔNG liệt kê từng solution — theo yêu cầu của tran 2026-12-05)
+// + Network ▾ | Resources ▾ | Who is ▾, thanh công cụ theo thứ tự
 // Search | EN/VI | Your Account | AWING Platform. KHÔNG còn nút "Nhận
 // dữ liệu" trên header desktop (CTA chỉ còn ở sticky mobile + in-page +
 // drawer mobile).
@@ -616,12 +617,10 @@ export default function Header({
         </div>
       </div>
 
-      {/* Mega menu Giải pháp: 7 nhóm theo ngành, derive từ PRODUCTS lúc
-          runtime (xếp theo số lượng giảm dần); ô cuối là link xem tất cả.
-          Nhóm dài nhất 17 link — list dùng leading-[18px] + space-y-0.5
-          (li mặc định kế thừa line-height 24px của body sẽ đẩy panel lên
-          833px, vượt viewport 720) + panel py-6: panel đo thực tế ~645px,
-          đáy ~709px trong viewport 720, không cuộn trong panel.
+      {/* Mega menu Giải pháp: chỉ hiện 7 mục ngành (category), KHÔNG liệt
+          kê từng solution — theo yêu cầu của tran 2026-12-05 (mega cũ liệt
+          kê hết 26 solution, nhóm dài nhất 17 link, quá dài). Mỗi mục là
+          link tới /solutions?industry=...; ô cuối là link xem tất cả.
           Luôn trong DOM, ẩn khi đóng. */}
       <div
         hidden={openMenu !== "solutions"}
@@ -631,30 +630,16 @@ export default function Header({
         }`}
       >
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-3 xl:grid-cols-4">
             {solutionsByIndustry.map((group) => (
-              <div key={group.industry}>
-                <Link
-                  href={industryHref(group.industry)}
-                  onClick={() => setOpenMenu(null)}
-                  className="text-sm font-bold text-ink hover:text-brand"
-                >
-                  {group.industry} · {group.items.length}
-                </Link>
-                <ul className="mt-2 space-y-0.5 leading-[18px]">
-                  {group.items.map(({ product, solution }) => (
-                    <li key={`${product.slug}/${solution.slug}`}>
-                      <Link
-                        href={solutionHref(product.slug, solution.slug)}
-                        onClick={() => setOpenMenu(null)}
-                        className="text-xs text-neutral-500 hover:text-brand"
-                      >
-                        {solution.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <Link
+                key={group.industry}
+                href={industryHref(group.industry)}
+                onClick={() => setOpenMenu(null)}
+                className="text-sm font-bold text-ink hover:text-brand"
+              >
+                {group.industry} · {group.items.length}
+              </Link>
             ))}
             <Link
               href={withLocale("/solutions", locale)}
