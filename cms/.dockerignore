@@ -8,3 +8,6 @@ build
 database/*.db
 public/uploads/*
 !public/uploads/.gitkeep
+# Secret local (env theo môi trường, backup) — không bao giờ vào image
+.env*
+!.env.example

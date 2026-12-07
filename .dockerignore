@@ -7,3 +7,7 @@ backend
 .env
 .env.local
 *.db
+# Secret local (env theo môi trường, backup, Secret K8s thật) — không bao giờ vào image
+.env*
+!.env.example
+k8s/secret.*.yaml
