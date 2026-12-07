@@ -1,11 +1,13 @@
 # Strapi trên k8s — Deployment + Service + PVC uploads.
 #
-# - Image `registry.awing.vn/awing-dev/pmo-web-strapi:$BUILD_NUMBER`
-#   (registry riêng của dự án, tag = số build CI): build từ
-#   cms/Dockerfile, CI thay `$BUILD_NUMBER` bằng số thật trước khi
-#   apply (sed trên k8s/all-prod.yaml hoặc all-staging.yaml sau render.py). Pod kéo image bằng
-#   `imagePullSecrets: registry-dev-secret` (Secret tạo tay bằng
-#   kubectl, cùng namespace pmo).
+# - Image `registry.awing.vn/awing-dev/pmo-web-strapi:r2`
+#   (registry riêng của dự án, tag `r2` = bản mới nhất từ nhánh r2):
+#   build tự động bởi workflow `.github/workflows/build-strapi-image.yml`
+#   (chạy khi cms/ đổi trên r2, hoặc chạy tay) rồi push lên registry.
+#   Tag `r2-<sha>` đi kèm để truy vết đúng commit. Deploy KHÔNG cần thay
+#   số build cho Strapi nữa (chỉ FE còn dùng `$BUILD_NUMBER`).
+#   Pod kéo image bằng `imagePullSecrets: registry-dev-secret`
+#   (Secret tạo tay bằng kubectl, cùng namespace pmo).
 # - KHÔNG đặt runAsNonRoot cho Strapi: cms/Dockerfile KHÔNG có USER
 #   (node:24-alpine, WORKDIR /opt/app, CMD `npm run start`) nên image
 #   mặc định chạy root như compose; /opt/app + .tmp thuộc root, chạy
@@ -61,7 +63,7 @@ spec:
         - name: registry-dev-secret
       containers:
         - name: strapi
-          image: registry.awing.vn/awing-dev/pmo-web-strapi:$BUILD_NUMBER
+          image: registry.awing.vn/awing-dev/pmo-web-strapi:r2
           ports:
             - containerPort: 1337
               name: http

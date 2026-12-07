@@ -86,10 +86,11 @@ HEADER_TEMPLATE = """\
 #   (xem huong dan trong k8s/secret.yaml) — file nay KHONG chua Secret.
 # - cert-manager da CAI trong cluster + ClusterIssuer `letsencrypt-prod`
 #   da tao (Ingress dung annotation nay).
-# - Image `registry.awing.vn/awing-dev/pmo-web-fe` /
-#   `registry.awing.vn/awing-dev/pmo-web-strapi`, tag `$BUILD_NUMBER`,
+# - Image FE `registry.awing.vn/awing-dev/pmo-web-fe`, tag `$BUILD_NUMBER`,
 #   phai TON TAI (build + push truoc khi apply; CI thay `$BUILD_NUMBER`
-#   bang so that sau khi render).
+#   bang so that sau khi render). Image Strapi
+#   `registry.awing.vn/awing-dev/pmo-web-strapi:r2` do workflow
+#   build-strapi-image build + push tu dong (tag `r2` = ban moi nhat tu r2).
 # - Secret `registry-dev-secret` tao RIENG bang `kubectl create secret
 #   docker-registry` (server registry.awing.vn, namespace pmo) —
 #   pod keo image qua imagePullSecrets nay.
