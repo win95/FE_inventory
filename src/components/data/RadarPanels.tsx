@@ -6,10 +6,11 @@
 // - B1 (mục 8): chart Lượt tiếp cận theo miền (Bắc/Trung/Nam + tỉ lệ).
 // - B2 (mục 13): ma trận Địa điểm theo loại × miền.
 // - B3 (mục 12): Top đối tác hạ tầng.
-// Guest: views là chỉ số khóa — trend / miền / loại địa điểm / Top tỉnh
-// (B4) / ma trận (B2) / top đối tác (B3) hiện LockedCard, KHÔNG fetch
-// (DataDashboard đã không gọi endpoint khóa). Khóa B2/B3/B4: quyết định
-// 2026-12-04 (views = lead, như B1).
+// Guest: views MỞ cho mọi tầng từ 2026-12-07 (tran đảo quyết định khóa
+// 2026-12-04 CHỈ với metric views): trend / miền / Top tỉnh (B4) / ma
+// trận (B2) / top đối tác (B3) fetch + hiện cho guest như lead (clamp
+// 30 ngày phía server). Chỉ donut loại địa điểm (venue_type = lead)
+// vẫn LockedCard cho guest.
 // View heatmap: thêm bảng mật độ gộp từ ô H3.
 
 "use client";
@@ -252,14 +253,7 @@ export default function RadarPanels({
       ) : null}
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        {tier === "guest" ? (
-          <LockedCard
-            dark
-            title={t("data.trendTitle")}
-            message={t("data.lockedViews")}
-            source="data-overview-trend"
-          />
-        ) : trend ? (
+        {trend ? (
           <div ref={chartRef}>
             <RadarPanel
               title={t("data.trendTitle")}
@@ -358,14 +352,7 @@ export default function RadarPanels({
           </div>
         ) : null}
 
-        {tier === "guest" ? (
-          <LockedCard
-            dark
-            title={t("data.topProvincesTitle")}
-            message={t("data.lockedViews")}
-            source="data-overview-top-provinces"
-          />
-        ) : topProvinces ? (
+        {topProvinces ? (
           <RadarPanel
             title={t("data.topProvincesTitle")}
             subtitle={t("data.topProvincesSubtitle")}
@@ -411,14 +398,7 @@ export default function RadarPanels({
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        {tier === "guest" ? (
-          <LockedCard
-            dark
-            title={t("data.regionTitle")}
-            message={t("data.lockedRegion")}
-            source="data-overview-region"
-          />
-        ) : regionError ? (
+        {regionError ? (
           <section className="rounded-xl border border-red-900/50 bg-red-950/30 p-4">
             <h2 className="text-sm font-semibold text-neutral-100">{t("data.regionTitle")}</h2>
             <p className="mt-2 text-sm text-red-300">{regionError}</p>
@@ -576,14 +556,7 @@ export default function RadarPanels({
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        {tier === "guest" ? (
-          <LockedCard
-            dark
-            title={t("data.matrixTitle")}
-            message={t("data.lockedViews")}
-            source="data-overview-matrix"
-          />
-        ) : matrix ? (
+        {matrix ? (
           <RadarPanel
             title={t("data.matrixTitle")}
             subtitle={`${t("data.matrixSubtitle")} · ${formatDate(categoryMien?.date ?? null, locale)}`}
@@ -663,14 +636,7 @@ export default function RadarPanels({
           </RadarPanel>
         ) : null}
 
-        {tier === "guest" ? (
-          <LockedCard
-            dark
-            title={t("data.topPartnersTitle")}
-            message={t("data.lockedViews")}
-            source="data-overview-top-partners"
-          />
-        ) : topPartners ? (
+        {topPartners ? (
           <RadarPanel
             title={t("data.topPartnersTitle")}
             subtitle={`${t("data.topPartnersSubtitle")} · ${formatDate(topPartners.as_of, locale)}`}

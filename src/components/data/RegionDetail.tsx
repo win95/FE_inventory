@@ -4,7 +4,8 @@
 // client-side qua BFF /api/data (no-store) như trang /network — shell
 // prerender không chứa số liệu theo tier. Tỉnh được giải quyết qua /v1/meta
 // (đủ 34 tỉnh) nên tỉnh chưa có số liệu vẫn mở được (hiện 0), không 404.
-// Venue_type là lead+ (guest thấy LockedCard, không fetch).
+// Venue_type là lead+ (guest thấy LockedCard, không fetch). Views mở
+// cho guest từ 2026-12-07 (B4 + trend fetch cho mọi tầng).
 
 "use client";
 
@@ -23,7 +24,7 @@ import {
 } from "recharts";
 import RadarMap, { type BubbleDatum } from "./RadarMap";
 import TopRows from "./TopRows";
-import LockedCard, { LockIcon } from "./LockedCard";
+import LockedCard from "./LockedCard";
 import { CHART_PALETTE, DataTable } from "./charts";
 import { filterQuery } from "./DataFilters";
 import {
@@ -178,14 +179,14 @@ export default function RegionDetail({ slug }: { slug: string }) {
         setSnapshot(snap);
         setMetaProvince(found);
         // B4 dùng chung với /network (mục 7): rank + views cửa sổ.
-        // views = lead (khóa 2026-12-04): guest KHÔNG fetch.
-        if (tier !== "guest") {
+        // Views mở cho mọi tầng từ 2026-12-07.
+        {
           const prov = await fetchTopProvinces({ from, to, limit: 34 });
           if (cancelled) return;
           setProvinces(prov);
         }
-        // Trend views chỉ lead+ (guest: KHÔNG fetch, panel hiện khóa).
-        if (tier !== "guest") {
+        // Trend views mở cho mọi tầng từ 2026-12-07.
+        {
           const ts = await fetchTimeseries({
             metric: "views",
             from,
@@ -371,60 +372,24 @@ export default function RegionDetail({ slug }: { slug: string }) {
               {snapshot.labels.views ?? t("data.metric")}
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums">
-              {tier === "guest" ? (
-                <>
-                  <LockIcon className="h-4 w-4 shrink-0 text-neutral-500" />
-                  <span>—</span>
-                </>
-              ) : (
-                formatNumber(views, locale)
-              )}
+              {formatNumber(views, locale)}
             </p>
-            {tier === "guest" ? (
-              <p className="mt-0.5 text-[11px] text-neutral-500">
-                {t("data.locked")}
-              </p>
-            ) : null}
           </div>
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">
             <p className="text-xs text-neutral-400">
               {snapshot.labels.places ?? t("data.metric")}
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums">
-              {tier === "guest" ? (
-                <>
-                  <LockIcon className="h-4 w-4 shrink-0 text-neutral-500" />
-                  <span>—</span>
-                </>
-              ) : (
-                formatNumber(places, locale)
-              )}
+              {formatNumber(places, locale)}
             </p>
-            {tier === "guest" ? (
-              <p className="mt-0.5 text-[11px] text-neutral-500">
-                {t("data.locked")}
-              </p>
-            ) : null}
           </div>
           <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3">
             <p className="text-xs text-neutral-400">{t("data.share")}</p>
             <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums">
-              {tier === "guest" ? (
-                <>
-                  <LockIcon className="h-4 w-4 shrink-0 text-neutral-500" />
-                  <span>—</span>
-                </>
-              ) : sharePct !== null ? (
-                `${formatNumber(sharePct, locale, 1)}%`
-              ) : (
-                "—"
-              )}
+              {sharePct !== null
+                ? `${formatNumber(sharePct, locale, 1)}%`
+                : "—"}
             </p>
-            {tier === "guest" ? (
-              <p className="mt-0.5 text-[11px] text-neutral-500">
-                {t("data.locked")}
-              </p>
-            ) : null}
           </div>
         </div>
 
@@ -448,14 +413,7 @@ export default function RegionDetail({ slug }: { slug: string }) {
             />
           </div>
 
-          {tier === "guest" ? (
-            <LockedCard
-              title={t("data.trendTitle")}
-              message={t("data.lockedViews")}
-              source="network-region-trend"
-              dark
-            />
-          ) : trend ? (
+          {trend ? (
             <Panel
               title={t("data.trendTitle")}
               subtitle={trend.label}

@@ -39,7 +39,7 @@ export interface SnapshotResponse {
   window_days: number;
   from: string;
   to: string;
-  /** Lượt xem — chỉ lead+ (guest: field vắng, KHÔNG fetch nội dung khóa). */
+  /** Lượt xem — mở cho mọi tầng từ 2026-12-07. */
   views?: number;
   /** Địa điểm đã tạo tới cuối kỳ (mục 3 bảng chuẩn tran 2026-12-04). */
   places: number;
@@ -334,8 +334,8 @@ export function fetchMeta(locale: string = "vi"): Promise<MetaResponse> {
   return fetchData<MetaResponse>(`/v1/meta${qs({ locale })}`);
 }
 
-/** B1 — breakdown theo miền (mục 8 bảng chuẩn). Chỉ lead+ được xem
-    metric=views: guest KHÔNG gọi (panel hiện LockedCard thay vì fetch). */
+/** B1 — breakdown theo miền (mục 8 bảng chuẩn). metric=views mở cho
+    mọi tầng từ 2026-12-07. */
 export function fetchRegionBreakdown(params: {
   from: string;
   to: string;
@@ -346,8 +346,7 @@ export function fetchRegionBreakdown(params: {
 }
 
 /** B2 — ma trận địa điểm theo loại × miền, 1 ngày (mặc định ngày mới
-    nhất). views = lead (khóa 2026-12-04): guest 403 — FE KHÔNG gọi
-    khi guest (panel hiện LockedCard thay vì fetch). */
+    nhất). Views mở cho mọi tầng từ 2026-12-07. */
 export function fetchPlacesByCategoryMien(
   date?: string,
 ): Promise<CategoryMienResponse> {
@@ -356,8 +355,8 @@ export function fetchPlacesByCategoryMien(
   );
 }
 
-/** B3 — top đối tác hạ tầng (views = lead, khóa 2026-12-04: guest 403
-    — FE KHÔNG gọi khi guest). window_days chỉ 30/90/365
+/** B3 — top đối tác hạ tầng (views mở cho mọi tầng từ 2026-12-07).
+    window_days chỉ 30/90/365
     (đúng 3 cửa sổ đã sync); mặc định 30. */
 export function fetchTopPartners(
   window_days?: number,
@@ -367,8 +366,8 @@ export function fetchTopPartners(
   );
 }
 
-/** B4 — leaderboard tỉnh theo tổng views cửa sổ (views = lead, khóa
-    2026-12-04: guest 403 — FE KHÔNG gọi khi guest).
+/** B4 — leaderboard tỉnh theo tổng views cửa sổ (views mở cho mọi
+    tầng từ 2026-12-07).
     limit=34 lấy đủ 34 tỉnh cho bong bóng bản đồ (mục 6: hexes gộp
     ngưỡng nên có thể thiếu tỉnh nhỏ, B4 không gộp). */
 export function fetchTopProvinces(params: {

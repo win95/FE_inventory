@@ -2,6 +2,8 @@
 // Tỉnh: views, places, tỉ trọng + sparkline xu hướng (fetch
 // timeseries riêng cho tỉnh đó — dữ liệu thật, không bịa). Ô H3: cell +
 // tỉnh + connections/venues. Mobile: bottom sheet. Motion slide-in.
+// Views mở cho guest từ 2026-12-07: tỉnh bấm mở panel thường (kèm
+// sparkline), không còn panel khóa.
 
 "use client";
 
@@ -12,13 +14,12 @@ import { AnimatePresence, motion } from "motion/react";
 import type { MapSelection } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
 import { provinceSlug } from "@/lib/data/province-centroids";
-import type { DataTier, TimeseriesResponse } from "@/lib/data-api";
+import type { TimeseriesResponse } from "@/lib/data-api";
 import { fetchTimeseries } from "@/lib/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
 import { maxOf, minOf } from "@/lib/utils";
 import { useLocale } from "../LocaleProvider";
 import { Button } from "@/components/shadcn-ui/button";
-import LockedCard from "./LockedCard";
 
 function Sparkline({
   points,
@@ -54,22 +55,14 @@ function Sparkline({
 
 export default function RadarDetailPanel({
   selection,
-  lockedSelection,
   from,
   to,
-  tier,
   onFilterProvince,
 }: {
   selection: MapSelection;
-  /** Tỉnh guest vừa bấm trên bản đồ (dữ liệu khóa): panel mở với
-      LockedCard thay vì im lặng không mở. Chỉ tỉnh, không ô H3
-      (guest không thấy lớp H3). */
-  lockedSelection?: MapSelection | null;
   /** from/to hiện tại (cho trend của tỉnh). */
   from: string;
   to: string;
-  /** Tầng hiện tại — guest KHÔNG fetch sparkline views (nội dung khóa). */
-  tier: DataTier;
   /** Lọc timeline theo tỉnh đã chọn (đặt province vào URL). */
   onFilterProvince: (code: string) => void;
 }) {
@@ -87,7 +80,7 @@ export default function RadarDetailPanel({
     selection?.kind === "province" ? selection.code : null;
 
   useEffect(() => {
-    if (!provinceCode || tier === "guest") return;
+    if (!provinceCode) return;
     let cancelled = false;
     (async () => {
       try {
@@ -106,16 +99,11 @@ export default function RadarDetailPanel({
     return () => {
       cancelled = true;
     };
-  }, [provinceCode, from, to, tier]);
+  }, [provinceCode, from, to]);
 
   const shownTrend = trend?.code === provinceCode ? trend.data : null;
 
   const show = detailOpen && selection !== null;
-  const showLocked =
-    detailOpen &&
-    lockedSelection !== null &&
-    lockedSelection !== undefined &&
-    lockedSelection.kind === "province";
   return (
     <AnimatePresence>
       {show && selection ? (
@@ -231,36 +219,6 @@ export default function RadarDetailPanel({
               </Link>
             </div>
           ) : null}
-        </motion.aside>
-      ) : null}
-      {showLocked && lockedSelection && lockedSelection.kind === "province" ? (
-        <motion.aside
-          key="detail-locked"
-          initial={{ x: 320, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: 320, opacity: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="absolute bottom-0 left-0 right-0 z-20 max-h-[55vh] overflow-y-auto rounded-t-xl border border-neutral-700 bg-neutral-950/95 shadow-xl backdrop-blur md:bottom-auto md:left-auto md:right-3 md:top-3 md:max-h-[calc(100%-1.5rem)] md:w-80 md:rounded-xl"
-          aria-label={t("data.radar.detailClose")}
-        >
-          <div className="flex justify-end p-2 pb-0">
-            <button
-              type="button"
-              onClick={clearSelection}
-              className="rounded-md p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
-              aria-label={t("data.radar.detailClose")}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="px-4 pb-4">
-            <LockedCard
-              title={lockedSelection.label}
-              message={t("data.lockedViews")}
-              source="data-detail-province"
-              dark
-            />
-          </div>
         </motion.aside>
       ) : null}
     </AnimatePresence>

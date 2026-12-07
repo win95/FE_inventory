@@ -1,7 +1,7 @@
 // Dải KPI nổi trên bản đồ (hero kiểu Cloudflare Radar) theo bảng chuẩn
 // tran 2026-12-04 15:32 (mục 1–5) — nguồn snapshot views-centric:
-// 1. Lượt tiếp cận (views + growth_pct) — chỉ lead+, guest thấy thẻ khóa
-//    (snapshot của guest không có views, KHÔNG fetch nội dung khóa);
+// 1. Lượt tiếp cận (views + growth_pct) — mở cho mọi tầng từ 2026-12-07
+//    (tran đảo khóa 2026-12-04 chỉ với metric views);
 // 2. Trung bình/ngày + /phút = dòng phụ của thẻ views
 //    (per_minute = per_day / 1440, BE tính sẵn — mục 10 không cần API);
 // 3. Địa điểm phủ sóng (places + places_prev);
@@ -21,7 +21,6 @@ import type {
 } from "@/lib/data-api";
 import { formatNumber } from "@/lib/format";
 import { useLocale } from "../LocaleProvider";
-import { LockIcon } from "./LockedCard";
 
 function ChangePill({ value }: { value: number | null }) {
   const { locale, t } = useLocale();
@@ -50,24 +49,17 @@ function KpiCard({
   value,
   sub,
   change,
-  locked,
 }: {
   label: string;
   value: string;
   sub?: string;
   /** % thay đổi so với kỳ trước (snapshot.growth_pct — BE tính sẵn). */
   change?: number | null;
-  locked?: boolean;
 }) {
-  const { t } = useLocale();
   return (
     <div className="rounded-xl border border-[#222222] bg-[#141414]/80 p-3 backdrop-blur min-w-[148px] shrink-0 snap-start sm:min-w-0">
       <p className="text-[11px] text-neutral-500">
-        {locked ? (
-          <LockIcon className="mr-1 inline h-3 w-3 align-[-1px] text-neutral-400" />
-        ) : null}
         {label}
-        {locked ? ` · ${t("data.locked")}` : null}
       </p>
       <p className="mt-0.5 text-xl font-bold tabular-nums text-neutral-100">
         {value}
@@ -115,21 +107,20 @@ export default function KpiStrip({
 
   return (
     <div className="no-scrollbar flex snap-x gap-2 overflow-x-auto max-sm:pointer-events-auto sm:grid sm:grid-cols-2 xl:grid-cols-4">
-      {snapshot.views !== undefined ? (
-        <KpiCard
-          label={viewsLabel}
-          value={formatNumber(snapshot.views, locale)}
-          sub={`${t("data.perDay", { value: formatNumber(snapshot.per_day, locale) })} · ${t("data.perMinute", { value: formatNumber(snapshot.per_minute, locale, 2) })}`}
-          change={snapshot.growth_pct}
-        />
-      ) : (
-        <KpiCard
-          label={viewsLabel}
-          value="—"
-          sub={t("data.lockedViews")}
-          locked
-        />
-      )}
+      <KpiCard
+        label={viewsLabel}
+        value={
+          snapshot.views !== undefined
+            ? formatNumber(snapshot.views, locale)
+            : "—"
+        }
+        sub={
+          snapshot.views !== undefined
+            ? `${t("data.perDay", { value: formatNumber(snapshot.per_day, locale) })} · ${t("data.perMinute", { value: formatNumber(snapshot.per_minute, locale, 2) })}`
+            : undefined
+        }
+        change={snapshot.growth_pct}
+      />
       <KpiCard
         label={placesLabel}
         value={formatNumber(snapshot.places, locale)}

@@ -3,6 +3,8 @@
 // - Tier: getDataTier() lúc mount (account/lead/guest) — giống trang cũ.
 // - Dữ liệu: fetch qua src/lib/data-api.ts + BFF /api/data (no-store),
 //   KHÔNG fetch nội dung khóa (venue_type/H3 res 7-8 chỉ khi tier cho).
+//   Views MỞ cho guest từ 2026-12-07 (tran đảo khóa 2026-12-04 chỉ
+//   với metric views): B4/B2/B3 + trend/B1 fetch cho mọi tầng.
 // - Store Zustand chỉ giữ UI state (view/layers/selection/sidebar) —
 //   KHÔNG cache dữ liệu API trong store (xem §8.1 mục 4).
 // - Khi tier đổi trong phiên: XÓA dữ liệu theo tier cũ + selection trước
@@ -23,8 +25,6 @@ import RadarPanels from "./RadarPanels";
 import RadarDetailPanel from "./RadarDetailPanel";
 import RadarExplorer from "./RadarExplorer";
 import KpiStrip from "./KpiStrip";
-import { LockIcon } from "./LockedCard";
-import { useOpenLead } from "../LeadContext";
 import { Skeleton } from "@/components/shadcn-ui/skeleton";
 import {
   filterQuery,
@@ -95,17 +95,17 @@ export default function DataDashboard() {
   const [trend, setTrend] = useState<TimeseriesResponse | null>(null);
   // B4 — leaderboard tỉnh (mục 7): nguồn DUY NHẤT cho Top tỉnh + bong
   // bóng bản đồ (mục 6, limit=34 lấy đủ 34 tỉnh — breakdown by=province
-  // gộp ngưỡng nên thiếu tỉnh nhỏ, B4 không gộp). views = lead (khóa
-  // 2026-12-04): guest KHÔNG fetch, panel hiện LockedCard.
+  // gộp ngưỡng nên thiếu tỉnh nhỏ, B4 không gộp). Views mở cho guest
+  // từ 2026-12-07 (đảo khóa 2026-12-04).
   const [topProvinces, setTopProvinces] =
     useState<TopProvincesResponse | null>(null);
   const [venueTypes, setVenueTypes] = useState<BreakdownResponse | null>(null);
-  // B1 — breakdown theo miền (mục 8, chỉ lead+ mới được xem views).
+  // B1 — breakdown theo miền (mục 8, views mở cho mọi tầng).
   const [regionBd, setRegionBd] = useState<BreakdownResponse | null>(null);
-  // B2 — ma trận loại × miền (mục 13, views = lead, khóa 2026-12-04).
+  // B2 — ma trận loại × miền (mục 13, views mở cho mọi tầng).
   const [categoryMien, setCategoryMien] =
     useState<CategoryMienResponse | null>(null);
-  // B3 — top đối tác hạ tầng (mục 12, views = lead, khóa 2026-12-04).
+  // B3 — top đối tác hạ tầng (mục 12, views mở cho mọi tầng).
   const [topPartners, setTopPartners] =
     useState<TopPartnersResponse | null>(null);
   const [hexes, setHexes] = useState<HexesResponse | null>(null);
@@ -213,10 +213,10 @@ export default function DataDashboard() {
   }, [locale]);
 
   // Dữ liệu chính: snapshot cho mọi tầng; B4 (tỉnh) + B2 (ma trận) + B3
-  // (đối tác) + timeseries + B1 (miền) + venue_type theo metric=views
-  // CHỈ khi tier cho (guest: KHÔNG fetch nội dung khóa — panel hiện
-  // LockedCard). Chạy lại khi tier/locale/filters đổi. Việc xóa dữ liệu
-  // tier cũ đã làm ở render-guard trên, effect này chỉ fetch.
+  // (đối tác) + timeseries + B1 (miền) theo metric=views fetch cho MỌI
+  // tầng (views mở cho guest từ 2026-12-07). Chỉ venue_type (lead+)
+  // vẫn gating theo tier. Chạy lại khi tier/locale/filters đổi. Việc
+  // xóa dữ liệu tier cũ đã làm ở render-guard trên, effect này chỉ fetch.
   // Metric connections KHÔNG còn nguồn từ ACM (BE trả rỗng + note) nên
   // mọi fetch ở đây dùng metric=views.
   useEffect(() => {
@@ -236,51 +236,51 @@ export default function DataDashboard() {
         setVenueTypeError(null);
         setRegionError(null);
         setSnapshot(snap);
-        if (tier !== "guest") {
-          const [topProv, matrix, partners] = await Promise.all([
-            fetchTopProvinces({ from, to, limit: 34 }),
-            fetchPlacesByCategoryMien(to),
-            fetchTopPartners(partnerWindow),
+        const [topProv, matrix, partners] = await Promise.all([
+          fetchTopProvinces({ from, to, limit: 34 }),
+          fetchPlacesByCategoryMien(to),
+          fetchTopPartners(partnerWindow),
+        ]);
+        if (cancelled) return;
+        setTopProvinces(topProv);
+        setCategoryMien(matrix);
+        setTopPartners(partners);
+        try {
+          const [ts, regions] = await Promise.all([
+            fetchTimeseries({
+              metric: "views",
+              from,
+              to,
+              region: filters.region || undefined,
+              province: filters.province || undefined,
+              venue_type: filters.venue_type || undefined,
+              granularity,
+            }),
+            fetchRegionBreakdown({
+              from,
+              to,
+              region: filters.region || undefined,
+              province: filters.province || undefined,
+            }),
           ]);
           if (cancelled) return;
-          setTopProvinces(topProv);
-          setCategoryMien(matrix);
-          setTopPartners(partners);
-          try {
-            const [ts, regions] = await Promise.all([
-              fetchTimeseries({
-                metric: "views",
-                from,
-                to,
-                region: filters.region || undefined,
-                province: filters.province || undefined,
-                venue_type: filters.venue_type || undefined,
-                granularity,
-              }),
-              fetchRegionBreakdown({
-                from,
-                to,
-                region: filters.region || undefined,
-                province: filters.province || undefined,
-              }),
-            ]);
-            if (cancelled) return;
-            setTrend(ts);
-            setRegionBd(regions);
-            setRegionError(null);
-          } catch (viewsErr) {
-            if (!cancelled) {
-              setTrend(null);
-              setRegionBd(null);
-              setRegionError(
-                isForbidden(viewsErr)
-                  ? t("data.lockedViews")
-                  : viewsErr instanceof Error
-                    ? viewsErr.message
-                    : t("data.loadFailed"),
-              );
-            }
+          setTrend(ts);
+          setRegionBd(regions);
+          setRegionError(null);
+        } catch (viewsErr) {
+          if (!cancelled) {
+            setTrend(null);
+            setRegionBd(null);
+            setRegionError(
+              isForbidden(viewsErr)
+                ? t("data.lockedViews")
+                : viewsErr instanceof Error
+                  ? viewsErr.message
+                  : t("data.loadFailed"),
+            );
           }
+        }
+        if (tier !== "guest") {
           try {
             const vt = await fetchBreakdown({
               metric: "views",
@@ -308,16 +308,10 @@ export default function DataDashboard() {
             }
           }
         } else {
-          // Guest: B2/B3/B4 + trend/B1/venue_type đều khóa (views = lead)
-          // — không fetch, panel hiện LockedCard.
-          setTopProvinces(null);
-          setCategoryMien(null);
-          setTopPartners(null);
-          setTrend(null);
-          setRegionBd(null);
+          // Guest: venue_type vẫn khóa (lead+) — không fetch, panel
+          // hiện LockedCard.
           setVenueTypes(null);
           setVenueTypeError(null);
-          setRegionError(null);
         }
       } catch (err) {
         if (!cancelled)
@@ -506,28 +500,16 @@ export default function DataDashboard() {
   // /data sẽ vẫn thấy selection cũ (số liệu res 8 chỉ account được
   // xem) nếu không chặn ở đây. Dẫn xuất thuần trong render (không
   // mutate store, không flash: áp dụng ngay từ render đầu tiên, trước
-  // khi tier detection async chạy xong). Tỉnh cũng khóa với guest từ
-  // 2026-12-04 (B4 views = lead): selection tỉnh cũ của lead/account
-  // hiện views + places cho guest nếu không chặn — nên guest ẩn mọi
-  // selection, không chỉ H3.
+  // khi tier detection async chạy xong). Tỉnh MỞ với guest từ
+  // 2026-12-07 (B4 views mở) nên selection tỉnh hiện cho mọi tầng;
+  // chỉ ô H3 vẫn gating (res 7: lead+, res 8: account).
   const shownSelection: MapSelection = useMemo(() => {
     if (!selection) return null;
-    if (tier === "guest") return null;
     if (selection.kind === "province") return selection;
     if (selection.res === 8) return tier === "account" ? selection : null;
+    if (tier === "guest") return null;
     return selection;
   }, [selection, tier]);
-
-  // Guest bấm tỉnh trên bản đồ: click vẫn ghi vào store
-  // (detailOpen=true) nhưng shownSelection null nên panel chi tiết không
-  // mở — đưa tỉnh guest bấm vào RadarDetailPanel để mở panel KHÓA thay
-  // vì im lặng. Tier lấy động như các chỗ khóa khác, không hardcode.
-  const guestProvinceSelection: MapSelection = useMemo(() => {
-    if (tier !== "guest" || !selection) return null;
-    return selection.kind === "province" ? selection : null;
-  }, [tier, selection]);
-
-  const openLead = useOpenLead();
 
   const onSearchProvince = useCallback(
     (code: string) => {
@@ -656,25 +638,10 @@ export default function DataDashboard() {
                 </div>
                 <RadarDetailPanel
                   selection={shownSelection}
-                  lockedSelection={guestProvinceSelection}
                   from={from}
                   to={to}
-                  tier={tier}
                   onFilterProvince={onFilterProvince}
                 />
-                {/* Guest bị khóa B4 nên bản đồ không có bong bóng tỉnh:
-                    hiện gợi ý khóa gọn trên bản đồ (bấm mở form lead),
-                    thay vì để bản đồ trống không dấu hiệu. */}
-                {tier === "guest" && bubbles.length === 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => openLead("data-map-bubbles")}
-                    className="absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-full border border-neutral-700 bg-neutral-950/90 px-3 py-1.5 text-xs font-medium text-neutral-200 shadow-lg hover:bg-neutral-900"
-                  >
-                    <LockIcon className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                    {t("data.mapLocked")}
-                  </button>
-                ) : null}
               </div>
 
               {loading && !snapshot ? (

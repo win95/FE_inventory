@@ -52,18 +52,16 @@ function EmbedPageContent() {
       try {
         const fetches: [Promise<SnapshotResponse>, Promise<TimeseriesResponse | null>] = [
           fetchSnapshot(f.days),
-          // Trend views chỉ lead+ (guest không fetch nội dung khóa).
-          tier !== "guest"
-            ? fetchTimeseries({
-                metric: "views",
-                from,
-                to,
-                region: f.region || undefined,
-                province: f.province || undefined,
-                venue_type: f.venue_type || undefined,
-                granularity: f.days <= 30 ? "day" : f.days <= 90 ? "week" : "month",
-              })
-            : Promise.resolve(null),
+          // Trend views mở cho mọi tầng từ 2026-12-07.
+          fetchTimeseries({
+            metric: "views",
+            from,
+            to,
+            region: f.region || undefined,
+            province: f.province || undefined,
+            venue_type: f.venue_type || undefined,
+            granularity: f.days <= 30 ? "day" : f.days <= 90 ? "week" : "month",
+          }),
         ];
         const [snap, ts] = await Promise.all(fetches);
         if (cancelled) return;
