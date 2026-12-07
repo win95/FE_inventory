@@ -31,3 +31,7 @@ data:
   PORT: "1337"
   # Strapi webhook báo cho BE khi publish (service `be` thuộc BE repo).
   STRAPI_WEBHOOK_URL: "http://be:8000/api/webhooks/strapi"
+  # Strapi sau Ingress (TLS kết thúc ở ingress): URL public + tin X-Forwarded-Proto
+  # để cookie admin Secure và link admin/media đúng domain (cms/config/server.ts).
+  PUBLIC_URL: "https://cms.awing.cloud"
+  IS_PROXIED: "true"

@@ -46,6 +46,8 @@ data:
   HOST: 0.0.0.0
   PORT: '1337'
   STRAPI_WEBHOOK_URL: http://be:8000/api/webhooks/strapi
+  PUBLIC_URL: https://cms.awing.cloud
+  IS_PROXIED: 'true'
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -381,6 +383,16 @@ spec:
             secretKeyRef:
               name: fe-secret
               key: STRAPI_WEBHOOK_SECRET
+        - name: PUBLIC_URL
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: PUBLIC_URL
+        - name: IS_PROXIED
+          valueFrom:
+            configMapKeyRef:
+              name: fe-config
+              key: IS_PROXIED
         readinessProbe:
           tcpSocket:
             port: 1337

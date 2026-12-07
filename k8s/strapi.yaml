@@ -150,6 +150,16 @@ spec:
                 secretKeyRef:
                   name: fe-secret
                   key: STRAPI_WEBHOOK_SECRET
+            - name: PUBLIC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: PUBLIC_URL
+            - name: IS_PROXIED
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: IS_PROXIED
           readinessProbe:
             tcpSocket:
               port: 1337
