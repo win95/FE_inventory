@@ -6,14 +6,13 @@
 #   apply (sed trên k8s/all-prod.yaml hoặc all-staging.yaml sau render.py). Pod kéo image bằng
 #   `imagePullSecrets: registry-dev-secret` (Secret tạo tay bằng
 #   kubectl, cùng namespace pmo).
-# - Chạy non-root (uid 1000): cms/Dockerfile có `USER node` + chown
-#   /opt/app cho node (node:24-alpine có sẵn user node uid 1000) nên
-#   Strapi ghi được .tmp + public/uploads; pod securityContext đặt
-#   runAsUser/runAsGroup/fsGroup 1000 + runAsNonRoot + seccompProfile
-#   RuntimeDefault (giống BE/frontend).
-# - THỨ TỰ DEPLOY: build + push image Strapi MỚI trước rồi mới apply
-#   bundle — image cũ (root-owned /opt/app) chạy bằng uid 1000 sẽ lỗi
-#   permission ở .tmp.
+# - KHÔNG đặt runAsNonRoot cho Strapi: cms/Dockerfile KHÔNG có USER
+#   (node:24-alpine, WORKDIR /opt/app, CMD `npm run start`) nên image
+#   mặc định chạy root như compose; /opt/app + .tmp thuộc root, chạy
+#   non-root sẽ lỗi permission. Hardening non-root là việc riêng, cần
+#   sửa Dockerfile trước (thêm user + chown /opt/app) rồi mới đặt
+#   runAsNonRoot ở đây — đã thử 2026-12-07 (commit 19ce43a) rồi revert
+#   vì deploy dùng image có sẵn (chưa build lại).
 # - Strategy Recreate: PVC uploads là RWO — RollingUpdate sẽ tạo pod mới
 #   trong khi pod cũ vẫn giữ volume, pod mới không mount được.
 # - Probe tcpSocket 1337: KHÔNG giả định Strapi có HTTP health endpoint
@@ -54,11 +53,8 @@ spec:
       labels:
         app: strapi
     spec:
+      # CỐ TÌNH không đặt runAsNonRoot (xem header): image chạy root.
       securityContext:
-        fsGroup: 1000
-        runAsGroup: 1000
-        runAsNonRoot: true
-        runAsUser: 1000
         seccompProfile:
           type: RuntimeDefault
       imagePullSecrets:
@@ -177,12 +173,6 @@ spec:
             limits:
               cpu: 500m
               memory: 1Gi
-          securityContext:
-            runAsNonRoot: true
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
           volumeMounts:
             - name: strapi-uploads
               mountPath: /opt/app/public/uploads
