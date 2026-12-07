@@ -19,6 +19,13 @@ COPY . .
 
 RUN npm run build
 
+# Chạy non-root trên k8s: user `node` (uid 1000) có sẵn trong image
+# node:24-alpine. Chown toàn bộ /opt/app để Strapi ghi được .tmp +
+# public/uploads khi chạy bằng user này (xem k8s/strapi.yaml).
+RUN chown -R node:node /opt/app
+
+USER node
+
 EXPOSE 1337
 
 CMD ["npm", "run", "start"]
