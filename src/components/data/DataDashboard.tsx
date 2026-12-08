@@ -230,16 +230,35 @@ export default function DataDashboard() {
         // về cửa sổ gần nhất.
         const partnerWindow =
           filters.days <= 30 ? 30 : filters.days <= 90 ? 90 : 365;
-        const snap = await fetchSnapshot(filters.days);
+        // Snapshot/B2/B3/B4 theo filter region/province (2026-12-08):
+        // snapshot + B4 thu hẹp thật theo tỉnh; B2 chỉ thu hẹp cột miền
+        // theo region (province không có chiều tỉnh — BE trả note);
+        // B3 toàn quốc (bảng nguồn không có chiều miền/tỉnh — BE trả note).
+        const snap = await fetchSnapshot(filters.days, {
+          region: filters.region,
+          province: filters.province,
+        });
         if (cancelled) return;
         setError(null);
         setVenueTypeError(null);
         setRegionError(null);
         setSnapshot(snap);
         const [topProv, matrix, partners] = await Promise.all([
-          fetchTopProvinces({ from, to, limit: 34 }),
-          fetchPlacesByCategoryMien(to),
-          fetchTopPartners(partnerWindow),
+          fetchTopProvinces({
+            from,
+            to,
+            limit: 34,
+            region: filters.region,
+            province: filters.province,
+          }),
+          fetchPlacesByCategoryMien(to, {
+            region: filters.region,
+            province: filters.province,
+          }),
+          fetchTopPartners(partnerWindow, {
+            region: filters.region,
+            province: filters.province,
+          }),
         ]);
         if (cancelled) return;
         setTopProvinces(topProv);

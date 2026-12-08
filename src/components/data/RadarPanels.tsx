@@ -633,6 +633,9 @@ export default function RadarPanels({
                 </table>
               </div>
             )}
+            {categoryMien?.note ? (
+              <p className="mt-2 text-xs text-neutral-500">{categoryMien.note}</p>
+            ) : null}
           </RadarPanel>
         ) : null}
 
@@ -691,6 +694,9 @@ export default function RadarPanels({
                 ))}
               </ol>
             )}
+            {topPartners.note ? (
+              <p className="mt-2 text-xs text-neutral-500">{topPartners.note}</p>
+            ) : null}
           </RadarPanel>
         ) : null}
 
