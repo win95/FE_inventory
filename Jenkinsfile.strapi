@@ -1,0 +1,60 @@
+// Jenkinsfile.strapi — Build image Strapi (cms/Dockerfile) roi push len
+// registry rieng (registry.awing.vn).
+//
+// Vi sao can job rieng: pipeline K8s chinh chi build 1 Dockerfile (FE);
+// Strapi build o day de khoi sua pipeline chinh. Tag: `r2` (luon la ban
+// moi nhat tu r2) + `r2-<sha>` (bat bien de truy vet). Manifest
+// k8s/strapi.yaml dung tag `r2` nen deploy khong can thay so build.
+//
+// Cai dat job Jenkins (1 lan):
+//   - Job kieu Pipeline, Definition: "Pipeline script from SCM",
+//     SCM: repo FE_inventory, Branch: r2, Script Path: Jenkinsfile.strapi.
+//   - Agent chay job phai co Docker (job build image FE/BE hien tai
+//     cua anh da co Docker — dung agent do).
+//   - Tao credential Username/Password trong Jenkins voi ID:
+//       registry-awing-credentials (tai khoan registry.awing.vn).
+//     Neu da co credential registry khac thi doi `credentialsId` ben duoi.
+//   - Chay tay lan dau (Build Now) de image `r2` xuat hien; cac lan sau
+//     stage chi chay khi cms/ doi (when { changeset 'cms/**' }) — ap
+//     dung voi Multibranch Pipeline; job Pipeline thuong van chay du
+//     (lan dau khong co baseline de so sanh).
+//   - Neu Jenkins cua anh keo code tu GitLab thi repo nay phai duoc
+//     mirror sang GitLab, hoac job tro ve URL GitHub cua repo.
+pipeline {
+  agent any
+
+  environment {
+    REGISTRY = 'registry.awing.vn'
+    IMAGE = 'registry.awing.vn/awing-dev/pmo-web-strapi'
+  }
+
+  stages {
+    stage('Build & Push') {
+      when { changeset 'cms/**' }
+      steps {
+        script {
+          env.SHORT_SHA = env.GIT_COMMIT.take(7)
+        }
+        withCredentials([usernamePassword(
+          credentialsId: 'registry-awing-credentials',
+          usernameVariable: 'REGISTRY_USER',
+          passwordVariable: 'REGISTRY_PASS'
+        )]) {
+          sh '''
+            set -e
+            echo "$REGISTRY_PASS" | docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+            docker build -f cms/Dockerfile -t "$IMAGE:r2" -t "$IMAGE:r2-$SHORT_SHA" cms
+            docker push "$IMAGE:r2"
+            docker push "$IMAGE:r2-$SHORT_SHA"
+          '''
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      sh 'docker logout "$REGISTRY" || true'
+    }
+  }
+}
