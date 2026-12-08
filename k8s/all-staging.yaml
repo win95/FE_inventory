@@ -295,7 +295,7 @@ spec:
       - name: registry-dev-secret
       containers:
       - name: strapi
-        image: registry.awing.vn/awing-dev/pmo-web-strapi:r2
+        image: registry.awing.vn/awing-dev/pmo-web-strapi:$BUILD_NUMBER
         ports:
         - containerPort: 1337
           name: http
