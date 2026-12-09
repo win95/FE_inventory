@@ -233,7 +233,8 @@ export default function DataDashboard() {
         // Snapshot/B2/B3/B4 theo filter region/province (2026-12-08):
         // snapshot + B4 thu hẹp thật theo tỉnh; B2 chỉ thu hẹp cột miền
         // theo region (province không có chiều tỉnh — BE trả note);
-        // B3 toàn quốc (bảng nguồn không có chiều miền/tỉnh — BE trả note).
+        // B3 thu hẹp theo region/province như snapshot/B4 (BE cộng
+        // views/places theo tỉnh, xếp hạng lại top 10).
         const snap = await fetchSnapshot(filters.days, {
           region: filters.region,
           province: filters.province,
@@ -647,13 +648,22 @@ export default function DataDashboard() {
                 />
                 {/* Dải KPI nổi trên bản đồ (hero kiểu Radar).
                     pointer-events-none để kéo/zoom bản đồ bên dưới vẫn
-                    được; khi panel chi tiết mở thì dải co lại tránh bị che. */}
+                    được; khi panel chi tiết mở thì dải co lại tránh bị che.
+                    Note của snapshot (vd partners null khi cửa sổ ≠
+                    30/90/365 hoặc khi lọc miền/tỉnh) hiện ngay dưới dải
+                    KPI — cùng pattern text-xs như các panel khác, thêm
+                    nền mờ như thẻ KPI để đọc được trên nền bản đồ. */}
                 <div
                   className={`pointer-events-none absolute left-3 top-3 z-10 ${
                     shownSelection ? "right-3 md:right-[21.5rem]" : "right-3"
                   }`}
                 >
                   <KpiStrip meta={meta} snapshot={snapshot} />
+                  {snapshot?.note ? (
+                    <p className="mt-2 rounded-xl border border-[#222222] bg-[#141414]/80 px-3 py-2 text-xs text-neutral-500 backdrop-blur">
+                      {snapshot.note}
+                    </p>
+                  ) : null}
                 </div>
                 <RadarDetailPanel
                   selection={shownSelection}

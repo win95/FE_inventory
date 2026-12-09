@@ -168,8 +168,8 @@ export interface TopPartnersResponse {
   window_days: number;
   as_of: string;
   partners: TopPartner[];
-  /** B3 là chỉ số toàn quốc (bảng nguồn không có chiều miền/tỉnh) —
-      BE trả note khi lọc region/province. */
+  /** B3 thu hẹp theo region/province (BE cộng views/places theo tỉnh,
+      xếp hạng lại top 10); không lọc = toàn quốc. BE trả note khi lọc. */
   note?: string;
 }
 
@@ -296,8 +296,9 @@ function qs(params: Record<string, string | number | undefined>): string {
 }
 
 /** Snapshot KPI (views/places/partners/provinces). region/province thu
-    hẹp views/places/provinces_covered theo tỉnh trong phạm vi; partners
-    là chỉ số toàn quốc nên khi lọc trả null + note (BE). */
+    hẹp views/places/provinces_covered/partners theo tỉnh trong phạm vi
+    (partners = distinct workspace từ dữ liệu top đối tác theo tỉnh,
+    chỉ có cho cửa sổ 30/90/365; partners_prev khi lọc trả null — BE). */
 export function fetchSnapshot(
   days?: number,
   opts?: { region?: string; province?: string },
@@ -374,9 +375,9 @@ export function fetchPlacesByCategoryMien(
 
 /** B3 — top đối tác hạ tầng (views mở cho mọi tầng từ 2026-12-07).
     window_days chỉ 30/90/365
-    (đúng 3 cửa sổ đã sync); mặc định 30. region/province được nhận
-    nhưng bảng nguồn không có chiều miền/tỉnh nên số liệu vẫn toàn
-    quốc — BE trả note. */
+    (đúng 3 cửa sổ đã sync); mặc định 30. region/province thu hẹp theo
+    tỉnh trong phạm vi (BE cộng views/places theo tỉnh, xếp hạng lại
+    top 10); không lọc = toàn quốc. BE trả note khi lọc. */
 export function fetchTopPartners(
   window_days?: number,
   opts?: { region?: string; province?: string },
