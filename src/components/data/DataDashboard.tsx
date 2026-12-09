@@ -400,7 +400,6 @@ export default function DataDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needHexes, effRes, to, filters.region, filters.province]);
 
-<<<<<<< Updated upstream
   // Culture Points: chỉ khi layer bật (pattern như hexes — không fetch
   // khi layer tắt). Không phụ thuộc days/view: endpoint không có cửa sổ
   // thời gian; region/province/culture_type thu hẹp theo filter. Mở cho
@@ -444,9 +443,6 @@ export default function DataDashboard() {
   // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
   // ngưỡng như hexes/breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
   // vào `other` ở 2 nguồn kia và biến khỏi bản đồ).
-=======
-  // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp ngưỡng như hexes/breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi vào `other` ở 2 nguồn kia và biến khỏi bản đồ).
->>>>>>> Stashed changes
   const totalTopViews = useMemo(
     () => (topProvinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
     [topProvinces],
