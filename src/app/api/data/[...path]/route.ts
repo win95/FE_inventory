@@ -30,8 +30,7 @@ const ALLOWED_RESOURCES = new Set([
   // Culture Points (Wikidata, CC0) — GET /v1/culture-points, mở cho guest.
   "culture-points",
 ]);
-// Mỗi segment chỉ chữ/số/-/_ — Next đã decode params nên "..%2f" thành
-// "../" trong segment; chặn để không thoát khỏi allowlist (path traversal).
+// Mỗi segment chỉ chữ/số/-/_ — Next đã decode params nên "..%2f" thành "../" trong segment; chặn để không thoát khỏi allowlist (path traversal).
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
 
 export async function GET(
@@ -65,8 +64,7 @@ export async function GET(
   const target = `${BACKEND_URL}/${path.map((seg) => encodeURIComponent(seg)).join("/")}${url.search}`;
   const headers = new Headers();
   headers.set("accept", "application/json");
-  // Lead token do client gửi kèm thắng cookie session (client chỉ gửi
-  // lead token khi không có session hợp lệ — account cao hơn lead).
+  // Lead token do client gửi kèm thắng cookie session (client chỉ gửi lead token khi không có session hợp lệ — account cao hơn lead).
   const auth = request.headers.get("authorization");
   if (auth) {
     headers.set("authorization", auth);

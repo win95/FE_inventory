@@ -1,7 +1,4 @@
-// Render richtext Strapi v5 (validate dạng string, các đoạn cách nhau bằng
-// dòng trống) + mục lục tự động từ tiêu đề dòng (FE 34).
-// Nội dung seed R1 chỉ có đoạn văn nên mục lục thường trống — tiêu đề chỉ
-// xuất hiện khi biên tập viên viết dòng bắt đầu bằng "## " trong Strapi.
+// Render richtext Strapi v5 (validate dạng string, các đoạn cách nhau bằng dòng trống) + mục lục tự động từ tiêu đề dòng (FE 34). Nội dung seed R1 chỉ có đoạn văn nên mục lục thường trống — tiêu đề chỉ xuất hiện khi biên tập viên viết dòng bắ
 export interface Heading {
   id: string;
   level: number;
@@ -45,8 +42,7 @@ export default function RichText({ text }: { text: string }) {
         const line = para.trim();
         const m = /^(#{1,3})\s+(.+)$/.exec(line);
         if (m) {
-          // Giữ đúng thứ bậc heading (# → h1, ## → h2, ### → h3) thay vì
-          // render mọi cấp thành h2; id lấy từ extractHeadings để khớp mục lục.
+          // Giữ đúng thứ bậc heading (# → h1, ## → h2, ### → h3) thay vì render mọi cấp thành h2; id lấy từ extractHeadings để khớp mục lục.
           const heading = headings[headingIndex++];
           const Tag = `h${m[1].length}` as "h1" | "h2" | "h3";
           const size =

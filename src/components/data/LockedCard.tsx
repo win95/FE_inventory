@@ -7,8 +7,8 @@
 import { useOpenLead } from "../LeadContext";
 import { useLocale } from "../LocaleProvider";
 
-/** Icon ổ khóa nhỏ dùng chung cho các chỗ khóa (thẻ KPI, thẻ số trang
-    tỉnh, chip gợi ý trên bản đồ) — cùng SVG với LockedCard. */
+/** Icon ổ khóa nhỏ dùng chung cho các chỗ khóa (thẻ KPI, thẻ số trang */
+
 export function LockIcon({ className }: { className?: string }) {
   return (
     <svg

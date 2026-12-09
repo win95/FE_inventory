@@ -79,10 +79,7 @@ export default function RadarExplorer({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Metric mặc định: views (chỉ còn nguồn từ ACM — connections trả
-  // rỗng + note). Khóa theo meta.min_tier của BE (views mở cho guest
-  // từ 2026-12-07 nên chip views không còn khóa; connections_per_venue
-  // vẫn khóa với guest).
+  // Metric mặc định: views (chỉ còn nguồn từ ACM — connections trả rỗng + note). Khóa theo meta.min_tier của BE (views mở cho guest từ 2026-12-07 nên chip views không còn khóa; connections_per_venue vẫn khóa với guest).
   const metric = searchParams.get("metric") ?? "views";
   const by = (searchParams.get("by") ?? "province") as Dimension;
   const chart = (searchParams.get("chart") ?? "line") as ChartType;

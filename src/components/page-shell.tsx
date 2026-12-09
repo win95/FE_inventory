@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 
-// Khung trang tĩnh / trang chi tiết chưa có template riêng.
-// Header là sticky (chiếm chỗ trong flow) nên không cần bù pt-24; chỉ
-// cần typography và khoảng cách đủ để H1 không còn là chữ mặc định
-// trình duyệt nằm sát mép, trông như trang trống.
+// Khung trang tĩnh / trang chi tiết chưa có template riêng. Header là sticky (chiếm chỗ trong flow) nên không cần bù pt-24; chỉ cần typography và khoảng cách đủ để H1 không còn là chữ mặc định trình duyệt nằm sát mép, trông như trang trống.
 export function PageShell({
   title,
   children,

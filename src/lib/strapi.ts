@@ -18,11 +18,7 @@ import type { CaseStudy, CmsCustomer, CmsFaq, CmsGlobal, CmsJob, CmsPartner } fr
 export const STRAPI_BASE_URL =
   process.env.NEXT_PUBLIC_STRAPI_URL?.replace(/\/$/, "") ?? "";
 
-// Địa chỉ gọi API Strapi. Phía server (SSR trong container Docker) thì
-// localhost:1337 là chính container frontend, không tới được Strapi — dùng
-// STRAPI_INTERNAL_URL (vd http://strapi:1337 trong docker compose) nếu có.
-// URL media dựng từ base này rồi phục vụ qua /_next/image — trình duyệt
-// không gọi thẳng Strapi.
+// Địa chỉ gọi API Strapi. Phía server (SSR trong container Docker) thì localhost:1337 là chính container frontend, không tới được Strapi — dùng STRAPI_INTERNAL_URL (vd http://strapi:1337 trong docker compose) nếu có. URL media dựng từ base nà
 function strapiFetchBase(): string {
   if (typeof window === "undefined") {
     const internal = process.env.STRAPI_INTERNAL_URL?.replace(/\/$/, "");
@@ -39,9 +35,8 @@ export interface StrapiListResponse<T> {
   data?: T[];
 }
 
-/** Chế độ cache của fetch Strapi: "force-cache" cho trang tĩnh (đọc qua
- * Next Data Cache, làm mới bằng tag khi publish), "no-store" cho trang
- * động (đọc mới mỗi request). Không đặt thì giữ mặc định của Next. */
+/** Chế độ cache của fetch Strapi: "force-cache" cho trang tĩnh (đọc qua */
+
 export type StrapiCacheMode = "force-cache" | "no-store";
 
 export interface StrapiListOptions {
@@ -52,55 +47,33 @@ export interface StrapiListOptions {
   populate?: string;
   /** Tag cache cho revalidate, vd "strapi:case-studies". Chỉ có tác dụng phía server. */
   tag?: string;
-  /** Chế độ cache của fetch (xem StrapiCacheMode). Đặt "force-cache"
-   * thì fetch còn gắn `next.revalidate = 3600` (profile `content` trong
-   * next.config.ts) để làm mới nền mỗi giờ — tag invalidation khi publish
-   * vẫn là cơ chế làm mới chính. */
+  /** Chế độ cache của fetch (xem StrapiCacheMode). Đặt "force-cache" */
+
   cache?: StrapiCacheMode;
   /** Số mục tối đa (mặc định Strapi là 25 — phải đặt rõ cho danh sách dài, vd. 118 bài News). */
   pageSize?: number;
-  /** Trang (mặc định 1). Strapi giới hạn pageSize tối đa 100 nên danh sách
-   * dài (118 bài News) phải đọc nhiều trang rồi nối lại. */
+  /** Trang (mặc định 1). Strapi giới hạn pageSize tối đa 100 nên danh sách */
+
   page?: number;
-  /** Sắp xếp phía Strapi, vd "publishedDate:desc" — bắt buộc khi chỉ lấy
-   * vài mục mới nhất (fetch limit nhỏ rồi sort trong bộ nhớ sẽ sai). */
+  /** Sắp xếp phía Strapi, vd "publishedDate:desc" — bắt buộc khi chỉ lấy */
+
   sort?: string;
-  /** Đặt true khi gọi từ trong hàm "use cache" — Strapi không tới được
-   * thì ném ApiError luôn, không hoãn prerender bằng connection()
-   * (giống StrapiSingleOptions.inUseCache). */
+  /** Đặt true khi gọi từ trong hàm "use cache" — Strapi không tới được */
+
   inUseCache?: boolean;
-  /** Populate sâu 1 cấp trong dynamic zone / component, vd. ["blocks"]:
-   * Strapi chỉ trả component trong DZ khi populate=blocks, còn các
-   * repeatable lồng trong đó (items/steps) thì KHÔNG — phải thêm
-   * populate[blocks][populate]=* thì items/steps mới về. */
+  /** Populate sâu 1 cấp trong dynamic zone / component, vd. ["blocks"]: */
+
   deepPopulate?: string[];
 }
 
-// --- Single-flight + circuit breaker + timeout cho fetch Strapi -----------
-// (P0 K8s FE + cache, §6.2/§6.3 thiết kế). Đặt ở đây — không đặt trong
-// cache handler — vì handler không gọi origin: mọi lần đọc Strapi đều đi
-// qua strapiFetch dưới đây nên gộp + ngắt mạch ở đây là đủ.
-//
-// - Single-flight: nhiều request đồng thời cùng URL chỉ tạo 1 HTTP request
-//   thật, còn lại chờ chung kết quả (body đọc 1 lần rồi chia nhau qua
-//   Response mới dựng từ text).
-// - Circuit breaker: lỗi mạng/timeout/5xx liên tiếp thì ngừng gọi Strapi
-//   một lúc — tầng cache phục vụ bản cũ (hoặc trang hiện lỗi) thay vì treo
-//   chờ Strapi. 4xx không tính là lỗi mạch (404 single = "chưa có nội
-//   dung", không phải Strapi chết).
-// - Timeout: fetch Strapi quá 10 giây (env STRAPI_FETCH_TIMEOUT_MS) thì
-//   hủy — request không được treo theo Strapi chậm.
+// (P0 K8s FE + cache, §6.2/§6.3 thiết kế). Đặt ở đây — không đặt trong cache handler — vì handler không gọi origin: mọi lần đọc Strapi đều đi qua strapiFetch dưới đây nên gộp + ngắt mạch ở đây là đủ. - Single-flight: nhiều request đồng thời c
 const STRAPI_FETCH_TIMEOUT_MS = Number(process.env.STRAPI_FETCH_TIMEOUT_MS ?? 10000) || 10000;
 const BREAKER_FAILURE_THRESHOLD = 5; // Lỗi liên tiếp thì mở mạch.
 const BREAKER_COOLDOWN_MS = 30000; // Mở 30 giây rồi cho 1 request thử lại.
 const inflightStrapiFetch = new Map<string, Promise<{ status: number; text: string }>>();
 const strapiBreaker = { failures: 0, open: false, openedAt: 0, halfOpen: false };
 
-// Đo cooldown bằng performance.now() (đồng hồ đơn điệu), KHÔNG dùng
-// Date.now(): với cacheComponents, Date.now() trong lúc prerender (vd. build
-// Docker không tới được Strapi → mạch mở) làm `next build` lỗi
-// "blocking-prerender-current-time". Cooldown chỉ cần khoảng thời gian
-// tương đối nên performance.now() đúng ngữ nghĩa hơn.
+// Đo cooldown bằng performance.now() (đồng hồ đơn điệu), KHÔNG dùng Date.now(): với cacheComponents, Date.now() trong lúc prerender (vd. build Docker không tới được Strapi → mạch mở) làm `next build` lỗi "blocking-prerender-current-time". Coo
 function breakerNow(): number {
   return performance.now();
 }
@@ -138,12 +111,8 @@ function noteStrapiFailure(): void {
   }
 }
 
-/**
- * Fetch Strapi qua single-flight + circuit breaker + timeout. Trả về
- * Response thật (dựng từ text đã đọc) để caller dùng như cũ (status,
- * ok, json()). Mạch đang mở thì throw ApiError strapiUnreachable ngay
- * (caller đã bắt lỗi này sẵn) — không gọi Strapi.
- */
+/** Fetch Strapi qua single-flight + circuit breaker + timeout. Trả về */
+
 async function strapiFetch(url: string, init: RequestInit, locale: Locale): Promise<Response> {
   // Request giống hệt đang chạy thì chờ chung, kể cả khi mạch vừa mở.
   const cacheMode = (init as { cache?: string }).cache ?? "";
@@ -179,15 +148,8 @@ async function strapiFetch(url: string, init: RequestInit, locale: Locale): Prom
   }
 }
 
-/**
- * Strapi không tới được → ném ApiError strapiUnreachable. Riêng lúc
- * prerender (vd. `docker compose build`: container build không tới được
- * Strapi), trước khi ném thì gọi connection() để Next hoãn trang sang
- * request-time (shell = [locale]/loading.tsx) thay vì làm build lỗi hoặc
- * nướng trang lỗi vào bản tĩnh. Ngoài prerender connection() resolve ngay
- * (request thường) hoặc throw (trong "use cache"/generateStaticParams) —
- * cả hai trường hợp đều rơi xuống throw ApiError như cũ.
- */
+/** Strapi không tới được → ném ApiError strapiUnreachable. Riêng lúc */
+
 async function throwStrapiUnreachable(locale: Locale, defer = true): Promise<never> {
   // defer=false khi caller chạy trong "use cache" (Next cấm connection()
   // ở đó và báo lỗi build kể cả khi bắt exception).
@@ -213,10 +175,8 @@ function strapiNextOptions(
 }
 
 
-/** Ghi tham số populate vào query. Strapi KHÔNG cho trộn 2 dạng populate
- * (chuỗi "a,b" + object "populate[x][populate]=*") trong cùng 1 request
- * (400 ValidationError) — nên khi có deepPopulate thì mọi mục đều dùng
- * dạng object: populate[a]=* và populate[blocks][populate]=*. */
+/** Ghi tham số populate vào query. Strapi KHÔNG cho trộn 2 dạng populate */
+
 function appendPopulate(params: URLSearchParams, populate?: string, deepPopulate?: string[]) {
   if (deepPopulate && deepPopulate.length > 0) {
     // Mọi mục đều dùng dạng populate[x][populate]=* — trộn với dạng
@@ -269,17 +229,16 @@ interface StrapiCaseStudyItem {
 }
 
 /** URL tuyệt đối cho media Strapi (url tương đối thì ghép host Strapi). */
-/** Đoạn đầu của richtext dạng string — dùng làm tóm tắt khi schema không có
- * trường summary (Article/Event). Richtext Strapi v5 validate dạng string,
- * các đoạn cách nhau bằng dòng trống. */
+/** Đoạn đầu của richtext dạng string — dùng làm tóm tắt khi schema không có */
+
 export function richTextExcerpt(text: string | null | undefined): string {
   if (!text) return "";
   const first = text.split(/\n\s*\n/)[0]?.trim() ?? "";
   return first.replace(/^#+\s*/, "");
 }
 
-/** Đưa URL media Strapi về host công khai (NEXT_PUBLIC_STRAPI_URL) khi CMS/API
- *  trả hostname nội bộ Docker (`strapi`) hoặc STRAPI_INTERNAL_URL. */
+/** Đưa URL media Strapi về host công khai (NEXT_PUBLIC_STRAPI_URL) khi CMS/API */
+
 function toPublicStrapiMediaUrl(abs: string): string {
   const pub = STRAPI_BASE_URL;
   if (!pub) return abs;
@@ -307,10 +266,8 @@ export function strapiMediaUrl(url: string | null | undefined): string | null {
   return toPublicStrapiMediaUrl(url);
 }
 
-/** URL đưa vào next/image. Trình duyệt chỉ tải /_next/image (same-origin,
- *  khớp CSP img-src 'self'). Bên trong Docker, optimizer phải fetch file
- *  qua STRAPI_INTERNAL_URL — localhost:1337 trong container frontend là
- *  chính Next, không phải Strapi. */
+/** URL đưa vào next/image. Trình duyệt chỉ tải /_next/image (same-origin, */
+
 export function cmsImageSrc(url: string | null | undefined): string | null {
   const abs =
     url && url.startsWith("http")
@@ -340,22 +297,17 @@ export function cmsImageSrc(url: string | null | undefined): string | null {
   return abs;
 }
 
-// --- Fetch theo slug / single type (R1-3) ----------------------------------
 
 export interface StrapiSingleOptions {
   locale: Locale;
   populate?: string;
   tag?: string;
   deepPopulate?: string[];
-  /** Mặc định fetch không cache (trang động đọc mới mỗi request). Đặt
-   * "force-cache" khi fetch chạy trong layout/trang tĩnh — nếu không,
-   * cacheComponents cấm prerender vì gặp dữ liệu không cache (lỗi build
-   * ở /advertisers khi layout đọc Global). Tag vẫn cho revalidateTag
-   * xóa cache khi Strapi publish (BE 8). Đặt "force-cache" thì fetch còn
-   * gắn `next.revalidate = 3600` (xem StrapiListOptions.cache). */
+  /** Mặc định fetch không cache (trang động đọc mới mỗi request). Đặt */
+
   cache?: StrapiCacheMode;
-  /** Đặt true khi gọi từ trong hàm "use cache" — Strapi không tới được
-   * thì ném ApiError luôn, không hoãn prerender bằng connection(). */
+  /** Đặt true khi gọi từ trong hàm "use cache" — Strapi không tới được */
+
   inUseCache?: boolean;
 }
 
@@ -414,7 +366,6 @@ export async function strapiBySlug<T>(
   return body.data?.[0] ?? null;
 }
 
-// --- Kiểu thô của Strapi (dynamic zone giữ nguyên __component) -------------
 
 export interface StrapiDzBlock {
   __component?: string;
@@ -554,7 +505,6 @@ interface StrapiGlobalItem {
   offices?: { city?: string; address?: string; phone?: string }[];
 }
 
-// --- Map dynamic-zone blocks sang kiểu Block của BlockRenderer -------------
 // Các block opportunity/solutions/how-to-plan/showcase KHÔNG có trường
 // title trong schema Strapi — tiêu đề lấy từ i18n ở nơi gọi (titles).
 // Block lạ thì bỏ qua (không render khung "chưa hỗ trợ" trên trang thật).
@@ -630,9 +580,7 @@ export function mapStrapiBlocks(dz: StrapiDzBlock[] | undefined, titles: BlockTi
         break;
       case "blocks.block-media": {
         const file = b.file as { url?: string; alternativeText?: string } | null | undefined;
-        // URL cho next/image — xử lý ở tầng parse (server) thay vì chỗ
-        // render: BlocksBare là client component, gọi cmsImageSrc trong
-        // render sẽ lệch URL nội bộ/public khi có STRAPI_INTERNAL_URL.
+        // URL cho next/image — xử lý ở tầng parse (server) thay vì chỗ render: BlocksBare là client component, gọi cmsImageSrc trong render sẽ lệch URL nội bộ/public khi có STRAPI_INTERNAL_URL.
         const src = cmsImageSrc(file?.url);
         if (src) {
           out.push({
@@ -673,8 +621,8 @@ export function mapStrapiBlocks(dz: StrapiDzBlock[] | undefined, titles: BlockTi
   return out;
 }
 
-/** Gắn tiêu đề i18n cho các block đã map (trang chi tiết gọi sau fetch,
- * vì tiêu đề theo locale của trang, không nằm trong dữ liệu Strapi). */
+/** Gắn tiêu đề i18n cho các block đã map (trang chi tiết gọi sau fetch, */
+
 export function applyBlockTitles(blocks: Block[], titles: BlockTitles): Block[] {
   return blocks.map((b) => {
     if (b.type === "opportunity" && titles.opportunity) return { ...b, title: titles.opportunity };
@@ -685,7 +633,6 @@ export function applyBlockTitles(blocks: Block[], titles: BlockTitles): Block[] 
   });
 }
 
-// --- Fetchers R1-3 ----------------------------------------------------------
 
 import type {
   AdFormatType,
@@ -879,9 +826,7 @@ export async function fetchEvents(locale: Locale = "vi", limit = 100, sort?: str
 }
 
 export async function fetchArticles(locale: Locale = "vi", limit = 100, sort?: string, cache?: StrapiCacheMode, inUseCache = false): Promise<CmsArticle[]> {
-  // Strapi giới hạn pageSize tối đa 100/trang — 118 bài cần đọc 2 trang.
-  // Limit nhỏ (vd. showcase ở home chỉ cần 3 bài mới nhất) thì đọc đúng
-  // từng đó, không đọc cả 100 rồi cắt trong bộ nhớ.
+  // Strapi giới hạn pageSize tối đa 100/trang — 118 bài cần đọc 2 trang. Limit nhỏ (vd. showcase ở home chỉ cần 3 bài mới nhất) thì đọc đúng từng đó, không đọc cả 100 rồi cắt trong bộ nhớ.
   const PAGE = Math.min(limit, 100);
   const items: StrapiArticleItem[] = [];
   for (let p = 1; items.length < limit; p++) {
@@ -948,11 +893,7 @@ export async function fetchDataSnapshot(locale: Locale = "vi", cache?: StrapiCac
   };
 }
 
-// Single Global (FE 48, SOC.01): link mạng xã hội lấy từ CMS — sửa URL
-// trong Strapi là đổi luôn footer + trang Contact, không sửa code. URL
-// hiện tại là giá trị seed R1 (awingvietnam) — SOC-01 chốt URL thật thì
-// cập nhật trong CMS. Chưa cấu hình Strapi thì trả null, footer giữ
-// nút mờ như cũ.
+// Single Global (FE 48, SOC.01): link mạng xã hội lấy từ CMS — sửa URL trong Strapi là đổi luôn footer + trang Contact, không sửa code. URL hiện tại là giá trị seed R1 (awingvietnam) — SOC-01 chốt URL thật thì cập nhật trong CMS. Chưa cấu hìn
 export async function fetchGlobal(
   locale: Locale = "vi",
   { inUseCache = false }: { inUseCache?: boolean } = {},
@@ -981,10 +922,7 @@ export async function fetchGlobal(
   };
 }
 
-// Case study nằm trong Strapi (Plan §6), không qua FastAPI. Chưa cấu hình
-// Strapi hoặc chưa có bài published thì trả danh sách rỗng — giao diện hiện
-// trạng thái rỗng, không tự điền số. Locale đi qua ?locale= để nội dung
-// Strapi đổi theo nút EN/VN (mặc định vi, khớp locale mặc định của Strapi).
+// Case study nằm trong Strapi (Plan §6), không qua FastAPI. Chưa cấu hình Strapi hoặc chưa có bài published thì trả danh sách rỗng — giao diện hiện trạng thái rỗng, không tự điền số. Locale đi qua ?locale= để nội dung Strapi đổi theo nút EN/V
 export async function fetchCaseStudies(locale: Locale = "vi", cache?: StrapiCacheMode, inUseCache = false): Promise<CaseStudy[]> {
   const items = await strapiList<StrapiCaseStudyItem>("case-studies", {
     locale,
@@ -1009,7 +947,6 @@ export async function fetchCaseStudies(locale: Locale = "vi", cache?: StrapiCach
   });
 }
 
-// --- R1-4: fetchers theo slug + Jobs/Partners/Customers/FAQs ---------------
 
 function mapEvent(item: StrapiEventItem): CmsEvent {
   return {
@@ -1197,8 +1134,8 @@ interface StrapiTimelineItem {
   order?: number | null;
 }
 
-/** Mốc lịch sử công ty (template 06, /about). Schema đã có, seed chưa
- * tạo mục nào nên danh sách rỗng cho tới khi editor nhập trong admin. */
+/** Mốc lịch sử công ty (template 06, /about). Schema đã có, seed chưa */
+
 export interface CmsTimelineItem {
   year: number;
   title: string;

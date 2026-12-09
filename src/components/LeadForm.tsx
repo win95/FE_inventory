@@ -91,8 +91,7 @@ interface LeadFormProps {
 export default function LeadForm({ mode = "embedded", source = "home", onDone }: LeadFormProps) {
   const { locale, t } = useLocale();
   const [step, setStep] = useState<"form" | "otp" | "done">("form");
-  // Tiền tố id riêng theo chế độ: trang Home cũng render LeadForm nhúng
-  // nên dialog popup phải dùng id khác, không trùng id trên trang.
+  // Tiền tố id riêng theo chế độ: trang Home cũng render LeadForm nhúng nên dialog popup phải dùng id khác, không trùng id trên trang.
   const idp = mode === "popup" ? "lead-popup-" : "lead-";
 
   // Bước 1 — thông tin lead.

@@ -22,8 +22,8 @@ export const CHART_PALETTE = [
   "#65a30d",
 ];
 
-/** Bảng dữ liệu thay thế cho biểu đồ (FE 61): caption + th scope.
-    `dark` = biến thể nền tối cho trang /data Radar (mặc định sáng). */
+/** Bảng dữ liệu thay thế cho biểu đồ (FE 61): caption + th scope. */
+
 export function DataTable({
   caption,
   columns,
@@ -276,8 +276,7 @@ export function DonutChart({
   if (rows.length === 0) return <p className="text-sm text-gray-500">{t("data.noData")}</p>;
   const R = 70;
   const C = 2 * Math.PI * R;
-  // Tính offset từng lát TRƯỚC return (lint react-hooks/immutability cấm
-  // gán lại biến trong lúc render JSX).
+  // Tính offset từng lát TRƯỚC return (lint react-hooks/immutability cấm gán lại biến trong lúc render JSX).
   const segments = rows.reduce<
     { row: BarRow; offset: number; len: number }[]
   >((arr, row) => {

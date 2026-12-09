@@ -28,10 +28,7 @@ const FORWARD_RESPONSE_HEADERS = [
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
-// Chặn path nội bộ của BE: proxy này mở cho Internet nên KHÔNG được thành
-// cửa sau tới Swagger/OpenAPI hay webhook Strapi (BE→FE/Strapi gọi thẳng
-// http://be:8000 trong mạng Docker, không đi qua đây). So khớp segment đầu
-// (đã decode, không phân biệt hoa thường) + chặn segment "." / "..".
+// Chặn path nội bộ của BE: proxy này mở cho Internet nên KHÔNG được thành cửa sau tới Swagger/OpenAPI hay webhook Strapi (BE→FE/Strapi gọi thẳng http://be:8000 trong mạng Docker, không đi qua đây). So khớp segment đầu (đã decode, không phân b
 const BLOCKED_FIRST_SEGMENTS = new Set(["docs", "redoc", "openapi.json"]);
 const BLOCKED_PREFIXES = [["api", "webhooks"]];
 

@@ -35,8 +35,7 @@ export interface EventIcsInput {
   endDate: string | null;
 }
 
-// Nội dung file .ics cho một sự kiện — export để nút "Add to calendar"
-// ở hero trang chi tiết dùng chung (không nhân đôi logic tạo lịch).
+// Nội dung file .ics cho một sự kiện — export để nút "Add to calendar" ở hero trang chi tiết dùng chung (không nhân đôi logic tạo lịch).
 export function buildEventIcs({ slug, title, startDate, endDate }: EventIcsInput): string {
   const dtStart = toIcsDate(startDate);
   const dtEnd = toIcsDate(endDate);

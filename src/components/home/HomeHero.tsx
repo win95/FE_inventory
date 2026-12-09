@@ -26,16 +26,12 @@ export interface HeroProductItem {
   color: ProductColor;
   /** Mô tả dài từ Strapi (trống khi seed chưa có products). */
   description: string;
-  /** Ảnh cover đã qua cmsImageSrc ở page (server) — URL cho next/image
-   *  (/_next/image, same-origin). Client component KHÔNG gọi cmsImageSrc
-   *  trực tiếp: khi STRAPI_INTERNAL_URL được set (compose/k8s) thì server
-   *  trả URL nội bộ còn browser trả URL public → lệch nhau gây hydration
-   *  mismatch. Null thì spotlight hiện empty-state (caption + hint). */
+  /** Ảnh cover đã qua cmsImageSrc ở page (server) — URL cho next/image */
+
   coverUrl: string | null;
 }
 
-// Chữ trên badge số: trắng cho đỏ/xanh/tím/xanh lá, chữ đậm trên nền
-// cam/vàng (PRODUCT_HEX không có trường "on") — cùng quy ước /products.
+// Chữ trên badge số: trắng cho đỏ/xanh/tím/xanh lá, chữ đậm trên nền cam/vàng (PRODUCT_HEX không có trường "on") — cùng quy ước /products.
 const DARK_BADGE_TEXT = new Set<ProductColor>(["retail", "measurement"]);
 
 export default function HomeHero({

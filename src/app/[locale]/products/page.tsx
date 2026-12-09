@@ -26,8 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   });
 }
 
-// Chữ trên badge số: template dùng trắng cho đỏ/xanh/tím/xanh lá, chữ
-// đậm trên nền cam/vàng (PRODUCT_HEX không có trường "on").
+// Chữ trên badge số: template dùng trắng cho đỏ/xanh/tím/xanh lá, chữ đậm trên nền cam/vàng (PRODUCT_HEX không có trường "on").
 const DARK_BADGE_TEXT = new Set(["retail", "measurement"]);
 
 export default async function ProductsPage({ params }: { params: Promise<{ locale: Locale }> }) {

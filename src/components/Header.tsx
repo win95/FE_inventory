@@ -28,8 +28,8 @@ import { withLocale, type DictKey } from "@/lib/i18n";
 import { INDUSTRIES, PRODUCTS, PRODUCT_HEX, type Industry } from "@/lib/products";
 import { Drawer } from "./ui";
 
-/** Một bài mới nhất trong mega Resources: nhãn loại (key i18n), tiêu đề
- *  và href đã gắn locale (layout build sẵn từ Strapi). */
+/** Một bài mới nhất trong mega Resources: nhãn loại (key i18n), tiêu đề */
+
 export interface LatestResourceLink {
   kind: DictKey;
   title: string;
@@ -168,9 +168,7 @@ export default function Header({
     };
   }, [openMenu]);
 
-  // Giải pháp theo ngành — DERIVE TỪ DỮ LIỆU lúc runtime, không hardcode
-  // danh sách: gom 26 solution theo solution.industries (1 solution có
-  // mặt ở 2–3 nhóm là đúng thiết kế), nhóm xếp theo số lượng giảm dần.
+  // Giải pháp theo ngành — DERIVE TỪ DỮ LIỆU lúc runtime, không hardcode danh sách: gom 26 solution theo solution.industries (1 solution có mặt ở 2–3 nhóm là đúng thiết kế), nhóm xếp theo số lượng giảm dần.
   const allSolutions = PRODUCTS.flatMap((product) =>
     product.solutions.map((solution) => ({ product, solution })),
   );
@@ -275,10 +273,7 @@ export default function Header({
     </ul>
   );
 
-  // openOnly: nút Products/Solutions vừa mở khi hover (onMouseEnter ở <li>)
-  // vừa mở khi bấm — toggle sẽ đóng ngay menu mà hover vừa mở (chuột di
-  // tới nút luôn hover trước khi click), nên nút này chỉ mở, không toggle.
-  // Đóng bằng mouseleave header / Escape / bấm ngoài / bấm link.
+  // openOnly: nút Products/Solutions vừa mở khi hover (onMouseEnter ở <li>) vừa mở khi bấm — toggle sẽ đóng ngay menu mà hover vừa mở (chuột di tới nút luôn hover trước khi click), nên nút này chỉ mở, không toggle. Đóng bằng mouseleave header /
   const menuButton = (id: string, label: string, openOnly = false) => (
     <button
       type="button"
@@ -297,8 +292,7 @@ export default function Header({
     </button>
   );
 
-  // Panel dropdown LUÔN trong DOM, ẩn khi đóng (hidden + aria-hidden) —
-  // giữ nguyên behavior mở/đóng, chỉ đổi cách ẩn/hiện (báo cáo §3.1).
+  // Panel dropdown LUÔN trong DOM, ẩn khi đóng (hidden + aria-hidden) — giữ nguyên behavior mở/đóng, chỉ đổi cách ẩn/hiện (báo cáo §3.1).
   const dropdown = (id: string, label: string, links: MenuLink[]) => (
     <li className="relative">
       {menuButton(id, label)}
@@ -314,8 +308,7 @@ export default function Header({
     </li>
   );
 
-  // Mục "Bài mới nhất" trong Resources mega — chỉ render khi có bài thật
-  // từ Strapi (không có thì ẩn cả mục).
+  // Mục "Bài mới nhất" trong Resources mega — chỉ render khi có bài thật từ Strapi (không có thì ẩn cả mục).
   const latestSection = (onNavigate: () => void) =>
     latestResources.length > 0 ? (
       <div className="border-t border-border px-4 py-3">
@@ -384,8 +377,7 @@ export default function Header({
     </details>
   );
 
-  // Nút chọn ngôn ngữ EN/VI: hiện rõ cả 2, highlight cái đang dùng
-  // (báo cáo §1.5). Dùng ở cả header desktop và đầu drawer mobile.
+  // Nút chọn ngôn ngữ EN/VI: hiện rõ cả 2, highlight cái đang dùng (báo cáo §1.5). Dùng ở cả header desktop và đầu drawer mobile.
   const languageSwitch = (className: string) => (
     <span
       role="group"

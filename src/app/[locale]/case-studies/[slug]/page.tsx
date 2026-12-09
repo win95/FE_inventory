@@ -58,8 +58,7 @@ export default async function CaseStudyDetailPage({ params }: { params: Promise<
   // URL cho next/image (/_next/image, same-origin — khớp CSP img-src 'self').
   const coverSrc = cmsImageSrc(item.coverUrl);
 
-  // Related: cùng industry trước, rồi industry khác, tối đa 3 (seed hiện
-  // có 3 case study, mỗi cái 1 ngành khác nhau nên thường rơi vào nhóm sau).
+  // Related: cùng industry trước, rồi industry khác, tối đa 3 (seed hiện có 3 case study, mỗi cái 1 ngành khác nhau nên thường rơi vào nhóm sau).
   const others = (await fetchCaseStudies(loc, "force-cache")).filter((c) => c.slug !== slug);
   const related = [
     ...others.filter((c) => c.industry !== "" && c.industry === item.industry),

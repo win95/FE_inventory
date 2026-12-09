@@ -1,10 +1,4 @@
-// Theme theo màu sản phẩm (Docs §7.2, quy tắc 80/20) — module thuần,
-// KHÔNG "use client": trang server (danh sách / chi tiết Product) và
-// component client (ProductCard, HomeHero) đều import từ đây. Đặt theme
-// trong ProductCard (client) khiến server chỉ thấy client reference stub
-// (undefined) và trang /products crash với "Cannot read properties of
-// undefined (reading 'bar')" — lỗi gặp khi verify R1-3 ngày 23/11/2026.
-// Class Tailwind phải viết tường minh để trình quét class tìm thấy.
+// Theme theo màu sản phẩm (Docs §7.2, quy tắc 80/20) — module thuần, KHÔNG "use client": trang server (danh sách / chi tiết Product) và component client (ProductCard, HomeHero) đều import từ đây. Đặt theme trong ProductCard (client) khiến ser
 
 export type ProductColor =
   | "location"

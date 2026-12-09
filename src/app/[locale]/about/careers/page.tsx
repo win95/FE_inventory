@@ -50,15 +50,13 @@ export default async function CareersPage({
   const loc = (locale === "en" ? "en" : "vi") as Locale;
   const sp = await searchParams;
 
-  // Strapi lỗi/trống → list rỗng, trang vẫn dựng + empty state (theo
-  // pattern /solutions), thay vì 500.
+  // Strapi lỗi/trống → list rỗng, trang vẫn dựng + empty state (theo pattern /solutions), thay vì 500.
   const all = await fetchJobs(loc, "force-cache").catch(() => []);
   const today = await getTodayIso();
   const open = all.filter((j) => !j.deadline || j.deadline >= today);
   const departments = [...new Set(open.map((j) => j.department).filter(Boolean))].sort();
   const locations = [...new Set(open.map((j) => j.location).filter(Boolean))].sort();
-  // Giá trị filter lạ (không có trong dữ liệu) coi như không lọc — tránh
-  // trang trống khó hiểu vì 1 tham số URL gõ sai.
+  // Giá trị filter lạ (không có trong dữ liệu) coi như không lọc — tránh trang trống khó hiểu vì 1 tham số URL gõ sai.
   const department =
     typeof sp.department === "string" && departments.includes(sp.department) ? sp.department : "";
   const location = typeof sp.location === "string" && locations.includes(sp.location) ? sp.location : "";

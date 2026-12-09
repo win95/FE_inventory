@@ -1,20 +1,4 @@
-// Từ điển giao diện VI/EN + locale hiện tại.
-//
-// Ngôn ngữ mặc định là vi (khớp locale mặc định của Strapi). Từ R1 locale
-// nằm trên URL (/vi, /en — Docs §4.2, §8.4): middleware chuyển đường dẫn
-// không tiền tố về /vi (hoặc locale trong cookie awing_locale), layout
-// [locale] kiểm tra locale rồi truyền xuống LocaleProvider; nút EN/VI trên
-// header chỉ đổi đoạn locale trên URL (kèm cookie để lần sau mở "/" vẫn
-// giữ). Đổi locale thì Frontend gọi lại API với locale mới — Strapi qua
-// ?locale=, FastAPI qua ?locale= (coverage) / body locale (suggest) — nên
-// cả chữ cứng lẫn nội dung dưới backend đều đổi theo, không chỉ đổi chữ
-// trên giao diện. Nhãn dữ liệu (loại venue, nhóm thư mục, ngành, mô tả
-// format, nhãn metric) cũng được backend dịch theo locale — xem
-// app/locale_names.py bên BE. Chỉ giữ nguyên tên riêng (tên chuỗi, tên
-// format, địa chỉ) và ghi chú kỹ thuật ở footer.
-//
-// Lưu ý: metadata theo locale nằm ở [locale]/layout.tsx (generateMetadata);
-// metadata ở layout.tsx gốc chỉ là mặc định dự phòng.
+// Từ điển giao diện VI/EN + locale hiện tại. Ngôn ngữ mặc định là vi (khớp locale mặc định của Strapi). Từ R1 locale nằm trên URL (/vi, /en — Docs §4.2, §8.4): middleware chuyển đường dẫn không tiền tố về /vi (hoặc locale trong cookie awing_l
 export type Locale = "vi" | "en";
 
 export const DEFAULT_LOCALE: Locale = "vi";
@@ -250,7 +234,6 @@ const vi = {
   "api.realtimeUnreadable": "Backend đẩy dữ liệu realtime không đọc được.",
   "api.strapiUnreachable": "Không kết nối được tới Strapi CMS. Kiểm tra Strapi có đang chạy không.",
   "api.strapiError": "Strapi trả lỗi {status}.",
-  // --- Nhóm bổ sung 18/11/2026 (dịch hết theo từng mode) ---
   "hero.eyebrow": "Marketing theo vị trí trên di động",
   "hero.suggest": "Nhận gợi ý",
   "stats.explore": "Khám phá mạng lưới địa điểm →",
@@ -733,7 +716,6 @@ const vi = {
   "newsconfirm.error": "Không xác nhận được đăng ký. Link có thể đã hết hạn hoặc đã dùng rồi — vui lòng đăng ký lại ở chân trang.",
   "newsconfirm.noToken": "Link xác nhận thiếu mã — vui lòng mở lại link trong email xác nhận.",
 
-  // --- Data (R2-2, FE 55–62) ---
   "data.title": "Dữ liệu mạng lưới",
   "data.subtitle": "Số liệu đo lường mạng lưới AWING trên toàn Việt Nam",
   "data.loading": "Đang tải dữ liệu…",
@@ -1198,7 +1180,6 @@ const en: Record<DictKey, string> = {
   "api.realtimeUnreadable": "Couldn't read the realtime data pushed by the backend.",
   "api.strapiUnreachable": "Couldn't reach Strapi CMS. Check that it's running.",
   "api.strapiError": "Strapi returned error {status}.",
-  // --- Added 18/11/2026 (translate everything per locale) ---
   "hero.eyebrow": "Mobile Location-Based Marketing",
   "hero.suggest": "Get Suggestions",
   "stats.explore": "Explore Location Network →",
@@ -1681,7 +1662,6 @@ const en: Record<DictKey, string> = {
   "newsconfirm.error": "Could not confirm the subscription. The link may have expired or already been used — please subscribe again from the footer.",
   "newsconfirm.noToken": "The confirmation link is missing its code — please open the link from your confirmation email again.",
 
-  // --- Data (R2-2, FE 55–62) ---
   "data.title": "Network data",
   "data.subtitle": "AWING network measurement across Vietnam",
   "data.loading": "Loading data…",

@@ -39,10 +39,8 @@ export interface HexSelection {
   province: string;
   connections: number;
   venues: number;
-  /** Độ phân giải H3 lúc chọn (res 7 cần lead+, res 8 cần account) —
-      để DataDashboard ẩn selection khi tier hiện tại không được phép
-      (xem §8.1 mục 4: store tồn tại qua logout, số liệu tier cao không
-      được ló cho tier thấp). */
+  /** Độ phân giải H3 lúc chọn (res 7 cần lead+, res 8 cần account) — */
+
   res: 7 | 8;
 }
 

@@ -1,15 +1,5 @@
-/**
- * Ẩn đoạn nội dung trùng với phần lead (summary/excerpt) trên trang chi tiết.
- *
- * Nhiều collection không có field summary riêng (article, event): FE lấy
- * đoạn đầu của content/description làm tóm tắt, rồi render tóm tắt + toàn
- * bộ content — đoạn mở bị lặp. Resource/solution thì có summary riêng
- * nhưng nội dung seed thường bắt đầu bằng đúng câu đó.
- *
- * Giữ lead, bỏ đoạn đầu của content (hoặc block rich-text đầu tiên) khi
- * hai phía trùng hoặc một phía là tiền tố của phía kia sau khi chuẩn hoá.
- * Không sửa dữ liệu Strapi.
- */
+/** Ẩn đoạn nội dung trùng với phần lead (summary/excerpt) trên trang chi tiết. */
+
 import type { Block } from "@/lib/blocks";
 
 const PARA_SPLIT = /\n\s*\n/;

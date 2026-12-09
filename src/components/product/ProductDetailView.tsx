@@ -29,8 +29,7 @@ export default function ProductDetailView({
   product: CmsProduct;
 }) {
   const catalog = PRODUCTS.find((p) => p.slug === product.slug);
-  // order seed 1-based (1..6); product chỉ có trên CMS (không trong catalog)
-  // thì số thứ tự = order, không lệch 1.
+  // order seed 1-based (1..6); product chỉ có trên CMS (không trong catalog) thì số thứ tự = order, không lệch 1.
   const index = catalog ? PRODUCTS.indexOf(catalog) : Math.max(0, product.order - 1);
   const num = String(index + 1).padStart(2, "0");
   const hex = PRODUCT_HEX[product.color] ?? PRODUCT_HEX.retail;

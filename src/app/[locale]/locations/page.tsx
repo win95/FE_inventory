@@ -59,8 +59,7 @@ function LocationsPageContent() {
         const snap = await fetchSnapshot(7);
         if (cancelled) return;
         setSnapshot(snap);
-        // B4 dùng chung với /network (mục 7): views mở cho mọi tầng
-        // từ 2026-12-07.
+        // B4 dùng chung với /network (mục 7): views mở cho mọi tầng từ 2026-12-07.
         const prov = await fetchTopProvinces({ from, to, limit: 10 });
         if (cancelled) return;
         setProvinces(prov);

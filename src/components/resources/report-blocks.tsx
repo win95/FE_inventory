@@ -74,8 +74,8 @@ function asRecord(v: unknown): Record<string, unknown> {
   return typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {};
 }
 
-/** Đọc 1 report kèm blocks/cover/file. Lỗi (vd. Strapi chưa nhận schema
- * blocks mới) thì trả null để trang render khung trống thay vì 500. */
+/** Đọc 1 report kèm blocks/cover/file. Lỗi (vd. Strapi chưa nhận schema */
+
 export async function fetchReportRaw(locale: Locale, slug: string): Promise<StrapiReportRaw | null> {
   try {
     return await strapiBySlug<StrapiReportRaw>("resources", slug, {

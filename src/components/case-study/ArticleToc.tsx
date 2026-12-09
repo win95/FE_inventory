@@ -1,7 +1,4 @@
-// Mục lục "ON THIS PAGE" (template 16) — nav tĩnh theo section thật sự
-// render trên trang (trang truyền đúng các section có dữ liệu; section
-// trống đã bị ẩn thì không có trong danh sách này).
-// Ít hơn 2 section thì không render nav (mục lục 1 mục chỉ thêm nhiễu).
+// Mục lục "ON THIS PAGE" (template 16) — nav tĩnh theo section thật sự render trên trang (trang truyền đúng các section có dữ liệu; section trống đã bị ẩn thì không có trong danh sách này). Ít hơn 2 section thì không render nav (mục lục 1 mục
 export interface TocSection {
   id: string;
   label: string;

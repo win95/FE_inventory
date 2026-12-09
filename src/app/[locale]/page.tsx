@@ -88,12 +88,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
     };
   });
 
-  // "Mới nhất": trộn loại nội dung (tài nguyên/báo cáo → tin tức → sự kiện)
-  // thay vì sort ngày rồi cắt 3 — sự kiện có ngày tương lai (2027) luôn
-  // thắng sort giảm dần nên trước đây cả 3 ô đều là sự kiện. Mỗi loại lấy 1
-  // mục mới nhất; sự kiện lấy cái SẮP diễn gần nhất (không có thì cái đã
-  // diễn ra gần nhất). Thiếu loại nào thì lấp bằng mục kế tiếp của loại còn
-  // lại theo ngày mới nhất, tối đa 3 mục.
+  // "Mới nhất": trộn loại nội dung (tài nguyên/báo cáo → tin tức → sự kiện) thay vì sort ngày rồi cắt 3 — sự kiện có ngày tương lai (2027) luôn thắng sort giảm dần nên trước đây cả 3 ô đều là sự kiện. Mỗi loại lấy 1 mục mới nhất; sự kiện lấy cá
   const now = await getNowMs();
   type Entry = { date: string | null; item: LatestItem };
   const resourceEntries: Entry[] = resources.map((r) => ({

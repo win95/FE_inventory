@@ -147,8 +147,8 @@ export interface CategoryMienResponse {
   asOf: DataAsOf;
   date: string;
   rows: CategoryMienRow[];
-  /** B2 không scope được theo tỉnh (bảng nguồn không có chiều tỉnh) —
-      BE trả note khi lọc province. */
+  /** B2 không scope được theo tỉnh (bảng nguồn không có chiều tỉnh) — */
+
   note?: string;
 }
 
@@ -168,13 +168,13 @@ export interface TopPartnersResponse {
   window_days: number;
   as_of: string;
   partners: TopPartner[];
-  /** B3 thu hẹp theo region/province (BE cộng views/places theo tỉnh,
-      xếp hạng lại top 10); không lọc = toàn quốc. BE trả note khi lọc. */
+  /** B3 thu hẹp theo region/province (BE cộng views/places theo tỉnh, */
+
   note?: string;
 }
 
-/** B4 — leaderboard tỉnh theo tổng views cửa sổ (mục 7 bảng chuẩn:
-    rank tính lại từ tổng views cửa sổ, không lấy rank ngày lẻ). */
+/** B4 — leaderboard tỉnh theo tổng views cửa sổ (mục 7 bảng chuẩn: */
+
 export interface TopProvince {
   rank: number;
   province_code: string;
@@ -284,11 +284,8 @@ export function getLeadToken(): string | null {
   return token;
 }
 
-/**
- * Tầng hiện tại: account nếu session hợp lệ, lead nếu có lead token
- * còn hạn, còn lại guest. Lead token chỉ gửi kèm khi KHÔNG có session
- * (account cao hơn lead — route handler cũng ưu tiên cookie session).
- */
+/** Tầng hiện tại: account nếu session hợp lệ, lead nếu có lead token */
+
 export async function getDataTier(): Promise<{
   tier: DataTier;
   leadToken: string | null;
@@ -330,10 +327,8 @@ function qs(params: Record<string, string | number | undefined>): string {
   return text ? `?${text}` : "";
 }
 
-/** Snapshot KPI (views/places/partners/provinces). region/province thu
-    hẹp views/places/provinces_covered/partners theo tỉnh trong phạm vi
-    (partners = distinct workspace từ dữ liệu top đối tác theo tỉnh,
-    chỉ có cho cửa sổ 30/90/365; partners_prev khi lọc trả null — BE). */
+/** Snapshot KPI (views/places/partners/provinces). region/province thu */
+
 export function fetchSnapshot(
   days?: number,
   opts?: { region?: string; province?: string },
@@ -369,8 +364,8 @@ export function fetchBreakdown(params: {
 }
 
 export function fetchHexes(params: {
-  /** res 7/8 = ô H3; BỎ TRỐNG = theo tỉnh (BE: res int|None, "province"
-      không phải giá trị hợp lệ — res=province trả 422). */
+  /** res 7/8 = ô H3; BỎ TRỐNG = theo tỉnh (BE: res int|None, "province" */
+
   res?: 7 | 8;
   bbox?: string;
   province?: string;
@@ -384,8 +379,8 @@ export function fetchMeta(locale: string = "vi"): Promise<MetaResponse> {
   return fetchData<MetaResponse>(`/v1/meta${qs({ locale })}`);
 }
 
-/** B1 — breakdown theo miền (mục 8 bảng chuẩn). metric=views mở cho
-    mọi tầng từ 2026-12-07. */
+/** B1 — breakdown theo miền (mục 8 bảng chuẩn). metric=views mở cho */
+
 export function fetchRegionBreakdown(params: {
   from: string;
   to: string;
@@ -395,10 +390,8 @@ export function fetchRegionBreakdown(params: {
   return fetchBreakdown({ metric: "views", by: "region", ...params });
 }
 
-/** B2 — ma trận địa điểm theo loại × miền, 1 ngày (mặc định ngày mới
-    nhất). Views mở cho mọi tầng từ 2026-12-07. region thu hẹp cột
-    miền; province được nhận nhưng bảng nguồn không có chiều tỉnh nên
-    không thu hẹp — BE trả note. */
+/** B2 — ma trận địa điểm theo loại × miền, 1 ngày (mặc định ngày mới */
+
 export function fetchPlacesByCategoryMien(
   date?: string,
   opts?: { region?: string; province?: string },
@@ -408,11 +401,8 @@ export function fetchPlacesByCategoryMien(
   );
 }
 
-/** B3 — top đối tác hạ tầng (views mở cho mọi tầng từ 2026-12-07).
-    window_days chỉ 30/90/365
-    (đúng 3 cửa sổ đã sync); mặc định 30. region/province thu hẹp theo
-    tỉnh trong phạm vi (BE cộng views/places theo tỉnh, xếp hạng lại
-    top 10); không lọc = toàn quốc. BE trả note khi lọc. */
+/** B3 — top đối tác hạ tầng (views mở cho mọi tầng từ 2026-12-07). */
+
 export function fetchTopPartners(
   window_days?: number,
   opts?: { region?: string; province?: string },
@@ -422,11 +412,8 @@ export function fetchTopPartners(
   );
 }
 
-/** B4 — leaderboard tỉnh theo tổng views cửa sổ (views mở cho mọi
-    tầng từ 2026-12-07).
-    limit=34 lấy đủ 34 tỉnh cho bong bóng bản đồ (mục 6: hexes gộp
-    ngưỡng nên có thể thiếu tỉnh nhỏ, B4 không gộp). region: chỉ tỉnh
-    trong miền đó; province: chỉ tỉnh đó. */
+/** B4 — leaderboard tỉnh theo tổng views cửa sổ (views mở cho mọi */
+
 export function fetchTopProvinces(params: {
   from?: string;
   to?: string;

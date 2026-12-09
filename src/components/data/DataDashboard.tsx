@@ -236,15 +236,10 @@ export default function DataDashboard() {
       try {
         const granularity =
           filters.days <= 30 ? "day" : filters.days <= 90 ? "week" : "month";
-        // B3 chỉ có 3 cửa sổ đã sync (30/90/365) — map days của filter
-        // về cửa sổ gần nhất.
+        // B3 chỉ có 3 cửa sổ đã sync (30/90/365) — map days của filter về cửa sổ gần nhất.
         const partnerWindow =
           filters.days <= 30 ? 30 : filters.days <= 90 ? 90 : 365;
-        // Snapshot/B2/B3/B4 theo filter region/province (2026-12-08):
-        // snapshot + B4 thu hẹp thật theo tỉnh; B2 chỉ thu hẹp cột miền
-        // theo region (province không có chiều tỉnh — BE trả note);
-        // B3 thu hẹp theo region/province như snapshot/B4 (BE cộng
-        // views/places theo tỉnh, xếp hạng lại top 10).
+        // Snapshot/B2/B3/B4 theo filter region/province (2026-12-08): snapshot + B4 thu hẹp thật theo tỉnh; B2 chỉ thu hẹp cột miền theo region (province không có chiều tỉnh — BE trả note); B3 thu hẹp theo region/province như snapshot/B4 (BE cộng vie
         const snap = await fetchSnapshot(filters.days, {
           region: filters.region,
           province: filters.province,
@@ -370,10 +365,7 @@ export default function DataDashboard() {
     to,
   ]);
 
-  // Hexes: chỉ khi cần lớp H3/heatmap và res được phép (không fetch khi
-  // res bị khóa hoặc mode tỉnh — mode tỉnh dùng bubbles cho heatmap).
-  // Không xóa hexes cũ trong effect: dữ liệu chỉ hiện qua shownHexes
-  // (null khi không cần) — tránh setState đồng bộ trong effect.
+  // Hexes: chỉ khi cần lớp H3/heatmap và res được phép (không fetch khi res bị khóa hoặc mode tỉnh — mode tỉnh dùng bubbles cho heatmap). Không xóa hexes cũ trong effect: dữ liệu chỉ hiện qua shownHexes (null khi không cần) — tránh setState đồn
   const needHexes =
     (view === "heatmap" || layers.hexes || layers.heatmap) && effRes !== "province";
   const shownHexes = needHexes ? hexes : null;
@@ -408,6 +400,7 @@ export default function DataDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needHexes, effRes, to, filters.region, filters.province]);
 
+<<<<<<< Updated upstream
   // Culture Points: chỉ khi layer bật (pattern như hexes — không fetch
   // khi layer tắt). Không phụ thuộc days/view: endpoint không có cửa sổ
   // thời gian; region/province/culture_type thu hẹp theo filter. Mở cho
@@ -451,6 +444,9 @@ export default function DataDashboard() {
   // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
   // ngưỡng như hexes/breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
   // vào `other` ở 2 nguồn kia và biến khỏi bản đồ).
+=======
+  // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp ngưỡng như hexes/breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi vào `other` ở 2 nguồn kia và biến khỏi bản đồ).
+>>>>>>> Stashed changes
   const totalTopViews = useMemo(
     () => (topProvinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
     [topProvinces],
@@ -542,8 +538,7 @@ export default function DataDashboard() {
     [select],
   );
 
-  // Bấm hàng Top tỉnh → tìm bubble theo mã tỉnh rồi chọn + bay tới
-  // (giống hệt bấm bong bóng trên bản đồ).
+  // Bấm hàng Top tỉnh → tìm bubble theo mã tỉnh rồi chọn + bay tới (giống hệt bấm bong bóng trên bản đồ).
   const onSelectProvinceByCode = useCallback(
     (code: string) => {
       const b = bubbles.find((x) => x.code === code);

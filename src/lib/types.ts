@@ -1,12 +1,4 @@
-// Kiểu dữ liệu khớp với thiết kế API trong Plan AWING (§6–§7).
-// Đây là kiểu tạm thời ở phía Frontend: nguồn sự thật là schema Pydantic
-// của backend FastAPI — khi backend có OpenAPI, sinh lại kiểu TypeScript
-// từ OpenAPI đó và thay file này. Không có dữ liệu mẫu ở đây.
-//
-// R2-2: các kiểu của API R1 đã xóa (NetworkStats, CoverageResponse,
-// SuggestResponse + kiểu con) đã gỡ cùng lúc với BE xóa endpoint
-// (r2 b5716411). Số liệu mạng lưới giờ lấy từ Data API v1, kiểu ở
-// src/lib/data-api.ts.
+// Kiểu dữ liệu khớp với thiết kế API trong Plan AWING (§6–§7). Đây là kiểu tạm thời ở phía Frontend: nguồn sự thật là schema Pydantic của backend FastAPI — khi backend có OpenAPI, sinh lại kiểu TypeScript từ OpenAPI đó và thay file này. Không
 
 export interface CaseStudy {
   title: string;
@@ -28,8 +20,7 @@ export interface LeadPayload {
   message: string;
 }
 
-// Lead form R1-2 (LEAD-01, Docs §6.2): trường bắt buộc + tùy chọn + ẩn.
-// Gửi qua POST /api/leads (mở rộng, BE 11); phone phải E.164 (+84...).
+// Lead form R1-2 (LEAD-01, Docs §6.2): trường bắt buộc + tùy chọn + ẩn. Gửi qua POST /api/leads (mở rộng, BE 11); phone phải E.164 (+84...).
 export interface LeadSubmitPayload {
   name: string;
   email: string;
@@ -87,7 +78,6 @@ export type LoadState<T> =
   | { status: "error"; message: string }
   | { status: "no-backend" };
 
-// --- Nội dung CMS từ Strapi (R1-3/R1-4) -----------------------------------
 // Kiểu đã map từ Strapi REST (xem src/lib/strapi.ts). Tên/slogan sản phẩm
 // và solution giữ nguyên tiếng Anh ở cả 2 locale (theo Figma); các trường
 // mô tả dịch theo locale. Richtext Strapi ở project này là string thuần
@@ -213,8 +203,8 @@ export interface CmsJob {
   location: string;
   type: string;
   deadline: string | null;
-  /** Quyền lợi (B1 FE v1): repeatable component shared.job-benefit-item,
-   * mỗi mục 1 dòng text; rỗng thì section Benefits ẩn. */
+  /** Quyền lợi (B1 FE v1): repeatable component shared.job-benefit-item, */
+
   benefits: string[];
 }
 
@@ -300,7 +290,6 @@ export interface CmsGlobal {
   offices: CmsOffice[];
 }
 
-// ---- Tài khoản website (FE 67-68, R2-3) — khớp docs/r2-3-auth.md (BE) ----
 
 /** User trong response login / session (BE JWT đã giải mã phía server). */
 export interface SessionUser {

@@ -32,10 +32,7 @@ import { BACKEND_URL } from "./backend";
 export { ApiError } from "./errors";
 export { fetchCaseStudies, isStrapiConfigured, STRAPI_BASE_URL } from "./strapi";
 
-// Base URL gọi backend theo ngữ cảnh chạy: trình duyệt đi qua proxy
-// same-origin /api/backend (route handler Next.js), server gọi thẳng
-// BACKEND_URL. Path "/api/..." giữ nguyên ở cả hai ngữ cảnh — proxy chỉ bỏ
-// tiền tố /api/backend rồi chuyển tiếp.
+// Base URL gọi backend theo ngữ cảnh chạy: trình duyệt đi qua proxy same-origin /api/backend (route handler Next.js), server gọi thẳng BACKEND_URL. Path "/api/..." giữ nguyên ở cả hai ngữ cảnh — proxy chỉ bỏ tiền tố /api/backend rồi chuyển ti
 function apiBase(): string {
   if (typeof window === "undefined") return BACKEND_URL;
   return "/api/backend";
@@ -84,9 +81,7 @@ async function requestJson<T>(
   return (await res.json()) as T;
 }
 
-// Lead form R1-2 (LEAD-01, BE 11-14): gửi lead → backend tạo OTP gửi qua
-// email (hiện giả lập — ghi log; email thật khi chốt nhà cung cấp, BE 13).
-// Trả về leadId để màn OTP xác thực tiếp; đừng dùng submitLead cũ nữa.
+// Lead form R1-2 (LEAD-01, BE 11-14): gửi lead → backend tạo OTP gửi qua email (hiện giả lập — ghi log; email thật khi chốt nhà cung cấp, BE 13). Trả về leadId để màn OTP xác thực tiếp; đừng dùng submitLead cũ nữa.
 export async function submitLeadV2(
   payload: LeadSubmitPayload,
   locale: Locale = "vi",
@@ -121,8 +116,7 @@ export async function resendLeadOtp(
   );
 }
 
-// Bổ sung hồ sơ sau khi đã xác thực (FE 21): cần leadToken (cấp ở bước
-// verify) gửi kèm Authorization — backend kiểm tra token khớp leadId.
+// Bổ sung hồ sơ sau khi đã xác thực (FE 21): cần leadToken (cấp ở bước verify) gửi kèm Authorization — backend kiểm tra token khớp leadId.
 export async function completeLeadProfile(
   leadId: number,
   leadToken: string,
@@ -140,8 +134,7 @@ export async function completeLeadProfile(
   );
 }
 
-// Đăng ký nhận tin ở footer (FE 18). BE 17 (double opt-in) ở R1-4 — hiện
-// chỉ lưu email + gửi xác nhận giả lập (ghi log), trả 202.
+// Đăng ký nhận tin ở footer (FE 18). BE 17 (double opt-in) ở R1-4 — hiện chỉ lưu email + gửi xác nhận giả lập (ghi log), trả 202.
 export async function subscribeNewsletter(
   payload: NewsletterPayload,
   locale: Locale = "vi",
@@ -153,9 +146,7 @@ export async function subscribeNewsletter(
   );
 }
 
-// Đăng ký sự kiện (FE 36, BE 15): 201 { registrationId, registered,
-// duplicate } — đăng ký trùng email trong 24h trả duplicate=true, không lỗi.
-// eventTitle/startDate/endDate do FE gửi kèm để BE làm email xác nhận + .ics.
+// Đăng ký sự kiện (FE 36, BE 15): 201 { registrationId, registered, duplicate } — đăng ký trùng email trong 24h trả duplicate=true, không lỗi. eventTitle/startDate/endDate do FE gửi kèm để BE làm email xác nhận + .ics.
 export async function registerEvent(
   slug: string,
   payload: { name: string; email: string; phone?: string; consent: boolean; locale: string; eventTitle?: string; startDate?: string | null; endDate?: string | null },
@@ -168,9 +159,7 @@ export async function registerEvent(
   );
 }
 
-// Nộp CV (FE 43, BE 16): multipart (file PDF/DOCX ≤ 5 MB) — không dùng
-// requestJson vì nó ép Content-Type JSON; lỗi BE trả theo format chung
-// {"error": {"code", "message"}} nên parse thủ công ở đây.
+// Nộp CV (FE 43, BE 16): multipart (file PDF/DOCX ≤ 5 MB) — không dùng requestJson vì nó ép Content-Type JSON; lỗi BE trả theo format chung {"error": {"code", "message"}} nên parse thủ công ở đây.
 export async function applyJob(
   slug: string,
   formData: FormData,
@@ -216,9 +205,7 @@ export async function confirmNewsletter(
   );
 }
 
-// Tìm kiếm nội dung (FE 45-47, BE 18-20): GET /api/search của FastAPI —
-// đọc Strapi live (cache 5 phút), khớp không dấu, trả facet đếm theo loại.
-// BE trả url không tiền tố locale (/products/...) — trang gọi tự gắn locale.
+// Tìm kiếm nội dung (FE 45-47, BE 18-20): GET /api/search của FastAPI — đọc Strapi live (cache 5 phút), khớp không dấu, trả facet đếm theo loại. BE trả url không tiền tố locale (/products/...) — trang gọi tự gắn locale.
 export interface SearchResultItem {
   type: string;
   slug: string;
@@ -263,10 +250,8 @@ export async function submitContact(payload: ContactPayload, locale: Locale = "v
   );
 }
 
-// ---- Tài khoản website (FE 67-68, R2-3) — khớp docs/r2-3-auth.md (BE) ----
 
-// GET /v1/meta (không cần auth): danh sách chiều + nhãn từ bảng BE — form
-// lead đọc provinces từ đây thay vì hardcode 34 tỉnh (xem LeadForm).
+// GET /v1/meta (không cần auth): danh sách chiều + nhãn từ bảng BE — form lead đọc provinces từ đây thay vì hardcode 34 tỉnh (xem LeadForm).
 export async function fetchMetaProvinces(
   locale: Locale = "vi",
 ): Promise<{ code: string; label: string }[]> {
@@ -283,9 +268,7 @@ export async function fetchMetaProvinces(
     .map((p) => ({ code: p.code, label: p.label }));
 }
 
-// POST /v1/accounts — tạo tài khoản từ lead đã xác thực OTP (cần leadToken
-// cấp ở bước verify). BE lũy đẳng: lead đã convert (pipeline) thì trả tài
-// khoản đã có kèm password mới; email khác đã có tài khoản → 409.
+// POST /v1/accounts — tạo tài khoản từ lead đã xác thực OTP (cần leadToken cấp ở bước verify). BE lũy đẳng: lead đã convert (pipeline) thì trả tài khoản đã có kèm password mới; email khác đã có tài khoản → 409.
 export async function createAccount(
   leadToken: string,
   payload: { password: string; email?: string },
@@ -327,8 +310,7 @@ export async function activateAccount(
   );
 }
 
-// POST /v1/auth/resend-activation — gửi lại email kích hoạt (200 generic
-// cả khi email không tồn tại / đã kích hoạt — không lộ user có hay không).
+// POST /v1/auth/resend-activation — gửi lại email kích hoạt (200 generic cả khi email không tồn tại / đã kích hoạt — không lộ user có hay không).
 export async function resendActivation(email: string, locale: Locale = "vi"): Promise<void> {
   await requestJson(
     "/v1/auth/resend-activation",
@@ -346,8 +328,7 @@ export async function forgotPassword(email: string, locale: Locale = "vi"): Prom
   );
 }
 
-// GET /v1/me — chỉ gọi phía server (server component đọc cookie phiên rồi
-// truyền token vào đây); trình duyệt không giữ JWT nên không gọi hàm này.
+// GET /v1/me — chỉ gọi phía server (server component đọc cookie phiên rồi truyền token vào đây); trình duyệt không giữ JWT nên không gọi hàm này.
 export async function fetchMe(
   token: string,
   locale: Locale = "vi",
@@ -359,7 +340,6 @@ export async function fetchMe(
   );
 }
 
-// ---- Tài khoản website (FE 69, Đợt 4) — /v1/me/* (BE 41-42) ----
 // Chỉ gọi phía server, cùng pattern với fetchMe: server component đọc
 // cookie phiên rồi truyền token vào; trình duyệt không giữ JWT. Các thao
 // tác ghi (PATCH profile, xoá view, xoá tài khoản) đi qua route handler

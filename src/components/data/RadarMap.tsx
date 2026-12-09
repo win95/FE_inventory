@@ -79,14 +79,12 @@ export interface RadarHover {
   note?: string;
 }
 
-/** Màu marker điểm văn hóa — hổ phách, khác thang xanh lá của bong bóng
-    tỉnh để không lẫn. */
+/** Màu marker điểm văn hóa — hổ phách, khác thang xanh lá bong bóng tỉnh. */
 export const CULTURE_POINT_COLOR: [number, number, number, number] = [
   245, 158, 11, 230,
 ];
 
-/** Feature tỉnh trong GeoJSON tĩnh (public/data/vietnam-provinces.json,
-    GADM 4.1 gọn qua mapshaper, 63 hình cũ gộp về 34 tỉnh chuẩn 2025). */
+/** Feature tỉnh trong GeoJSON tĩnh (vietnam-provinces.json, GADM 4.1, 34 tỉnh 2025). */
 interface ProvinceProperties {
   name: string;
   province: string;
@@ -95,8 +93,8 @@ interface ProvinceProperties {
 type ProvinceFeature = Feature<Geometry, ProvinceProperties>;
 type ProvinceCollection = FeatureCollection<Geometry, ProvinceProperties>;
 
-/** So khớp tên tỉnh không phân biệt dấu/cách (key breakdown "Ho Chi Minh"
-    với tên GADM "HồChíMinh" đều về "hochiminh"). */
+/** So khớp tên tỉnh không phân biệt dấu/cách (key breakdown "Ho Chi Minh" */
+
 function normProvinceName(s: string): string {
   return s
     .normalize("NFD")
@@ -210,9 +208,7 @@ export default function RadarMap({
     [],
   );
 
-  // Tra cứu bubble theo tên tỉnh (chuẩn hóa) — lớp tô tỉnh chỉ vẽ màu,
-  // số liệu lấy từ bubbles đã tải qua API. Dùng Record vì `Map` trong
-  // file này là component Map của react-map-gl, không phải Map global.
+  // Tra cứu bubble theo tên tỉnh (chuẩn hóa) — lớp tô tỉnh chỉ vẽ màu, số liệu lấy từ bubbles đã tải qua API. Dùng Record vì `Map` trong file này là component Map của react-map-gl, không phải Map global.
   const provinceByName = useMemo(() => {
     const m: Record<string, BubbleDatum> = {};
     for (const b of bubbles) m[normProvinceName(b.code)] = b;

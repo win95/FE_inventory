@@ -1,11 +1,4 @@
-// Tọa độ gần đúng của 34 tỉnh/thành (lat/lng) — CHỈ để đặt bong bóng trên
-// bản đồ nhiệt phía trình duyệt (FE 59). Nguồn: cùng file BE dùng để sinh
-// ô H3 (`scripts/data/province_centroids.csv` trong repo BE_inventory).
-// Đây là dữ liệu địa lý tĩnh (không phải danh sách nghiệp vụ thay đổi
-// được) — danh sách tỉnh + nhãn vẫn lấy từ /v1/meta, không hardcode ở
-// đây; tỉnh nào không có trong bảng này thì bản đồ bỏ qua (không bịa
-// tọa độ). Tọa độ là gần đúng, chỉ phục vụ hiển thị — BE không bao giờ
-// trả tọa độ thô và FE cũng không dùng số này cho tính toán.
+// Tọa độ gần đúng của 34 tỉnh/thành (lat/lng) — CHỈ để đặt bong bóng trên bản đồ nhiệt phía trình duyệt (FE 59). Nguồn: cùng file BE dùng để sinh ô H3 (`scripts/data/province_centroids.csv` trong repo BE_inventory). Đây là dữ liệu địa lý tĩnh
 
 export interface ProvinceCentroid {
   lat: number;
