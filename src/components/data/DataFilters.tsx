@@ -8,7 +8,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { DataTier, MetaResponse } from "@/lib/data-api";
-import { TIER_MAX_DAYS } from "@/lib/data-api";
+import { CULTURE_TYPES, isCultureType, TIER_MAX_DAYS } from "@/lib/data-api";
 import { useLocale } from "../LocaleProvider";
 
 export interface DataFilterValues {
@@ -16,9 +16,23 @@ export interface DataFilterValues {
   region: string;
   venue_type: string;
   province: string;
+  /** Loại hình văn hóa (Wikidata) — taxonomy riêng, KHÔNG dùng
+      venue_type. Mở cho mọi tầng, kể cả guest. */
+  culture_type: string;
 }
 
 const DAY_OPTIONS = [7, 30, 90, 365];
+
+/** Nhãn i18n cho 5 slug loại hình văn hóa (dùng chung TopBar, Map,
+    DetailPanel — một chỗ duy nhất map slug → key dịch). `as const` để
+    giá trị là literal key, gán được cho DictKey của t(). */
+export const CULTURE_TYPE_LABEL_KEYS = {
+  heritage: "data.cultureType.heritage",
+  museum: "data.cultureType.museum",
+  craft_village: "data.cultureType.craft_village",
+  festival: "data.cultureType.festival",
+  community: "data.cultureType.community",
+} as const;
 const DAY_LABEL_KEYS = {
   7: "data.filterDays7",
   30: "data.filterDays30",
@@ -43,16 +57,21 @@ export function parseFilterValues(
     // trở lên) — BE trả 403 cho khách, nên khách bỏ qua ?venue_type=.
     venue_type: tier === "guest" ? "" : (search.get("venue_type") ?? ""),
     province: search.get("province") ?? "",
+    // Loại hình văn hóa mở cho mọi tầng (kể cả guest); slug lạ → bỏ.
+    culture_type: isCultureType(search.get("culture_type") ?? "")
+      ? (search.get("culture_type") as string)
+      : "",
   };
 }
 
-/** Query string đồng bộ với URL /data và /data/embed (?days=&region=&venue_type=&province=). */
+/** Query string đồng bộ với URL /data và /data/embed (?days=&region=&venue_type=&province=&culture_type=). */
 export function filterSearchParams(values: DataFilterValues): string {
   const next = new URLSearchParams();
   if (values.days !== 30) next.set("days", String(values.days));
   if (values.region) next.set("region", values.region);
   if (values.venue_type) next.set("venue_type", values.venue_type);
   if (values.province) next.set("province", values.province);
+  if (values.culture_type) next.set("culture_type", values.culture_type);
   return next.toString();
 }
 
@@ -93,6 +112,8 @@ export default function DataFilters({
     else next.delete("venue_type");
     if (merged.province) next.set("province", merged.province);
     else next.delete("province");
+    if (merged.culture_type) next.set("culture_type", merged.culture_type);
+    else next.delete("culture_type");
     const query = next.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
@@ -164,10 +185,26 @@ export default function DataFilters({
           ))}
         </select>
       </label>
-      {(values.region || values.venue_type || values.province || values.days !== 30) && (
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        {t("data.filterCultureType")}
+        <select
+          value={values.culture_type}
+          onChange={(e) => set({ culture_type: e.target.value })}
+          className={selectClass}
+          aria-label={t("data.filterCultureType")}
+        >
+          <option value="">{t("data.filterAllCultureTypes")}</option>
+          {CULTURE_TYPES.map((ct) => (
+            <option key={ct} value={ct}>
+              {t(CULTURE_TYPE_LABEL_KEYS[ct])}
+            </option>
+          ))}
+        </select>
+      </label>
+      {(values.region || values.venue_type || values.province || values.culture_type || values.days !== 30) && (
         <button
           type="button"
-          onClick={() => set({ days: 30, region: "", venue_type: "", province: "" })}
+          onClick={() => set({ days: 30, region: "", venue_type: "", province: "", culture_type: "" })}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
         >
           {t("data.filterReset")}

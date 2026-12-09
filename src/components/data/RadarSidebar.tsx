@@ -99,6 +99,7 @@ export default function RadarSidebar({
                 ["fill", "data.radar.layerFill"],
                 ["hexes", "data.radar.layerHexes"],
                 ["heatmap", "data.radar.layerHeatmap"],
+                ["culture", "data.radar.layerCulture"],
               ] as const
             ).map(([key, labelKey]) => (
               <label

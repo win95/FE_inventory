@@ -15,7 +15,8 @@ import type { MapSelection } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
 import { provinceSlug } from "@/lib/data/province-centroids";
 import type { TimeseriesResponse } from "@/lib/data-api";
-import { fetchTimeseries } from "@/lib/data-api";
+import { fetchTimeseries, isCultureType } from "@/lib/data-api";
+import { CULTURE_TYPE_LABEL_KEYS } from "./DataFilters";
 import { formatDate, formatNumber } from "@/lib/format";
 import { maxOf, minOf } from "@/lib/utils";
 import { useLocale } from "../LocaleProvider";
@@ -58,6 +59,7 @@ export default function RadarDetailPanel({
   from,
   to,
   onFilterProvince,
+  provinceLabel,
 }: {
   selection: MapSelection;
   /** from/to hiện tại (cho trend của tỉnh). */
@@ -65,6 +67,8 @@ export default function RadarDetailPanel({
   to: string;
   /** Lọc timeline theo tỉnh đã chọn (đặt province vào URL). */
   onFilterProvince: (code: string) => void;
+  /** Nhãn tỉnh từ mã (meta) cho điểm văn hóa — fallback là mã. */
+  provinceLabel?: (code: string) => string;
 }) {
   const { locale, t } = useLocale();
   const detailOpen = useDataDashboard((s) => s.detailOpen);
@@ -103,6 +107,15 @@ export default function RadarDetailPanel({
 
   const shownTrend = trend?.code === provinceCode ? trend.data : null;
 
+  // Nhãn loại hình cho điểm văn hóa (slug lạ ngoài contract → hiện slug).
+  const culturePoint =
+    selection?.kind === "culture" ? selection.point : null;
+  const cultureLabel = culturePoint
+    ? isCultureType(culturePoint.type)
+      ? t(CULTURE_TYPE_LABEL_KEYS[culturePoint.type])
+      : culturePoint.type
+    : null;
+
   const show = detailOpen && selection !== null;
   return (
     <AnimatePresence>
@@ -121,12 +134,16 @@ export default function RadarDetailPanel({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                 {selection.kind === "province"
                   ? t("data.province")
-                  : t("data.radar.hexCell")}
+                  : selection.kind === "hex"
+                    ? t("data.radar.hexCell")
+                    : cultureLabel}
               </p>
               <h2 className="mt-0.5 text-base font-bold text-neutral-100">
                 {selection.kind === "province"
                   ? selection.label
-                  : selection.h3}
+                  : selection.kind === "hex"
+                    ? selection.h3
+                    : selection.point.name}
               </h2>
               {selection.kind === "hex" ? (
                 <p className="text-xs text-neutral-400">{selection.province}</p>
@@ -142,42 +159,92 @@ export default function RadarDetailPanel({
             </button>
           </div>
 
-          <dl className="grid grid-cols-2 gap-3 px-4 pb-2">
-            <div>
-              <dt className="text-[11px] text-neutral-500">
-                {t("data.metric")}
-              </dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
-                {formatNumber(
-                  selection.kind === "province"
-                    ? selection.views
-                    : selection.connections,
-                  locale,
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-neutral-500">
-                {t("data.filterVenueType")}
-              </dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
-                {formatNumber(
-                  selection.kind === "province"
-                    ? selection.places
-                    : selection.venues,
-                  locale,
-                )}
-              </dd>
-            </div>
-            {selection.kind === "province" && selection.sharePct !== null ? (
+          {selection.kind !== "culture" ? (
+            <dl className="grid grid-cols-2 gap-3 px-4 pb-2">
               <div>
-                <dt className="text-[11px] text-neutral-500">{t("data.share")}</dt>
+                <dt className="text-[11px] text-neutral-500">
+                  {t("data.metric")}
+                </dt>
                 <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
-                  {formatNumber(selection.sharePct, locale, 1)}%
+                  {formatNumber(
+                    selection.kind === "province"
+                      ? selection.views
+                      : selection.connections,
+                    locale,
+                  )}
                 </dd>
               </div>
-            ) : null}
-          </dl>
+              <div>
+                <dt className="text-[11px] text-neutral-500">
+                  {t("data.filterVenueType")}
+                </dt>
+                <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
+                  {formatNumber(
+                    selection.kind === "province"
+                      ? selection.places
+                      : selection.venues,
+                    locale,
+                  )}
+                </dd>
+              </div>
+              {selection.kind === "province" && selection.sharePct !== null ? (
+                <div>
+                  <dt className="text-[11px] text-neutral-500">{t("data.share")}</dt>
+                  <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
+                    {formatNumber(selection.sharePct, locale, 1)}%
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+
+          {/* Điểm văn hóa (Wikidata, CC0): không có views/places hay
+              trend — tên, loại, tỉnh, đơn vị hành chính, link nguồn
+              từng bản ghi + attribution. Dữ liệu cộng đồng, không phải
+              nguồn chính thức. */}
+          {selection.kind === "culture" ? (
+            <div className="px-4 pb-4">
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-neutral-500">
+                    {t("data.filterCultureType")}
+                  </dt>
+                  <dd className="text-right font-medium text-neutral-100">
+                    {cultureLabel}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-neutral-500">{t("data.province")}</dt>
+                  <dd className="text-right font-medium text-neutral-100">
+                    {provinceLabel
+                      ? provinceLabel(selection.point.province_code)
+                      : selection.point.province_code}
+                  </dd>
+                </div>
+                {selection.point.admin_unit ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-neutral-500">
+                      {t("data.cultureAdminUnit")}
+                    </dt>
+                    <dd className="text-right font-medium text-neutral-100">
+                      {selection.point.admin_unit}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+              <a
+                href={selection.point.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 block text-xs font-medium text-green-400 underline underline-offset-2 hover:text-green-300"
+              >
+                {t("data.cultureSourceLink")}
+              </a>
+              <p className="mt-2 text-xs text-neutral-500">
+                {t("data.cultureAttribution")}
+              </p>
+            </div>
+          ) : null}
 
           {selection.kind === "province" ? (
             <div className="px-4 pb-4">

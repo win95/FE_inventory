@@ -32,6 +32,9 @@ import { cellToLatLng } from "h3-js";
 import { densityColor, densityCss } from "@/lib/data/radar-scale";
 import { maxOf } from "@/lib/utils";
 import { provinceCentroid } from "@/lib/data/province-centroids";
+import type { CulturePoint } from "@/lib/data-api";
+import { isCultureType } from "@/lib/data-api";
+import { CULTURE_TYPE_LABEL_KEYS } from "./DataFilters";
 import { useLocale } from "../LocaleProvider";
 import { formatCompact, formatNumber } from "@/lib/format";
 
@@ -72,7 +75,15 @@ export interface RadarHover {
   label: string;
   views: number;
   places: number;
+  /** Dòng phụ thay cho dòng views/places (vd loại hình điểm văn hóa). */
+  note?: string;
 }
+
+/** Màu marker điểm văn hóa — hổ phách, khác thang xanh lá của bong bóng
+    tỉnh để không lẫn. */
+export const CULTURE_POINT_COLOR: [number, number, number, number] = [
+  245, 158, 11, 230,
+];
 
 /** Feature tỉnh trong GeoJSON tĩnh (public/data/vietnam-provinces.json,
     GADM 4.1 gọn qua mapshaper, 63 hình cũ gộp về 34 tỉnh chuẩn 2025). */
@@ -114,9 +125,12 @@ export default function RadarMap({
   showFill,
   showHexes,
   showHeatmap,
+  culturePoints = [],
+  showCulture = false,
   flyToProvince,
   onSelectProvince,
   onSelectHex,
+  onSelectCulture,
   labels,
 }: {
   bubbles: BubbleDatum[];
@@ -127,10 +141,15 @@ export default function RadarMap({
   showFill: boolean;
   showHexes: boolean;
   showHeatmap: boolean;
+  /** Điểm văn hóa (Wikidata, CC0) — chỉ bản ghi API trả về, có tọa độ.
+      Tùy chọn: trang tỉnh (RegionDetail) không dùng layer này. */
+  culturePoints?: CulturePoint[];
+  showCulture?: boolean;
   /** Mã tỉnh cần bay tới — đổi giá trị thì map flyTo. */
   flyToProvince: string | null;
   onSelectProvince: (b: BubbleDatum) => void;
   onSelectHex: (h: HexDatum) => void;
+  onSelectCulture?: (p: CulturePoint) => void;
   labels: { views: string; places: string };
 }) {
   const { locale, t } = useLocale();
@@ -219,6 +238,25 @@ export default function RadarMap({
     [provinceByName],
   );
 
+  // Hover điểm văn hóa: note giữ slug loại hình, tooltip dịch lúc
+  // render (t đổi identity mỗi render nên không đưa vào callback này —
+  // layer deck sẽ rebuild vô ích mỗi lần pan/zoom).
+  const handleCultureHover = useCallback((info: PickingInfo<CulturePoint>) => {
+    const p = info.object;
+    if (!p) {
+      setHover(null);
+      return;
+    }
+    setHover({
+      x: info.x,
+      y: info.y,
+      label: p.name,
+      views: 0,
+      places: 0,
+      note: p.type,
+    });
+  }, []);
+
   const layers = useMemo(() => {
     const out: Layer[] = [];
     if (showFill && provincesGeo) {
@@ -283,6 +321,29 @@ export default function RadarMap({
           onHover: handleHover,
           onClick: (info) => {
             if (info.object) onSelectProvince(info.object);
+          },
+        }),
+      );
+    }
+    if (showCulture && culturePoints.length > 0) {
+      out.push(
+        new ScatterplotLayer<CulturePoint>({
+          id: "culture-points",
+          data: culturePoints,
+          pickable: true,
+          stroked: true,
+          filled: true,
+          // Chấm cố định theo pixel (không theo views như bong bóng tỉnh):
+          // dữ liệu cộng đồng, số lượng ít, cần thấy ở mọi mức zoom.
+          radiusUnits: "pixels",
+          getRadius: 6,
+          getPosition: (d) => [d.lng, d.lat],
+          getFillColor: CULTURE_POINT_COLOR,
+          getLineColor: [255, 255, 255, 220],
+          lineWidthMinPixels: 1,
+          onHover: handleCultureHover,
+          onClick: (info) => {
+            if (info.object && onSelectCulture) onSelectCulture(info.object);
           },
         }),
       );
@@ -352,11 +413,15 @@ export default function RadarMap({
     provinceByName,
     showHexes,
     showHeatmap,
+    culturePoints,
+    showCulture,
     colorFor,
     handleHover,
     handleFillHover,
+    handleCultureHover,
     onSelectProvince,
     onSelectHex,
+    onSelectCulture,
   ]);
 
   useEffect(() => {
@@ -424,6 +489,18 @@ export default function RadarMap({
           <span>0</span>
           <span>{formatCompact(maxViews, locale)}</span>
         </div>
+        {showCulture ? (
+          <p className="mt-2 flex items-center gap-1.5 text-[10px] text-neutral-400">
+            <span
+              className="inline-block h-2 w-2 rounded-full"
+              style={{
+                background: `rgba(${CULTURE_POINT_COLOR[0]}, ${CULTURE_POINT_COLOR[1]}, ${CULTURE_POINT_COLOR[2]}, 1)`,
+              }}
+              aria-hidden="true"
+            />
+            {t("data.radar.layerCulture")} · Wikidata, CC0
+          </p>
+        ) : null}
       </div>
       {mapError ? (
         <p className="absolute bottom-24 left-2 max-w-sm rounded-md bg-[#141414]/90 px-2 py-1 text-xs text-amber-300">
@@ -439,10 +516,18 @@ export default function RadarMap({
           }}
         >
           <p className="font-semibold text-neutral-100">{hover.label}</p>
-          <p className="text-neutral-400">
-            {formatNumber(hover.views, locale)} {labels.views} ·{" "}
-            {formatNumber(hover.places, locale)} {labels.places}
-          </p>
+          {hover.note ? (
+            <p className="text-neutral-400">
+              {isCultureType(hover.note)
+                ? t(CULTURE_TYPE_LABEL_KEYS[hover.note])
+                : hover.note}
+            </p>
+          ) : (
+            <p className="text-neutral-400">
+              {formatNumber(hover.views, locale)} {labels.views} ·{" "}
+              {formatNumber(hover.places, locale)} {labels.places}
+            </p>
+          )}
         </div>
       ) : null}
     </div>

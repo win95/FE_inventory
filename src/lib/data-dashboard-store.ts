@@ -8,6 +8,7 @@
 // không đưa vào store — tránh lưu response lớn vào global state.
 
 import { create } from "zustand";
+import type { CulturePoint } from "@/lib/data-api";
 
 export type DashboardView = "overview" | "explorer" | "heatmap";
 
@@ -45,7 +46,18 @@ export interface HexSelection {
   res: 7 | 8;
 }
 
-export type MapSelection = ProvinceSelection | HexSelection | null;
+/** Điểm văn hóa (Wikidata, CC0) — mở cho mọi tầng nên không gating
+    theo tier như ô H3. */
+export interface CultureSelection {
+  kind: "culture";
+  point: CulturePoint;
+}
+
+export type MapSelection =
+  | ProvinceSelection
+  | HexSelection
+  | CultureSelection
+  | null;
 
 export interface LayerVisibility {
   nodes: boolean;
@@ -53,6 +65,9 @@ export interface LayerVisibility {
   heatmap: boolean;
   /** Tô màu từng tỉnh theo lượt tiếp cận (choropleth, GeoJSON tĩnh). */
   fill: boolean;
+  /** Điểm văn hóa (Wikidata, CC0) — marker riêng, không dùng bong bóng
+      tỉnh (dữ liệu cộng đồng, tọa độ từng điểm). */
+  culture: boolean;
 }
 
 interface DashboardState {
@@ -69,7 +84,7 @@ interface DashboardState {
 }
 
 export const useDataDashboard = create<DashboardState>()((set) => ({
-  layers: { nodes: true, hexes: true, heatmap: false, fill: true },
+  layers: { nodes: true, hexes: true, heatmap: false, fill: true, culture: true },
   selection: null,
   sidebarOpen: true,
   detailOpen: false,

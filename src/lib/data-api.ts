@@ -228,6 +228,41 @@ export interface EtlStatusResponse {
   runs: Array<{ status: string; [key: string]: unknown }>;
 }
 
+/** Culture Points (Wikidata, CC0) — 5 loại hình theo contract BE chốt
+    2026-12-09: GET /v1/culture-points?region=&province=&culture_type=.
+    Mở cho guest. Dữ liệu cộng đồng, KHÔNG phải nguồn chính thức. */
+export const CULTURE_TYPES = [
+  "heritage",
+  "museum",
+  "craft_village",
+  "festival",
+  "community",
+] as const;
+
+export type CultureType = (typeof CULTURE_TYPES)[number];
+
+export function isCultureType(value: string): value is CultureType {
+  return (CULTURE_TYPES as readonly string[]).includes(value);
+}
+
+export interface CulturePoint {
+  qid: string;
+  name: string;
+  type: CultureType;
+  province_code: string;
+  lat: number;
+  lng: number;
+  admin_unit: string;
+  source_url: string;
+}
+
+export interface CulturePointsResponse {
+  asOf: DataAsOf;
+  total: number;
+  points: CulturePoint[];
+  attribution: string;
+}
+
 /** Lead token (JWT `{type:"lead", lead_id, exp}`) còn hạn, hoặc null. */
 export function getLeadToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -404,6 +439,19 @@ export function fetchTopProvinces(params: {
 
 export function fetchEtlStatus(): Promise<EtlStatusResponse> {
   return fetchData<EtlStatusResponse>("/v1/etl/status");
+}
+
+/** Culture Points (Wikidata, CC0) — chỉ hiển thị bản ghi API trả về,
+    không bịa tọa độ. region/province tái dùng filter hiện tại;
+    culture_type là 1 trong 5 slug CULTURE_TYPES (bỏ trống = tất cả). */
+export function fetchCulturePoints(params: {
+  region?: string;
+  province?: string;
+  culture_type?: string;
+}): Promise<CulturePointsResponse> {
+  return fetchData<CulturePointsResponse>(
+    `/v1/culture-points${qs(params)}`,
+  );
 }
 
 /** Server có thể clamp cửa sổ thời gian (trả `clamped: true` + note). */

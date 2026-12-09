@@ -42,6 +42,7 @@ import {
 } from "@/lib/data-dashboard-store";
 import {
   fetchBreakdown,
+  fetchCulturePoints,
   fetchHexes,
   fetchMeta,
   fetchPlacesByCategoryMien,
@@ -54,6 +55,8 @@ import {
   isForbidden,
   type BreakdownResponse,
   type CategoryMienResponse,
+  type CulturePoint,
+  type CulturePointsResponse,
   type DataTier,
   type HexesResponse,
   type MetaResponse,
@@ -109,9 +112,14 @@ export default function DataDashboard() {
   const [topPartners, setTopPartners] =
     useState<TopPartnersResponse | null>(null);
   const [hexes, setHexes] = useState<HexesResponse | null>(null);
+  // Culture Points (Wikidata, CC0) — mở cho mọi tầng, chỉ bản ghi API
+  // trả về (có tọa độ); không bịa dữ liệu/tọa độ.
+  const [culturePoints, setCulturePoints] =
+    useState<CulturePointsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hexError, setHexError] = useState<string | null>(null);
+  const [cultureError, setCultureError] = useState<string | null>(null);
   const [venueTypeError, setVenueTypeError] = useState<string | null>(null);
   const [regionError, setRegionError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(true);
@@ -148,8 +156,10 @@ export default function DataDashboard() {
     setCategoryMien(null);
     setTopPartners(null);
     setHexes(null);
+    setCulturePoints(null);
     setError(null);
     setHexError(null);
+    setCultureError(null);
     setVenueTypeError(null);
     setRegionError(null);
     setLoading(true);
@@ -398,6 +408,46 @@ export default function DataDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needHexes, effRes, to, filters.region, filters.province]);
 
+  // Culture Points: chỉ khi layer bật (pattern như hexes — không fetch
+  // khi layer tắt). Không phụ thuộc days/view: endpoint không có cửa sổ
+  // thời gian; region/province/culture_type thu hẹp theo filter. Mở cho
+  // guest nên không gating theo tier. Không xóa points cũ trong effect:
+  // dữ liệu chỉ hiện qua shownCulturePoints (rỗng khi layer tắt).
+  const needCulture = layers.culture;
+  const shownCulturePoints: CulturePoint[] = useMemo(
+    () => (needCulture ? (culturePoints?.points ?? []) : []),
+    [needCulture, culturePoints],
+  );
+  useEffect(() => {
+    if (!tierResolved || !needCulture) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const cp = await fetchCulturePoints({
+          region: filters.region || undefined,
+          province: filters.province || undefined,
+          culture_type: filters.culture_type || undefined,
+        });
+        if (!cancelled) {
+          setCulturePoints(cp);
+          setCultureError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setCulturePoints(null);
+          setCultureError(
+            err instanceof Error ? err.message : t("data.cultureLoadFailed"),
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // t đổi identity mỗi render — không đưa vào deps (tránh refetch vô hạn).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tierResolved, needCulture, filters.region, filters.province, filters.culture_type]);
+
   // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
   // ngưỡng như hexes/breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
   // vào `other` ở 2 nguồn kia và biến khỏi bản đồ).
@@ -465,6 +515,8 @@ export default function DataDashboard() {
       if ("region" in patch) next.region = patch.region ?? null;
       if ("venue_type" in patch) next.venue_type = patch.venue_type ?? null;
       if ("province" in patch) next.province = patch.province ?? null;
+      if ("culture_type" in patch)
+        next.culture_type = patch.culture_type ?? null;
       setParams(next);
     },
     [setParams],
@@ -514,6 +566,22 @@ export default function DataDashboard() {
     [select, effRes],
   );
 
+  // Bấm marker điểm văn hóa → mở panel chi tiết (tên, loại, tỉnh,
+  // đơn vị hành chính, link Wikidata + attribution).
+  const onSelectCulture = useCallback(
+    (p: CulturePoint) => {
+      select({ kind: "culture", point: p });
+    },
+    [select],
+  );
+
+  // Nhãn tỉnh cho panel điểm văn hóa (meta) — fallback là mã tỉnh.
+  const provinceLabel = useCallback(
+    (code: string) =>
+      meta?.dimensions.provinces.find((p) => p.code === code)?.label ?? code,
+    [meta],
+  );
+
   // §8.1 mục 4 — chỉ hiện selection khi tier hiện tại được phép xem dữ
   // liệu đó. Store Zustand là module-level, tồn tại qua logout và
   // navigation: account chọn ô H3 res 8 rồi logout, guest quay lại
@@ -526,6 +594,8 @@ export default function DataDashboard() {
   const shownSelection: MapSelection = useMemo(() => {
     if (!selection) return null;
     if (selection.kind === "province") return selection;
+    // Điểm văn hóa mở cho mọi tầng (guest cũng xem) — không gating.
+    if (selection.kind === "culture") return selection;
     if (selection.res === 8) return tier === "account" ? selection : null;
     if (tier === "guest") return null;
     return selection;
@@ -632,6 +702,21 @@ export default function DataDashboard() {
                   </button>
                 </div>
               ) : null}
+              {cultureError ? (
+                <div
+                  role="status"
+                  className="mx-3 mt-2 flex items-start justify-between gap-3 rounded-lg border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
+                >
+                  <span>{cultureError}</span>
+                  <button
+                    type="button"
+                    className="shrink-0 text-xs font-medium text-amber-300 underline underline-offset-2 hover:text-amber-100"
+                    onClick={() => setCultureError(null)}
+                  >
+                    {t("data.dismissError")}
+                  </button>
+                </div>
+              ) : null}
               <div className="relative h-[520px] min-h-[420px] md:h-[calc(100vh-220px)]">
                 <RadarMap
                   bubbles={bubbles}
@@ -641,9 +726,12 @@ export default function DataDashboard() {
                   showFill={layers.fill}
                   showHexes={layers.hexes}
                   showHeatmap={layers.heatmap}
+                  culturePoints={shownCulturePoints}
+                  showCulture={layers.culture}
                   flyToProvince={flyTo}
                   onSelectProvince={onSelectProvince}
                   onSelectHex={onSelectHex}
+                  onSelectCulture={onSelectCulture}
                   labels={mapLabels}
                 />
                 {/* Dải KPI nổi trên bản đồ (hero kiểu Radar).
@@ -670,6 +758,7 @@ export default function DataDashboard() {
                   from={from}
                   to={to}
                   onFilterProvince={onFilterProvince}
+                  provinceLabel={provinceLabel}
                 />
               </div>
 
