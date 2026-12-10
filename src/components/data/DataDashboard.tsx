@@ -85,6 +85,26 @@ function parseRes(raw: string | null): HexRes {
   return "province";
 }
 
+// Deep link kiểu Radar (?selected=province-<mã>|culture-<qid>) — mã ngữ nghĩa, không tọa độ thô.
+type SelectedParam =
+  | { kind: "province"; id: string }
+  | { kind: "culture"; id: string };
+function parseSelectedParam(raw: string | null): SelectedParam | null {
+  if (!raw) return null;
+  const dash = raw.indexOf("-");
+  if (dash <= 0) return null;
+  const kind = raw.slice(0, dash);
+  const id = raw.slice(dash + 1);
+  if (!id || (kind !== "province" && kind !== "culture")) return null;
+  return { kind, id };
+}
+function encodeSelectedParam(sel: MapSelection): string | null {
+  if (!sel) return null;
+  if (sel.kind === "province") return `province-${sel.code}`;
+  if (sel.kind === "culture") return `culture-${sel.point.qid}`;
+  return null; // Ô H3 chưa vào deep link — cần thêm plumbing (fetch theo res).
+}
+
 export default function DataDashboard() {
   const { locale, t } = useLocale();
   const router = useRouter();
@@ -128,6 +148,8 @@ export default function DataDashboard() {
     typeof window !== "undefined" ? window.location.origin : "",
   );
   const [flyTo, setFlyTo] = useState<string | null>(null);
+  // Deep link đã thử restore cho giá trị param nào (chống mở lại panel vừa đóng).
+  const restoredFor = useRef<string | null>(null);
 
   const selection = useDataDashboard((s) => s.selection);
   const select = useDataDashboard((s) => s.select);
@@ -591,6 +613,64 @@ export default function DataDashboard() {
     if (tier === "guest") return null;
     return selection;
   }, [selection, tier]);
+
+  // Deep link: selection đổi thì URL đổi theo, đóng panel thì param mất. — router call
+  useEffect(() => {
+    const current = searchParams.get("selected");
+    const next = encodeSelectedParam(shownSelection);
+    if (current === next) return;
+    // Chưa restore xong thì đừng xóa param (dữ liệu chưa tải, xóa rồi không mở lại được). — router call
+    if (next === null && current !== null && restoredFor.current !== current)
+      return;
+    setParams({ selected: next });
+  }, [shownSelection, searchParams, setParams]);
+
+  // Mở link deep link: dữ liệu tải xong thì chọn + bay tới tỉnh / mở panel điểm văn hóa.
+  useEffect(() => {
+    const raw = searchParams.get("selected");
+    if (!raw || raw === restoredFor.current) return;
+    if (encodeSelectedParam(selection) === raw) {
+      restoredFor.current = raw;
+      return;
+    }
+    const parsed = parseSelectedParam(raw);
+    if (!parsed) {
+      restoredFor.current = raw;
+      setParams({ selected: null }); // Param sai định dạng — dọn khỏi URL. — router call
+      return;
+    }
+    if (parsed.kind === "province") {
+      const b = bubbles.find((x) => x.code === parsed.id);
+      if (!b) {
+        if (bubbles.length > 0) {
+          restoredFor.current = raw; // Mã tỉnh không có trong B4 — bỏ qua.
+          setParams({ selected: null }); // Dọn param không khôi phục được khỏi URL. — router call
+        }
+        return;
+      }
+      restoredFor.current = raw;
+      onSelectProvince(b);
+      return;
+    }
+    const p = (culturePoints?.points ?? []).find((x) => x.qid === parsed.id);
+    if (!p) {
+      if (culturePoints) {
+        restoredFor.current = raw; // QID không có trong dữ liệu đã tải — bỏ qua.
+        setParams({ selected: null }); // Dọn param không khôi phục được khỏi URL. — router call
+      }
+      return;
+    }
+    restoredFor.current = raw;
+    onSelectCulture(p);
+  }, [
+    searchParams,
+    bubbles,
+    culturePoints,
+    selection,
+    onSelectProvince,
+    onSelectCulture,
+    setParams,
+  ]);
 
   const onSearchProvince = useCallback(
     (code: string) => {
