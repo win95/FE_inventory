@@ -6,10 +6,10 @@
 // sang route còn lại (giữ ?next=, và ?token= khi sang /account/create), không giữ
 // tab trong state nên không thể lệch khỏi URL.
 //
-// SSO Google/Microsoft CHỈ là UI chờ: Keycloak realm-awing.json chỉ có
-// 1 IdP google với enabled:false, không có IdP Microsoft nào — nút mờ,
-// không gọi OIDC. Link "Đăng nhập bằng Keycloak" (OIDC thật, qua BE)
-// vẫn nằm trong SignInForm bên dưới, không đụng tới.
+// SSO Google ĐÃ bật: nút "Tiếp tục với Google" đi thẳng tới IdP Google
+// qua Keycloak (kc_idp_hint=google, realm google IdP enabled:true).
+// Microsoft vẫn chỉ là UI chờ (không có IdP trong realm). Link "Đăng
+// nhập bằng Keycloak" (OIDC thật, qua BE) vẫn nằm trong SignInForm.
 // Khối "EXISTING AWING CLIENT?": Ads Manager/AAP cũng chỉ là chờ — repo
 // chưa có URL nền tảng thật nên không bịa link.
 // "Quên mật khẩu?" đã có sẵn dạng inline trong SignInForm (gọi BE POST
@@ -87,13 +87,13 @@ export default function AuthTabs({
           <h1 className="text-[28px] leading-9 font-extrabold">{title}</h1>
           <p className="text-[15px] leading-[22px] text-neutral-500">{subtitle}</p>
           <div className="grid gap-3">
-            <span
-              aria-disabled="true"
-              title={t("auth.ssoSoon")}
-              className="flex h-[52px] cursor-not-allowed items-center justify-center rounded-full border border-ink text-[15px] font-bold text-neutral-500/50"
+            {/* OAuth đi thẳng tới Google qua Keycloak (kc_idp_hint): <a> thường, không <Link> (không prefetch). */}
+            <a
+              href="/api/backend/api/auth/keycloak?kc_idp_hint=google"
+              className="flex h-[52px] items-center justify-center rounded-full border border-ink text-[15px] font-bold text-ink hover:bg-page"
             >
               {t("auth.continueWithGoogle")}
-            </span>
+            </a>
             <span
               aria-disabled="true"
               title={t("auth.ssoSoon")}
