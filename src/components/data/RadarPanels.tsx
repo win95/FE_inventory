@@ -62,23 +62,41 @@ const TOOLTIP_STYLE = {
   color: "#e5e5e5",
 } as const;
 
+/** Số lớn kiểu Radar ở đầu panel — số liệu thật của panel, không bịa. */
+function PanelHero({ value, unit, sub }: { value: string; unit?: string; sub?: string }) {
+  return (
+    <div className="mt-2">
+      <p className="text-4xl font-bold tracking-tight text-neutral-100 tabular-nums">
+        {value}
+        {unit ? <span className="ml-2 text-xl font-semibold text-neutral-400">{unit}</span> : null}
+      </p>
+      {sub ? <p className="mt-1 text-xs text-neutral-500">{sub}</p> : null}
+    </div>
+  );
+}
+
 function RadarPanel({
   title,
   subtitle,
+  hero,
+  className,
   table,
   children,
 }: {
   title: string;
   subtitle?: string;
+  hero?: React.ReactNode;
+  className?: string;
   table: React.ReactNode;
   children: React.ReactNode;
 }) {
   const { t } = useLocale();
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className="rounded-xl border border-[#222222] bg-[#141414]/70 p-4">
+    <section className={`rounded-xl border border-[#222222] bg-[#141414]/70 p-4 ${className ?? ""}`}>
       <h2 className="text-sm font-semibold text-neutral-100">{title}</h2>
       {subtitle ? <p className="mt-0.5 text-xs text-neutral-500">{subtitle}</p> : null}
+      {hero}
       <div className="mt-3">{children}</div>
       <button
         type="button"
@@ -161,6 +179,42 @@ export default function RadarPanels({
   const totalTopViews = useMemo(
     () => (topProvinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
     [topProvinces],
+  );
+
+  // Hero kiểu Radar: số lớn đầu mỗi panel, tính từ dữ liệu thật đã có.
+  const trendTotal = useMemo(
+    () => (trend?.points ?? []).reduce((s, p) => s + p.value, 0),
+    [trend],
+  );
+  // % thay đổi chỉ tính trên điểm có kỳ trước (điểm đầu cửa sổ thường chưa có prev).
+  const trendChangePct = useMemo(() => {
+    const paired = (trend?.points ?? []).filter((p) => p.prev_value !== null);
+    if (paired.length === 0) return null;
+    const total = paired.reduce((s, p) => s + p.value, 0);
+    const prev = paired.reduce((s, p) => s + (p.prev_value ?? 0), 0);
+    return prev > 0 ? ((total - prev) / prev) * 100 : null;
+  }, [trend]);
+  const topByViews = <T extends { views: number }>(rows: T[]): T | null =>
+    rows.length ? rows.reduce((a, b) => (b.views > a.views ? b : a)) : null;
+  const topProvince = useMemo(
+    () => topByViews(topProvinces?.provinces ?? []),
+    [topProvinces],
+  );
+  const topRegion = useMemo(() => {
+    const rows = regionBd?.rows ?? [];
+    return rows.length ? rows.reduce((a, b) => (b.value > a.value ? b : a)) : null;
+  }, [regionBd]);
+  const topVenueType = useMemo(() => {
+    const rows = venueTypes?.rows ?? [];
+    return rows.length ? rows.reduce((a, b) => (b.value > a.value ? b : a)) : null;
+  }, [venueTypes]);
+  const topPartner = useMemo(
+    () => topByViews(topPartners?.partners ?? []),
+    [topPartners],
+  );
+  const hexTotalViews = useMemo(
+    () => hexRows.reduce((s, r) => s + r.views, 0),
+    [hexRows],
   );
 
   const timelineData = (trend?.points ?? []).map((p) => ({
@@ -252,12 +306,26 @@ export default function RadarPanels({
         </p>
       ) : null}
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
         {trend ? (
-          <div ref={chartRef}>
+          <div ref={chartRef} className="lg:col-span-2">
             <RadarPanel
               title={t("data.trendTitle")}
               subtitle={trend.label}
+              hero={
+                <PanelHero
+                  value={
+                    trendChangePct !== null
+                      ? `${trendChangePct >= 0 ? "+" : ""}${formatNumber(trendChangePct, locale, 1)}%`
+                      : formatCompact(trendTotal, locale)
+                  }
+                  sub={
+                    trendChangePct !== null
+                      ? `${t("data.prevPeriod")} · ${t("data.total")}: ${formatNumber(trendTotal, locale)}`
+                      : `${trend.from} → ${trend.to}`
+                  }
+                />
+              }
               table={
                 <DataTable
                   dark
@@ -356,6 +424,18 @@ export default function RadarPanels({
           <RadarPanel
             title={t("data.topProvincesTitle")}
             subtitle={t("data.topProvincesSubtitle")}
+            hero={
+              topProvince ? (
+                <PanelHero
+                  value={formatCompact(topProvince.views, locale)}
+                  sub={`#1 ${topProvince.province_name} · ${
+                    totalTopViews > 0
+                      ? `${formatNumber((topProvince.views * 100) / totalTopViews, locale, 1)}%`
+                      : "—"
+                  }`}
+                />
+              ) : undefined
+            }
             table={
               <DataTable
                 dark
@@ -407,6 +487,14 @@ export default function RadarPanels({
           <RadarPanel
             title={t("data.regionTitle")}
             subtitle={regionBd.label}
+            hero={
+              topRegion ? (
+                <PanelHero
+                  value={`${formatNumber(topRegion.share_pct, locale, 1)}%`}
+                  sub={`${topRegion.label} · ${formatNumber(topRegion.value, locale)} ${regionBd.label}`}
+                />
+              ) : undefined
+            }
             table={
               <DataTable
                 dark
@@ -495,6 +583,14 @@ export default function RadarPanels({
           <RadarPanel
             title={t("data.venueTypeTitle")}
             subtitle={venueTypes.label}
+            hero={
+              topVenueType ? (
+                <PanelHero
+                  value={`${formatNumber(topVenueType.share_pct, locale, 1)}%`}
+                  sub={`${topVenueType.label} · ${formatNumber(topVenueType.value, locale)} ${venueTypes.label}`}
+                />
+              ) : undefined
+            }
             table={
               <DataTable
                 dark
@@ -555,11 +651,19 @@ export default function RadarPanels({
         ) : null}
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
         {matrix ? (
           <RadarPanel
             title={t("data.matrixTitle")}
             subtitle={`${t("data.matrixSubtitle")} · ${formatDate(categoryMien?.date ?? null, locale)}`}
+            className="lg:col-span-2"
+            hero={
+              <PanelHero
+                value={formatCompact(matrix.grandTotal, locale)}
+                unit={placesLabel.toLowerCase()}
+                sub={`${formatNumber(matrix.cats.length, locale)} ${t("data.filterVenueType").toLowerCase()} × ${formatNumber(matrix.mienLabels.length, locale)} ${t("data.dimRegion").toLowerCase()}`}
+              />
+            }
             table={
               <DataTable
                 dark
@@ -643,6 +747,14 @@ export default function RadarPanels({
           <RadarPanel
             title={t("data.topPartnersTitle")}
             subtitle={`${t("data.topPartnersSubtitle")} · ${formatDate(topPartners.as_of, locale)}`}
+            hero={
+              topPartner ? (
+                <PanelHero
+                  value={formatCompact(topPartner.views, locale)}
+                  sub={`#1 ${topPartner.workspace_name} · ${formatNumber(topPartner.places, locale)} ${placesLabel.toLowerCase()}`}
+                />
+              ) : undefined
+            }
             table={
               <DataTable
                 dark
@@ -704,6 +816,13 @@ export default function RadarPanels({
           <RadarPanel
             title={t("data.radar.hexTableTitle")}
             subtitle={t("data.heatmapTitle")}
+            className="lg:col-span-3"
+            hero={
+              <PanelHero
+                value={formatCompact(hexTotalViews, locale)}
+                sub={`${formatNumber(hexRows.length, locale)} ${t("data.province")} · ${t("data.metric")}`}
+              />
+            }
             table={
               <DataTable
                 dark

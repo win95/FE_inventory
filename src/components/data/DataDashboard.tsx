@@ -708,7 +708,7 @@ export default function DataDashboard() {
                   </button>
                 </div>
               ) : null}
-              <div className="relative h-[520px] min-h-[420px] md:h-[calc(100vh-220px)]">
+              <div className="relative h-[420px] min-h-[360px] md:h-[44vh] md:min-h-[360px]">
                 <RadarMap
                   bubbles={bubbles}
                   hexes={hexData}
@@ -725,25 +725,6 @@ export default function DataDashboard() {
                   onSelectCulture={onSelectCulture}
                   labels={mapLabels}
                 />
-                {/* Dải KPI nổi trên bản đồ (hero kiểu Radar).
-                    pointer-events-none để kéo/zoom bản đồ bên dưới vẫn
-                    được; khi panel chi tiết mở thì dải co lại tránh bị che.
-                    Note của snapshot (vd partners null khi cửa sổ ≠
-                    30/90/365 hoặc khi lọc miền/tỉnh) hiện ngay dưới dải
-                    KPI — cùng pattern text-xs như các panel khác, thêm
-                    nền mờ như thẻ KPI để đọc được trên nền bản đồ. */}
-                <div
-                  className={`pointer-events-none absolute left-3 top-3 z-10 ${
-                    shownSelection ? "right-3 md:right-[21.5rem]" : "right-3"
-                  }`}
-                >
-                  <KpiStrip meta={meta} snapshot={snapshot} />
-                  {snapshot?.note ? (
-                    <p className="mt-2 rounded-xl border border-[#222222] bg-[#141414]/80 px-3 py-2 text-xs text-neutral-500 backdrop-blur">
-                      {snapshot.note}
-                    </p>
-                  ) : null}
-                </div>
                 <RadarDetailPanel
                   selection={shownSelection}
                   from={from}
@@ -752,6 +733,31 @@ export default function DataDashboard() {
                   provinceLabel={provinceLabel}
                 />
               </div>
+
+              {/* Dải KPI kiểu Radar: hàng số lớn ngay dưới bản đồ, không
+                  nổi che bản đồ nữa (bản đồ ngắn lại nên KPI + mục
+                  Explore cùng lọt 1 màn hình 1440x900). */}
+              <div className="bg-[#0f0f0f] px-3 py-3">
+                <KpiStrip meta={meta} snapshot={snapshot} />
+                {snapshot?.note ? (
+                  <p className="mt-2 text-xs text-neutral-500">
+                    {snapshot.note}
+                  </p>
+                ) : null}
+              </div>
+
+              {/* Tiêu đề mục Explore (view explorer đã có h1 riêng). */}
+              {view !== "explorer" && !loading ? (
+                <div className="px-3 pt-4">
+                  <h2 className="text-lg font-bold tracking-tight text-neutral-100">
+                    {t(
+                      view === "heatmap"
+                        ? "data.heatmapTitle"
+                        : "data.title",
+                    )}
+                  </h2>
+                </div>
+              ) : null}
 
               {loading && !snapshot ? (
                 <div className="grid gap-3 border-t border-dashed border-[#222222] bg-[#0f0f0f] px-3 py-4 lg:grid-cols-2">
