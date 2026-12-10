@@ -25,7 +25,11 @@ import type { Layer, PickingInfo } from "@deck.gl/core";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { densityColor, densityCss } from "@/lib/data/radar-scale";
 import { maxOf } from "@/lib/utils";
-import { provinceCentroid } from "@/lib/data/province-centroids";
+import {
+  normalizeProvinceKey,
+  provinceCentroid,
+  provinceCentroidByName,
+} from "@/lib/data/province-centroids";
 import type { CulturePoint } from "@/lib/data-api";
 import { isCultureType } from "@/lib/data-api";
 import type { MapSelection } from "@/lib/data-dashboard-store";
@@ -79,18 +83,6 @@ interface ProvinceProperties {
 
 type ProvinceFeature = Feature<Geometry, ProvinceProperties>;
 type ProvinceCollection = FeatureCollection<Geometry, ProvinceProperties>;
-
-/** So khớp tên tỉnh không phân biệt dấu/cách (key breakdown "Ho Chi Minh" */
-
-function normProvinceName(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
 
 function DeckOverlay({ layers }: { layers: Layer[] }) {
   const overlay = useControl<MapboxOverlay>(
@@ -186,7 +178,7 @@ export default function RadarMap({
   // Tra cứu bubble theo tên tỉnh (chuẩn hóa) — lớp tô tỉnh chỉ vẽ màu, số liệu lấy từ bubbles đã tải qua API. Dùng Record vì `Map` trong file này là component Map của react-map-gl, không phải Map global.
   const provinceByName = useMemo(() => {
     const m: Record<string, BubbleDatum> = {};
-    for (const b of bubbles) m[normProvinceName(b.code)] = b;
+    for (const b of bubbles) m[normalizeProvinceKey(b.label)] = b;
     return m;
   }, [bubbles]);
 
@@ -197,7 +189,7 @@ export default function RadarMap({
         setHover(null);
         return;
       }
-      const b = provinceByName[normProvinceName(f.properties.province)];
+      const b = provinceByName[normalizeProvinceKey(f.properties.province)];
       setHover({
         x: info.x,
         y: info.y,
@@ -240,7 +232,7 @@ export default function RadarMap({
           stroked: true,
           getFillColor: (f) => {
             const b =
-              provinceByName[normProvinceName(f.properties.province)];
+              provinceByName[normalizeProvinceKey(f.properties.province)];
             // Tỉnh chưa có số liệu: tô mờ để đọc là "trống", không lẫn
             // với tỉnh ít lượt (thang log bắt đầu từ 1).
             if (!b || b.views <= 0) return [24, 64, 40, 70];
@@ -253,7 +245,7 @@ export default function RadarMap({
             const f = info.object;
             if (!f) return;
             const province = f.properties.province;
-            const b = provinceByName[normProvinceName(province)];
+            const b = provinceByName[normalizeProvinceKey(province)];
             if (b) {
               onSelectProvince(b);
               return;
@@ -376,13 +368,19 @@ export default function RadarMap({
 
   useEffect(() => {
     if (!flyToProvince || !mapRef.current) return;
-    const centroid = provinceCentroid(flyToProvince);
+    // flyToProvince là mã số ("100079") hay tên ("Dak Lak") đều bay được.
+    const b = bubbles.find((x) => x.code === flyToProvince);
+    const centroid = b
+      ? { lng: b.lng, lat: b.lat }
+      : provinceCentroidByName(flyToProvince);
     if (!centroid) return;
     mapRef.current.flyTo({
       center: [centroid.lng, centroid.lat],
       zoom: 7,
       duration: 1200,
     });
+    // bubbles chỉ đọc lúc flyToProvince đổi — không đưa vào deps (tránh bay lại khi B4 refetch).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyToProvince]);
 
   const resetView = useCallback(() => {

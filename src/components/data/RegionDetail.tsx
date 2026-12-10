@@ -29,7 +29,7 @@ import { CHART_PALETTE, DataTable } from "./charts";
 import { filterQuery } from "./DataFilters";
 import {
   matchProvinceSlug,
-  provinceCentroid,
+  provinceCentroidByName,
   provinceSlug,
 } from "@/lib/data/province-centroids";
 import {
@@ -258,7 +258,8 @@ export default function RegionDetail({ slug }: { slug: string }) {
     if (!provinces) return [];
     return provinces.provinces
       .map((p) => {
-        const c = provinceCentroid(p.province_code);
+        // B4 trả mã số ("100079") nhưng tọa độ khóa theo TÊN tỉnh — tra theo tên.
+        const c = provinceCentroidByName(p.province_name);
         if (!c) return null;
         return {
           code: p.province_code,

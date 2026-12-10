@@ -33,7 +33,7 @@ import {
   type DataFilterValues,
 } from "./DataFilters";
 import type { BubbleDatum } from "./RadarMap";
-import { provinceCentroid } from "@/lib/data/province-centroids";
+import { normalizeProvinceKey, provinceCentroidByName } from "@/lib/data/province-centroids";
 import {
   parseDashboardView,
   useDataDashboard,
@@ -404,7 +404,8 @@ export default function DataDashboard() {
     if (!topProvinces) return [];
     return topProvinces.provinces
       .map((p) => {
-        const c = provinceCentroid(p.province_code);
+        // B4 trả mã số ("100079") nhưng tọa độ khóa theo TÊN tỉnh — tra theo tên.
+        const c = provinceCentroidByName(p.province_name);
         if (!c) return null;
         return {
           code: p.province_code,
@@ -470,13 +471,58 @@ export default function DataDashboard() {
     [select],
   );
 
+  // Tra tỉnh theo mã số (province-100079) hay tên (province-Dak Lak): B4 trả mã số nhưng link cũ/bấm bản đồ ghi tên.
+  const resolveProvince = useCallback(
+    (id: string): BubbleDatum | null => {
+      const byCode = bubbles.find((x) => x.code === id);
+      if (byCode) return byCode;
+      const want = normalizeProvinceKey(id);
+      const byName = bubbles.find(
+        (x) => normalizeProvinceKey(x.label) === want,
+      );
+      if (byName) return byName;
+      const row = topProvinces?.provinces.find(
+        (p) =>
+          p.province_code === id ||
+          normalizeProvinceKey(p.province_name) === want,
+      );
+      if (row) {
+        const c = provinceCentroidByName(row.province_name);
+        if (!c) return null;
+        return {
+          code: row.province_code,
+          label: row.province_name,
+          views: row.views,
+          places: row.places,
+          sharePct:
+            totalTopViews > 0 ? (row.views * 100) / totalTopViews : null,
+          lng: c.lng,
+          lat: c.lat,
+        };
+      }
+      // Tỉnh không có hàng B4 nhưng khớp tên (vd bấm vùng chưa có số liệu): mở panel 0.
+      const c = provinceCentroidByName(id);
+      if (!c) return null;
+      return {
+        code: id,
+        label: id,
+        views: 0,
+        places: 0,
+        sharePct: 0,
+        lng: c.lng,
+        lat: c.lat,
+      };
+    },
+    [bubbles, topProvinces, totalTopViews],
+  );
+
   // Bấm hàng Top tỉnh → tìm bubble theo mã tỉnh rồi chọn + bay tới (giống hệt bấm bong bóng trên bản đồ).
   const onSelectProvinceByCode = useCallback(
     (code: string) => {
-      const b = bubbles.find((x) => x.code === code);
+      const b = resolveProvince(code);
       if (b) onSelectProvince(b);
     },
-    [bubbles, onSelectProvince],
+    [resolveProvince, onSelectProvince],
   );
 
   // Bấm marker điểm văn hóa → mở panel chi tiết (tên, loại, tỉnh,
@@ -527,12 +573,11 @@ export default function DataDashboard() {
       return;
     }
     if (parsed.kind === "province") {
-      const b = bubbles.find((x) => x.code === parsed.id);
+      if (!topProvinces) return; // Chưa tải B4 — chờ, không dọn vội.
+      const b = resolveProvince(parsed.id);
       if (!b) {
-        if (bubbles.length > 0) {
-          restoredFor.current = raw; // Mã tỉnh không có trong B4 — bỏ qua.
-          setParams({ selected: null }); // Dọn param không khôi phục được khỏi URL. — router call
-        }
+        restoredFor.current = raw; // Mã/tên tỉnh không khớp dữ liệu — bỏ qua.
+        setParams({ selected: null }); // Dọn param không khôi phục được khỏi URL. — router call
         return;
       }
       restoredFor.current = raw;
@@ -551,7 +596,8 @@ export default function DataDashboard() {
     onSelectCulture(p);
   }, [
     searchParams,
-    bubbles,
+    topProvinces,
+    resolveProvince,
     culturePoints,
     selection,
     onSelectProvince,
@@ -561,11 +607,11 @@ export default function DataDashboard() {
 
   const onSearchProvince = useCallback(
     (code: string) => {
-      const b = bubbles.find((x) => x.code === code);
+      const b = resolveProvince(code);
       if (b) onSelectProvince(b);
       onFilterChange({ province: code });
     },
-    [bubbles, onSelectProvince, onFilterChange],
+    [resolveProvince, onSelectProvince, onFilterChange],
   );
 
   const onFilterProvince = useCallback(

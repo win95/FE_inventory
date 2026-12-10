@@ -47,6 +47,35 @@ export function provinceCentroid(code: string): ProvinceCentroid | null {
   return PROVINCE_CENTROIDS[code] ?? null;
 }
 
+/** Chuẩn hóa tên tỉnh để so khớp: bỏ dấu, thường hóa, bỏ tiền tố hành chính (Thành phố/Tỉnh/TP). */
+export function normalizeProvinceKey(name: string): string {
+  const folded = name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+  for (const prefix of ["thanhpho", "tinh", "tp"]) {
+    if (folded.startsWith(prefix)) return folded.slice(prefix.length);
+  }
+  return folded;
+}
+
+/** Tra tọa độ theo TÊN tỉnh (đầy đủ hay rút gọn đều khớp: "Thành phố Hồ Chí Minh", "TP. Hồ Chí Minh", "Ho Chi Minh"). */
+export function provinceCentroidByName(name: string): ProvinceCentroid | null {
+  const want = normalizeProvinceKey(name);
+  for (const [key, value] of Object.entries(PROVINCE_CENTROIDS)) {
+    if (normalizeProvinceKey(key) === want) return value;
+  }
+  // Hậu tố: "Thừa Thiên Huế" vẫn khớp "Hue".
+  for (const [key, value] of Object.entries(PROVINCE_CENTROIDS)) {
+    const k = normalizeProvinceKey(key);
+    if (k.length >= 3 && want.endsWith(k)) return value;
+  }
+  return null;
+}
+
 /** Slug URL cho trang tỉnh: "Ha Noi" → "ha-noi", "Ho Chi Minh" → "ho-chi-minh". */
 export function provinceSlug(code: string): string {
   return code
