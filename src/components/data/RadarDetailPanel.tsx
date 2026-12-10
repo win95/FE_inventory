@@ -1,7 +1,7 @@
-// Panel chi tiết phải cho trang /network Radar: tỉnh hoặc ô H3 đã chọn.
+// Panel chi tiết phải cho trang /network Radar: tỉnh đã chọn.
 // Tỉnh: views, places, tỉ trọng + sparkline xu hướng (fetch
-// timeseries riêng cho tỉnh đó — dữ liệu thật, không bịa). Ô H3: cell +
-// tỉnh + connections/venues. Mobile: bottom sheet. Motion slide-in.
+// timeseries riêng cho tỉnh đó — dữ liệu thật, không bịa). Mobile:
+// bottom sheet. Motion slide-in.
 // Views mở cho guest từ 2026-12-07: tỉnh bấm mở panel thường (kèm
 // sparkline), không còn panel khóa.
 
@@ -129,25 +129,20 @@ export default function RadarDetailPanel({
           className="absolute bottom-0 left-0 right-0 z-20 max-h-[55vh] overflow-y-auto rounded-t-xl border border-neutral-700 bg-neutral-950/95 shadow-xl backdrop-blur md:bottom-auto md:left-auto md:right-3 md:top-3 md:max-h-[calc(100%-1.5rem)] md:w-80 md:rounded-xl"
           aria-label={t("data.radar.detailClose")}
         >
+          {/* Viền cam trên cùng: highlight selection (mở từ bấm bản đồ hay deep link). */}
+          <div aria-hidden="true" className="h-1 shrink-0 bg-orange-500" />
           <div className="flex items-start justify-between gap-2 p-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                 {selection.kind === "province"
                   ? t("data.province")
-                  : selection.kind === "hex"
-                    ? t("data.radar.hexCell")
-                    : cultureLabel}
+                  : cultureLabel}
               </p>
               <h2 className="mt-0.5 text-base font-bold text-neutral-100">
                 {selection.kind === "province"
                   ? selection.label
-                  : selection.kind === "hex"
-                    ? selection.h3
-                    : selection.point.name}
+                  : selection.point.name}
               </h2>
-              {selection.kind === "hex" ? (
-                <p className="text-xs text-neutral-400">{selection.province}</p>
-              ) : null}
             </div>
             <button
               type="button"
@@ -166,12 +161,7 @@ export default function RadarDetailPanel({
                   {t("data.metric")}
                 </dt>
                 <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
-                  {formatNumber(
-                    selection.kind === "province"
-                      ? selection.views
-                      : selection.connections,
-                    locale,
-                  )}
+                  {formatNumber(selection.views, locale)}
                 </dd>
               </div>
               <div>
@@ -179,12 +169,7 @@ export default function RadarDetailPanel({
                   {t("data.filterVenueType")}
                 </dt>
                 <dd className="mt-0.5 text-lg font-bold tabular-nums text-neutral-100">
-                  {formatNumber(
-                    selection.kind === "province"
-                      ? selection.places
-                      : selection.venues,
-                    locale,
-                  )}
+                  {formatNumber(selection.places, locale)}
                 </dd>
               </div>
               {selection.kind === "province" && selection.sharePct !== null ? (

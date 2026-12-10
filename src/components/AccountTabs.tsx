@@ -30,7 +30,7 @@ import type {
 type TabId = "saved" | "history" | "documents" | "profile";
 
 const DAY_OPTIONS = [7, 30, 90, 365];
-const VIEW_OPTIONS = ["overview", "explorer", "heatmap"];
+const VIEW_OPTIONS = ["overview", "explorer"];
 
 /** Tóm tắt dict filters thành chuỗi đọc được (key: value; mảng nối dấu phẩy). */
 function formatFilters(filters: Record<string, unknown>): string {
@@ -55,7 +55,7 @@ function viewUrl(filters: Record<string, unknown>, locale: "vi" | "en"): string 
   if (Number.isInteger(daysNum) && DAY_OPTIONS.includes(daysNum)) {
     params.set("days", String(daysNum));
   }
-  for (const key of ["region", "venue_type", "province", "res"]) {
+  for (const key of ["region", "venue_type", "province"]) {
     const value = filters[key];
     if (typeof value === "string" && value.length > 0) params.set(key, value);
   }

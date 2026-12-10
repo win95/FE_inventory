@@ -117,41 +117,6 @@ export interface BreakdownResponse {
   note?: string;
 }
 
-export type HexCell =
-  | {
-      province: string;
-      label: string;
-      views: number;
-      places: number;
-      share_pct: number;
-    }
-  | { h3: string; province: string; connections: number; venues: number };
-
-export interface HexesResponse {
-  asOf: DataAsOf;
-  res: "province" | 7 | 8;
-  date: string;
-  cells: HexCell[];
-  other: { views: number; places: number; grouped: number } | null;
-  note?: string;
-}
-
-/** B2 — ma trận địa điểm theo loại × miền (mục 13 bảng chuẩn). */
-export interface CategoryMienRow {
-  business_category: string | null;
-  mien: string | null;
-  places: number;
-}
-
-export interface CategoryMienResponse {
-  asOf: DataAsOf;
-  date: string;
-  rows: CategoryMienRow[];
-  /** B2 không scope được theo tỉnh (bảng nguồn không có chiều tỉnh) — */
-
-  note?: string;
-}
-
 /** B3 — top đối tác hạ tầng (mục 12 bảng chuẩn). */
 export interface TopPartner {
   rank: number;
@@ -363,18 +328,6 @@ export function fetchBreakdown(params: {
   return fetchData<BreakdownResponse>(`/v1/breakdown${qs(params)}`);
 }
 
-export function fetchHexes(params: {
-  /** res 7/8 = ô H3; BỎ TRỐNG = theo tỉnh (BE: res int|None, "province" */
-
-  res?: 7 | 8;
-  bbox?: string;
-  province?: string;
-  region?: string;
-  date?: string;
-}): Promise<HexesResponse> {
-  return fetchData<HexesResponse>(`/v1/hexes${qs(params)}`);
-}
-
 export function fetchMeta(locale: string = "vi"): Promise<MetaResponse> {
   return fetchData<MetaResponse>(`/v1/meta${qs({ locale })}`);
 }
@@ -388,17 +341,6 @@ export function fetchRegionBreakdown(params: {
   province?: string;
 }): Promise<BreakdownResponse> {
   return fetchBreakdown({ metric: "views", by: "region", ...params });
-}
-
-/** B2 — ma trận địa điểm theo loại × miền, 1 ngày (mặc định ngày mới */
-
-export function fetchPlacesByCategoryMien(
-  date?: string,
-  opts?: { region?: string; province?: string },
-): Promise<CategoryMienResponse> {
-  return fetchData<CategoryMienResponse>(
-    `/v1/places/by-category-mien${qs({ date, region: opts?.region, province: opts?.province })}`,
-  );
 }
 
 /** B3 — top đối tác hạ tầng (views mở cho mọi tầng từ 2026-12-07). */

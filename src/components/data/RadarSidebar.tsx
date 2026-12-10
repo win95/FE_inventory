@@ -4,9 +4,11 @@
 
 "use client";
 
-import { Compass, Flame, LayoutDashboard, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Compass, LayoutDashboard, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import type { DashboardView } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
+import { CULTURE_TYPES } from "@/lib/data-api";
+import { CULTURE_TYPE_LABEL_KEYS } from "./DataFilters";
 import { useLocale } from "../LocaleProvider";
 import { Switch } from "@/components/shadcn-ui/switch";
 import { formatDate } from "@/lib/format";
@@ -14,22 +16,19 @@ import { formatDate } from "@/lib/format";
 const VIEW_ICONS = {
   overview: LayoutDashboard,
   explorer: Compass,
-  heatmap: Flame,
 } as const;
 
 const VIEW_TITLE_KEYS = {
   overview: "data.title",
   explorer: "data.explorerTitle",
-  heatmap: "data.heatmapTitle",
 } as const;
 
 export default function RadarSidebar({
   view,
   onViewChange,
   asOf,
-  res,
-  onResChange,
-  resLocked,
+  cultureType,
+  onCultureTypeChange,
   mobileOpen,
   onCloseMobile,
 }: {
@@ -37,10 +36,9 @@ export default function RadarSidebar({
   onViewChange: (v: DashboardView) => void;
   /** Ngày cập nhật dữ liệu (asOf) — null khi chưa tải. */
   asOf: string | null;
-  /** Độ phân giải H3 của view heatmap. */
-  res: "province" | 7 | 8;
-  onResChange: (r: "province" | 7 | 8) => void;
-  resLocked: (r: "province" | 7 | 8) => boolean;
+  /** Loại hình văn hóa đang lọc ("" = tất cả) — taxonomy riêng, mở cho mọi tầng. */
+  cultureType: string;
+  onCultureTypeChange: (v: string) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }) {
@@ -50,7 +48,7 @@ export default function RadarSidebar({
   const layers = useDataDashboard((s) => s.layers);
   const toggleLayer = useDataDashboard((s) => s.toggleLayer);
 
-  const showLayers = view === "overview" || view === "heatmap";
+  const showLayers = view === "overview";
 
   const content = (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-3">
@@ -97,8 +95,6 @@ export default function RadarSidebar({
               [
                 ["nodes", "data.radar.layerNodes"],
                 ["fill", "data.radar.layerFill"],
-                ["hexes", "data.radar.layerHexes"],
-                ["heatmap", "data.radar.layerHeatmap"],
                 ["culture", "data.radar.layerCulture"],
               ] as const
             ).map(([key, labelKey]) => (
@@ -116,39 +112,24 @@ export default function RadarSidebar({
             ))}
           </div>
 
-          {view === "heatmap" ? (
-            <div className="mt-4">
-              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                {t("data.heatmapRes")}
-              </p>
-              <div className="mt-2 flex gap-1.5">
-                {(
-                  [
-                    ["province", "data.heatmapResProvince"],
-                    [7, "data.heatmapRes7"],
-                    [8, "data.heatmapRes8"],
-                  ] as const
-                ).map(([r, labelKey]) => {
-                  const locked = resLocked(r);
-                  const active = res === r && !locked;
-                  return (
-                    <button
-                      key={String(r)}
-                      type="button"
-                      disabled={locked}
-                      onClick={() => onResChange(r)}
-                      className={`rounded-md border px-2 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
-                        active
-                          ? "border-green-500 bg-green-500/15 text-green-300"
-                          : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
-                      }`}
-                    >
-                      {t(labelKey)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {/* Loại hình văn hóa — nhóm cùng layer Culture Points, chỉ hiện khi layer bật. */}
+          {layers.culture ? (
+            <label className="mt-3 block px-1 text-xs text-neutral-300">
+              <span className="mb-1 block">{t("data.filterCultureType")}</span>
+              <select
+                value={cultureType}
+                onChange={(e) => onCultureTypeChange(e.target.value)}
+                className="h-8 w-full rounded-md border border-neutral-700 bg-neutral-900 px-2 text-xs text-neutral-200"
+                aria-label={t("data.filterCultureType")}
+              >
+                <option value="">{t("data.filterAllCultureTypes")}</option>
+                {CULTURE_TYPES.map((ct) => (
+                  <option key={ct} value={ct}>
+                    {t(CULTURE_TYPE_LABEL_KEYS[ct])}
+                  </option>
+                ))}
+              </select>
+            </label>
           ) : null}
         </div>
       ) : null}

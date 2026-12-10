@@ -132,7 +132,6 @@ export default function Footer({ socials = [], year }: { socials?: CmsSocialLink
             <ul className="mt-3">
               <li>{link(t("nav.dataOverview"), withLocale("/network", locale))}</li>
               <li>{link(t("nav.dataExplorer"), withLocale("/network?view=explorer", locale))}</li>
-              <li>{link(t("nav.dataHeatmap"), withLocale("/network?view=heatmap", locale))}</li>
               <li>{link(t("nav.resReports"), withLocale("/resources?type=report", locale))}</li>
               <li>{link(t("nav.resPapers"), withLocale("/resources?type=paper", locale))}</li>
               <li>{link(t("nav.resCaseStudies"), withLocale("/resources?type=case-study", locale))}</li>

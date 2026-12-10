@@ -397,15 +397,10 @@ export default function RegionDetail({ slug }: { slug: string }) {
           <div className="relative h-[360px] overflow-hidden rounded-xl border border-[#222222]">
             <RadarMap
               bubbles={bubbles}
-              hexes={[]}
-              hexMode="province"
               showNodes
               showFill
-              showHexes={false}
-              showHeatmap={false}
               flyToProvince={bubbles.length > 0 ? metaProvince.code : null}
               onSelectProvince={onSelectProvince}
-              onSelectHex={() => {}}
               labels={{
                 views: snapshot.labels.views ?? t("data.metric"),
                 places: snapshot.labels.places ?? t("data.metric"),

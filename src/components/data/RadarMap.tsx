@@ -3,9 +3,6 @@
 // MapLibre GL JS qua react-map-gl + deck.gl (MapboxOverlay):
 // - ScatterplotLayer: bong bóng tỉnh (34), size theo views (sqrt),
 //   màu theo mật độ (d3 scaleSequentialLog, xanh lá sáng dần trên nền tối).
-// - H3HexagonLayer: ô H3 cấp 7/8 (hình học suy từ index h3 — không tọa
-//   độ thô nào được trả).
-// - HeatmapLayer: mật độ từ centroid ô H3 / tỉnh, weight = views.
 // - ArcLayer: KHÔNG có (D2: arcs bỏ hẳn, không có dữ liệu OD thật).
 // Style nền: OpenFreeMap dark (https://tiles.openfreemap.org/styles/dark
 // — free, không key; đã verify JSON style v8 hợp lệ 2026-12-01).
@@ -24,16 +21,14 @@ import Map, {
 } from "react-map-gl/maplibre";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import { GeoJsonLayer, ScatterplotLayer } from "@deck.gl/layers";
-import { H3HexagonLayer } from "@deck.gl/geo-layers";
-import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import type { Layer, PickingInfo } from "@deck.gl/core";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
-import { cellToLatLng } from "h3-js";
 import { densityColor, densityCss } from "@/lib/data/radar-scale";
 import { maxOf } from "@/lib/utils";
 import { provinceCentroid } from "@/lib/data/province-centroids";
 import type { CulturePoint } from "@/lib/data-api";
 import { isCultureType } from "@/lib/data-api";
+import type { MapSelection } from "@/lib/data-dashboard-store";
 import { CULTURE_TYPE_LABEL_KEYS } from "./DataFilters";
 import { useLocale } from "../LocaleProvider";
 import { formatCompact, formatNumber } from "@/lib/format";
@@ -56,19 +51,6 @@ export interface BubbleDatum {
   lat: number;
 }
 
-export interface HexDatum {
-  h3: string;
-  province: string;
-  connections: number;
-  venues: number;
-}
-
-interface HeatPoint {
-  lng: number;
-  lat: number;
-  weight: number;
-}
-
 export interface RadarHover {
   x: number;
   y: number;
@@ -82,6 +64,11 @@ export interface RadarHover {
 /** Màu marker điểm văn hóa — hổ phách, khác thang xanh lá bong bóng tỉnh. */
 export const CULTURE_POINT_COLOR: [number, number, number, number] = [
   245, 158, 11, 230,
+];
+
+/** Màu highlight selection (tỉnh/điểm đang chọn) — cam, khác hẳn marker văn hóa amber. */
+export const SELECTION_COLOR: [number, number, number, number] = [
+  249, 115, 22, 255,
 ];
 
 /** Feature tỉnh trong GeoJSON tĩnh (vietnam-provinces.json, GADM 4.1, 34 tỉnh 2025). */
@@ -117,36 +104,29 @@ function DeckOverlay({ layers }: { layers: Layer[] }) {
 
 export default function RadarMap({
   bubbles,
-  hexes,
-  hexMode,
   showNodes,
   showFill,
-  showHexes,
-  showHeatmap,
   culturePoints = [],
   showCulture = false,
   flyToProvince,
+  selection = null,
   onSelectProvince,
-  onSelectHex,
   onSelectCulture,
   labels,
 }: {
   bubbles: BubbleDatum[];
-  hexes: HexDatum[];
-  hexMode: "province" | 7 | 8;
   showNodes: boolean;
   /** Tô màu từng tỉnh theo lượt tiếp cận (lớp choropleth). */
   showFill: boolean;
-  showHexes: boolean;
-  showHeatmap: boolean;
   /** Điểm văn hóa (Wikidata, CC0) — chỉ bản ghi API trả về, có tọa độ.
       Tùy chọn: trang tỉnh (RegionDetail) không dùng layer này. */
   culturePoints?: CulturePoint[];
   showCulture?: boolean;
   /** Mã tỉnh cần bay tới — đổi giá trị thì map flyTo. */
   flyToProvince: string | null;
+  /** Tỉnh/điểm đang chọn — vẽ vòng cam quanh nó (khác marker amber). */
+  selection?: MapSelection | null;
   onSelectProvince: (b: BubbleDatum) => void;
-  onSelectHex: (h: HexDatum) => void;
   onSelectCulture?: (p: CulturePoint) => void;
   labels: { views: string; places: string };
 }) {
@@ -178,8 +158,8 @@ export default function RadarMap({
   }, []);
 
   const maxViews = useMemo(
-    () => maxOf([...bubbles.map((b) => b.views), ...hexes.map((h) => h.connections)], 1),
-    [bubbles, hexes],
+    () => maxOf(bubbles.map((b) => b.views), 1),
+    [bubbles],
   );
 
   const colorFor = useCallback(
@@ -188,25 +168,20 @@ export default function RadarMap({
     [maxViews],
   );
 
-  const handleHover = useCallback(
-    (info: PickingInfo<BubbleDatum | HexDatum>) => {
-      const obj = info.object;
-      if (!obj) {
-        setHover(null);
-        return;
-      }
-      setHover({
-        x: info.x,
-        y: info.y,
-        label: "label" in obj ? obj.label : obj.province,
-        // Bong bóng tỉnh: views/places; ô H3 (BE hiện trả rỗng):
-        // connections/venues cũ mang cùng ý nghĩa lượt/địa điểm.
-        views: "views" in obj ? obj.views : obj.connections,
-        places: "places" in obj ? obj.places : obj.venues,
-      });
-    },
-    [],
-  );
+  const handleHover = useCallback((info: PickingInfo<BubbleDatum>) => {
+    const obj = info.object;
+    if (!obj) {
+      setHover(null);
+      return;
+    }
+    setHover({
+      x: info.x,
+      y: info.y,
+      label: obj.label,
+      views: obj.views,
+      places: obj.places,
+    });
+  }, []);
 
   // Tra cứu bubble theo tên tỉnh (chuẩn hóa) — lớp tô tỉnh chỉ vẽ màu, số liệu lấy từ bubbles đã tải qua API. Dùng Record vì `Map` trong file này là component Map của react-map-gl, không phải Map global.
   const provinceByName = useMemo(() => {
@@ -344,79 +319,58 @@ export default function RadarMap({
         }),
       );
     }
-    if (showHexes && hexMode !== "province" && hexes.length > 0) {
-      out.push(
-        new H3HexagonLayer<HexDatum>({
-          id: "h3-cells",
-          data: hexes,
-          pickable: true,
-          wireframe: false,
-          filled: true,
-          extruded: false,
-          elevationScale: 0,
-          getHexagon: (d) => d.h3,
-          getFillColor: (d) => colorFor(d.connections),
-          getLineColor: [255, 255, 255, 160],
-          lineWidthMinPixels: 1,
-          onHover: handleHover,
-          onClick: (info) => {
-            if (info.object) onSelectHex(info.object);
-          },
-        }),
-      );
-    }
-    if (showHeatmap) {
-      const points: HeatPoint[] =
-        hexMode !== "province" && hexes.length > 0
-          ? hexes.map((h) => {
-              const [lat, lng] = cellToLatLng(h.h3);
-              return { lng, lat, weight: h.connections };
-            })
-          : bubbles.map((b) => ({
-              lng: b.lng,
-              lat: b.lat,
-              weight: b.views,
-            }));
-      if (points.length > 0) {
+    // Vòng cam quanh tỉnh/điểm đang chọn — vẽ sau (trên cùng) để không bị các lớp khác che.
+    if (selection?.kind === "province") {
+      const b = bubbles.find((x) => x.code === selection.code);
+      if (b) {
         out.push(
-          new HeatmapLayer<HeatPoint>({
-            id: "density",
-            data: points,
+          new ScatterplotLayer<BubbleDatum>({
+            id: "selection-ring",
+            data: [b],
             pickable: false,
+            stroked: true,
+            filled: false,
+            radiusMinPixels: 8,
+            radiusMaxPixels: 64,
+            lineWidthMinPixels: 3,
             getPosition: (d) => [d.lng, d.lat],
-            getWeight: (d) => d.weight,
-            radiusPixels: 60,
-            intensity: 1,
-            threshold: 0.05,
-            colorRange: [
-              [13, 13, 13, 0],
-              [24, 64, 40, 140],
-              [34, 160, 90, 180],
-              [74, 222, 128, 230],
-            ],
+            getRadius: (d) => Math.sqrt(d.views) * 30,
+            getLineColor: SELECTION_COLOR,
           }),
         );
       }
     }
+    if (selection?.kind === "culture") {
+      out.push(
+        new ScatterplotLayer<CulturePoint>({
+          id: "selection-ring-culture",
+          data: [selection.point],
+          pickable: false,
+          stroked: true,
+          filled: false,
+          radiusUnits: "pixels",
+          getRadius: 11,
+          lineWidthMinPixels: 2,
+          getPosition: (d) => [d.lng, d.lat],
+          getLineColor: SELECTION_COLOR,
+        }),
+      );
+    }
     return out;
   }, [
     bubbles,
-    hexes,
-    hexMode,
     showNodes,
     showFill,
     provincesGeo,
     provinceByName,
-    showHexes,
-    showHeatmap,
     culturePoints,
     showCulture,
+    selection,
     colorFor,
     handleHover,
     handleFillHover,
     handleCultureHover,
     onSelectProvince,
-    onSelectHex,
     onSelectCulture,
   ]);
 

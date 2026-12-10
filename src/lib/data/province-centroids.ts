@@ -1,11 +1,11 @@
-// Tọa độ gần đúng của 34 tỉnh/thành (lat/lng) — CHỈ để đặt bong bóng trên bản đồ nhiệt phía trình duyệt (FE 59). Nguồn: cùng file BE dùng để sinh ô H3 (`scripts/data/province_centroids.csv` trong repo BE_inventory). Đây là dữ liệu địa lý tĩnh
+// Tọa độ gần đúng của 34 tỉnh/thành (lat/lng) — CHỈ để đặt bong bóng trên bản đồ phía trình duyệt (FE 59). Nguồn: cùng file BE dùng để sinh dữ liệu tỉnh (`scripts/data/province_centroids.csv` trong repo BE_inventory). Đây là dữ liệu địa lý tĩnh
 
 export interface ProvinceCentroid {
   lat: number;
   lng: number;
 }
 
-/** Khóa: mã tỉnh như BE trả (`province` trong /v1/meta, /v1/hexes). */
+/** Khóa: mã tỉnh như BE trả (`province` trong /v1/meta). */
 export const PROVINCE_CENTROIDS: Record<string, ProvinceCentroid> = {
   "An Giang": { lat: 10.5216, lng: 105.1259 },
   "Bac Ninh": { lat: 21.1214, lng: 106.1118 },

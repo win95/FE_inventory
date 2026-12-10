@@ -4,14 +4,12 @@
 // - Mục 7: Top 10 tỉnh từ B4 (rank tính lại từ tổng views cửa sổ).
 // - Mục 11: donut loại địa điểm (breakdown by=venue_type, metric=views).
 // - B1 (mục 8): chart Lượt tiếp cận theo miền (Bắc/Trung/Nam + tỉ lệ).
-// - B2 (mục 13): ma trận Địa điểm theo loại × miền.
 // - B3 (mục 12): Top đối tác hạ tầng.
 // Guest: views MỞ cho mọi tầng từ 2026-12-07 (tran đảo quyết định khóa
-// 2026-12-04 CHỈ với metric views): trend / miền / Top tỉnh (B4) / ma
-// trận (B2) / top đối tác (B3) fetch + hiện cho guest như lead (clamp
+// 2026-12-04 CHỈ với metric views): trend / miền / Top tỉnh (B4) /
+// top đối tác (B3) fetch + hiện cho guest như lead (clamp
 // 30 ngày phía server). Chỉ donut loại địa điểm (venue_type = lead)
 // vẫn LockedCard cho guest.
-// View heatmap: thêm bảng mật độ gộp từ ô H3.
 
 "use client";
 
@@ -37,9 +35,7 @@ import TopRows from "./TopRows";
 import { CHART_PALETTE } from "./charts";
 import type {
   BreakdownResponse,
-  CategoryMienResponse,
   DataTier,
-  HexesResponse,
   MetaResponse,
   SnapshotResponse,
   TimeseriesResponse,
@@ -132,10 +128,7 @@ export default function RadarPanels({
   venueTypeError,
   regionBd,
   regionError,
-  categoryMien,
   topPartners,
-  hexes,
-  view,
   chartRef,
   onSelectProvinceByCode,
 }: {
@@ -148,10 +141,7 @@ export default function RadarPanels({
   venueTypeError: string | null;
   regionBd: BreakdownResponse | null;
   regionError: string | null;
-  categoryMien: CategoryMienResponse | null;
   topPartners: TopPartnersResponse | null;
-  hexes: HexesResponse | null;
-  view: "overview" | "heatmap";
   chartRef: React.RefObject<HTMLDivElement | null>;
   /** Bấm 1 hàng Top tỉnh → bay tới tỉnh đó + mở panel chi tiết. */
   onSelectProvinceByCode?: (code: string) => void;
@@ -160,21 +150,6 @@ export default function RadarPanels({
   // Mục 10 — chế độ "phút" của biểu đồ thời gian: chỉ chia giá trị
   // hiển thị cho 1440 (snapshot.per_minute đã là phép chia này).
   const [trendPerMinute, setTrendPerMinute] = useState(false);
-
-  const hexRows = useMemo(() => {
-    if (!hexes) return [];
-    const byProvince = new Map<string, { views: number; places: number }>();
-    for (const c of hexes.cells) {
-      const key = "label" in c ? c.label : c.province;
-      const cur = byProvince.get(key) ?? { views: 0, places: 0 };
-      cur.views += "views" in c ? c.views : c.connections;
-      cur.places += "places" in c ? c.places : c.venues;
-      byProvince.set(key, cur);
-    }
-    return [...byProvince.entries()]
-      .map(([label, v]) => ({ label, ...v }))
-      .sort((a, b) => b.views - a.views);
-  }, [hexes]);
 
   const totalTopViews = useMemo(
     () => (topProvinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
@@ -212,11 +187,6 @@ export default function RadarPanels({
     () => topByViews(topPartners?.partners ?? []),
     [topPartners],
   );
-  const hexTotalViews = useMemo(
-    () => hexRows.reduce((s, r) => s + r.views, 0),
-    [hexRows],
-  );
-
   const timelineData = (trend?.points ?? []).map((p) => ({
     label: p.period.slice(5),
     value: trendPerMinute ? p.value / 1440 : p.value,
@@ -227,58 +197,6 @@ export default function RadarPanels({
           : p.prev_value
         : null,
   }));
-
-  // B2 — xoay rows {business_category, mien, places} thành ma trận.
-  const matrix = useMemo(() => {
-    if (!categoryMien) return null;
-    const catLabel = (code: string | null): string => {
-      if (code === null) return t("data.unclassified");
-      return (
-        meta?.dimensions.venue_types.find((d) => d.code === code)?.label ??
-        code
-      );
-    };
-    const mienLabel = (code: string | null): string => {
-      if (code === null) return t("data.unclassified");
-      return (
-        meta?.dimensions.regions.find((d) => d.code === code)?.label ?? code
-      );
-    };
-    const MIEN_ORDER = ["Bắc", "Trung", "Nam"];
-    const mienKeys: (string | null)[] = [];
-    for (const r of categoryMien.rows) {
-      if (!mienKeys.includes(r.mien)) mienKeys.push(r.mien);
-    }
-    mienKeys.sort((a, b) => {
-      const ai = a === null ? 99 : MIEN_ORDER.indexOf(a);
-      const bi = b === null ? 99 : MIEN_ORDER.indexOf(b);
-      return (ai === -1 ? 50 : ai) - (bi === -1 ? 50 : bi);
-    });
-    const byCat = new Map<string | null, Map<string | null, number>>();
-    for (const r of categoryMien.rows) {
-      const row = byCat.get(r.business_category) ?? new Map();
-      row.set(r.mien, (row.get(r.mien) ?? 0) + r.places);
-      byCat.set(r.business_category, row);
-    }
-    const cats = [...byCat.entries()]
-      .map(([cat, row]) => ({
-        cat,
-        label: catLabel(cat),
-        cells: mienKeys.map((m) => row.get(m) ?? 0),
-        total: mienKeys.reduce((s, m) => s + (row.get(m) ?? 0), 0),
-      }))
-      .sort((a, b) => b.total - a.total);
-    const colTotals = mienKeys.map((m, i) =>
-      cats.reduce((s, c) => s + c.cells[i], 0),
-    );
-    return {
-      mienKeys,
-      mienLabels: mienKeys.map(mienLabel),
-      cats,
-      colTotals,
-      grandTotal: colTotals.reduce((s, v) => s + v, 0),
-    };
-  }, [categoryMien, meta, t]);
 
   const regionDays = regionBd ? windowDays(regionBd.from, regionBd.to) : 30;
   // Nhãn cột lấy từ API (data_labels) — không hardcode nhãn metric.
@@ -652,96 +570,6 @@ export default function RadarPanels({
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
-        {matrix ? (
-          <RadarPanel
-            title={t("data.matrixTitle")}
-            subtitle={`${t("data.matrixSubtitle")} · ${formatDate(categoryMien?.date ?? null, locale)}`}
-            className="lg:col-span-2"
-            hero={
-              <PanelHero
-                value={formatCompact(matrix.grandTotal, locale)}
-                unit={placesLabel.toLowerCase()}
-                sub={`${formatNumber(matrix.cats.length, locale)} ${t("data.filterVenueType").toLowerCase()} × ${formatNumber(matrix.mienLabels.length, locale)} ${t("data.dimRegion").toLowerCase()}`}
-              />
-            }
-            table={
-              <DataTable
-                dark
-                caption={t("data.tableCaption", { title: t("data.matrixTitle") })}
-                columns={[
-                  t("data.filterVenueType"),
-                  ...matrix.mienLabels,
-                  t("data.total"),
-                ]}
-                rows={matrix.cats.map((c) => [
-                  c.label,
-                  ...c.cells.map((v) => formatNumber(v, locale)),
-                  formatNumber(c.total, locale),
-                ])}
-              />
-            }
-          >
-            {matrix.cats.length === 0 ? (
-              <p className="text-sm text-neutral-400">{t("data.noDataNote")}</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                  <caption className="py-2 text-left font-medium text-neutral-300">
-                    {t("data.tableCaption", { title: t("data.matrixTitle") })}
-                  </caption>
-                  <thead>
-                    <tr className="border-b border-neutral-800">
-                      <th scope="col" className="px-2 py-2 text-left text-neutral-400">
-                        {t("data.filterVenueType")}
-                      </th>
-                      {matrix.mienLabels.map((m) => (
-                        <th key={m} scope="col" className="px-2 py-2 text-right text-neutral-400">
-                          {m}
-                        </th>
-                      ))}
-                      <th scope="col" className="px-2 py-2 text-right text-neutral-400">
-                        {t("data.total")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {matrix.cats.map((c) => (
-                      <tr key={c.label} className="border-b border-neutral-900 text-neutral-200">
-                        <th scope="row" className="px-2 py-1.5 text-left font-normal">
-                          {c.label}
-                        </th>
-                        {c.cells.map((v, i) => (
-                          <td key={i} className="px-2 py-1.5 text-right tabular-nums">
-                            {formatNumber(v, locale)}
-                          </td>
-                        ))}
-                        <td className="px-2 py-1.5 text-right font-semibold tabular-nums">
-                          {formatNumber(c.total, locale)}
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="text-neutral-100">
-                      <th scope="row" className="px-2 py-1.5 text-left">
-                        {t("data.total")}
-                      </th>
-                      {matrix.colTotals.map((v, i) => (
-                        <td key={i} className="px-2 py-1.5 text-right font-semibold tabular-nums">
-                          {formatNumber(v, locale)}
-                        </td>
-                      ))}
-                      <td className="px-2 py-1.5 text-right font-semibold tabular-nums">
-                        {formatNumber(matrix.grandTotal, locale)}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {categoryMien?.note ? (
-              <p className="mt-2 text-xs text-neutral-500">{categoryMien.note}</p>
-            ) : null}
-          </RadarPanel>
-        ) : null}
 
         {topPartners ? (
           <RadarPanel
@@ -812,51 +640,6 @@ export default function RadarPanels({
           </RadarPanel>
         ) : null}
 
-        {view === "heatmap" && hexes && hexRows.length > 0 ? (
-          <RadarPanel
-            title={t("data.radar.hexTableTitle")}
-            subtitle={t("data.heatmapTitle")}
-            className="lg:col-span-3"
-            hero={
-              <PanelHero
-                value={formatCompact(hexTotalViews, locale)}
-                sub={`${formatNumber(hexRows.length, locale)} ${t("data.province")} · ${t("data.metric")}`}
-              />
-            }
-            table={
-              <DataTable
-                dark
-                caption={t("data.tableCaption", { title: t("data.radar.hexTableTitle") })}
-                columns={[
-                  t("data.province"),
-                  t("data.metric"),
-                  t("data.filterVenueType"),
-                ]}
-                rows={hexRows.map((r) => [
-                  r.label,
-                  formatNumber(r.views, locale),
-                  formatNumber(r.places, locale),
-                ])}
-              />
-            }
-          >
-            <p className="text-xs text-neutral-400">{t("data.heatmapHint")}</p>
-            <p className="mt-1 text-xs text-neutral-400">
-              {formatNumber(hexRows.length, locale)} {t("data.province")} ·{" "}
-              {formatNumber(
-                hexRows.reduce((s, r) => s + r.views, 0),
-                locale,
-              )}{" "}
-              {t("data.metric")}
-            </p>
-            <p className="mt-1 text-xs text-neutral-500">
-              {t("data.updatedAt", { date: hexes.asOf.date ?? hexes.date })}
-              {hexes.other
-                ? ` · ${t("data.groupedProvinces", { count: formatNumber(hexes.other.grouped, locale) })}`
-                : ""}
-            </p>
-          </RadarPanel>
-        ) : null}
       </div>
     </div>
   );

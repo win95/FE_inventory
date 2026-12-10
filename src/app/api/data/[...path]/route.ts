@@ -5,8 +5,8 @@
 // do client gửi (lead token), nếu không có thì đọc cookie httpOnly
 // `awing_session` (= BE JWT 24h) phía server rồi gắn Bearer; không có
 // gì cả thì gọi guest. Trình duyệt không bao giờ thấy BE JWT.
-// Chỉ GET, chỉ forward /v1/{meta,snapshot,timeseries,breakdown,hexes,etl/*,
-// places/*, partners/*, provinces/*, culture-points}.
+// Chỉ GET, chỉ forward /v1/{meta,snapshot,timeseries,breakdown,etl/*,
+// partners/*, provinces/*, culture-points}.
 // /v1/* trả theo tầng/người dùng nên KHÔNG cache (no-store) — xem R1
 // §10: dữ liệu theo tầng không vào shared Next cache.
 
@@ -20,11 +20,8 @@ const ALLOWED_RESOURCES = new Set([
   "snapshot",
   "timeseries",
   "breakdown",
-  "hexes",
   "etl",
-  // Phần B (2026-12-04): B2 /v1/places/by-category-mien,
-  // B3 /v1/partners/top, B4 /v1/provinces/top.
-  "places",
+  // Phần B (2026-12-04): B3 /v1/partners/top, B4 /v1/provinces/top.
   "partners",
   "provinces",
   // Culture Points (Wikidata, CC0) — GET /v1/culture-points, mở cho guest.

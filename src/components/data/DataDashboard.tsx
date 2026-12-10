@@ -2,9 +2,9 @@
 //
 // - Tier: getDataTier() lúc mount (account/lead/guest) — giống trang cũ.
 // - Dữ liệu: fetch qua src/lib/data-api.ts + BFF /api/data (no-store),
-//   KHÔNG fetch nội dung khóa (venue_type/H3 res 7-8 chỉ khi tier cho).
+//   KHÔNG fetch nội dung khóa (venue_type chỉ khi tier cho).
 //   Views MỞ cho guest từ 2026-12-07 (tran đảo khóa 2026-12-04 chỉ
-//   với metric views): B4/B2/B3 + trend/B1 fetch cho mọi tầng.
+//   với metric views): B4/B3 + trend/B1 fetch cho mọi tầng.
 // - Store Zustand chỉ giữ UI state (view/layers/selection/sidebar) —
 //   KHÔNG cache dữ liệu API trong store (xem §8.1 mục 4).
 // - Khi tier đổi trong phiên: XÓA dữ liệu theo tier cũ + selection trước
@@ -32,7 +32,7 @@ import {
   parseFilterValues,
   type DataFilterValues,
 } from "./DataFilters";
-import type { BubbleDatum, HexDatum } from "./RadarMap";
+import type { BubbleDatum } from "./RadarMap";
 import { provinceCentroid } from "@/lib/data/province-centroids";
 import {
   parseDashboardView,
@@ -43,9 +43,7 @@ import {
 import {
   fetchBreakdown,
   fetchCulturePoints,
-  fetchHexes,
   fetchMeta,
-  fetchPlacesByCategoryMien,
   fetchRegionBreakdown,
   fetchSnapshot,
   fetchTimeseries,
@@ -54,11 +52,9 @@ import {
   getDataTier,
   isForbidden,
   type BreakdownResponse,
-  type CategoryMienResponse,
   type CulturePoint,
   type CulturePointsResponse,
   type DataTier,
-  type HexesResponse,
   type MetaResponse,
   type SnapshotResponse,
   type TimeseriesResponse,
@@ -77,14 +73,6 @@ const RadarMap = dynamic(() => import("./RadarMap"), {
   ),
 });
 
-type HexRes = "province" | 7 | 8;
-
-function parseRes(raw: string | null): HexRes {
-  if (raw === "7") return 7;
-  if (raw === "8") return 8;
-  return "province";
-}
-
 // Deep link kiểu Radar (?selected=province-<mã>|culture-<qid>) — mã ngữ nghĩa, không tọa độ thô.
 type SelectedParam =
   | { kind: "province"; id: string }
@@ -102,7 +90,7 @@ function encodeSelectedParam(sel: MapSelection): string | null {
   if (!sel) return null;
   if (sel.kind === "province") return `province-${sel.code}`;
   if (sel.kind === "culture") return `culture-${sel.point.qid}`;
-  return null; // Ô H3 chưa vào deep link — cần thêm plumbing (fetch theo res).
+  return null;
 }
 
 export default function DataDashboard() {
@@ -125,20 +113,15 @@ export default function DataDashboard() {
   const [venueTypes, setVenueTypes] = useState<BreakdownResponse | null>(null);
   // B1 — breakdown theo miền (mục 8, views mở cho mọi tầng).
   const [regionBd, setRegionBd] = useState<BreakdownResponse | null>(null);
-  // B2 — ma trận loại × miền (mục 13, views mở cho mọi tầng).
-  const [categoryMien, setCategoryMien] =
-    useState<CategoryMienResponse | null>(null);
   // B3 — top đối tác hạ tầng (mục 12, views mở cho mọi tầng).
   const [topPartners, setTopPartners] =
     useState<TopPartnersResponse | null>(null);
-  const [hexes, setHexes] = useState<HexesResponse | null>(null);
   // Culture Points (Wikidata, CC0) — mở cho mọi tầng, chỉ bản ghi API
   // trả về (có tọa độ); không bịa dữ liệu/tọa độ.
   const [culturePoints, setCulturePoints] =
     useState<CulturePointsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [hexError, setHexError] = useState<string | null>(null);
   const [cultureError, setCultureError] = useState<string | null>(null);
   const [venueTypeError, setVenueTypeError] = useState<string | null>(null);
   const [regionError, setRegionError] = useState<string | null>(null);
@@ -164,9 +147,8 @@ export default function DataDashboard() {
   // liệu tier cũ trước khi commit, không để số liệu account ló ra cho
   // guest sau logout. (Không làm trong effect: lint react-hooks
   // set-state-in-effect cấm setState đồng bộ trong effect.)
-  // Selection tỉnh/H3 không cần xóa ở đây: shownSelection bên dưới đã
-  // ẩn selection theo tier hiện tại (guest ẩn mọi selection vì B4
-  // views = lead từ 2026-12-04; H3 res 8 chỉ account).
+  // Selection tỉnh không cần xóa ở đây: selection tỉnh mở cho mọi
+  // tầng nên không rò số liệu theo tier.
   const [prevTier, setPrevTier] = useState<DataTier>(tier);
   if (prevTier !== tier) {
     setPrevTier(tier);
@@ -175,12 +157,9 @@ export default function DataDashboard() {
     setTopProvinces(null);
     setVenueTypes(null);
     setRegionBd(null);
-    setCategoryMien(null);
     setTopPartners(null);
-    setHexes(null);
     setCulturePoints(null);
     setError(null);
-    setHexError(null);
     setCultureError(null);
     setVenueTypeError(null);
     setRegionError(null);
@@ -193,13 +172,6 @@ export default function DataDashboard() {
     () => parseFilterValues(searchParams, tier),
     [searchParams, tier],
   );
-  const res = parseRes(searchParams.get("res"));
-  const resLocked = useCallback(
-    (r: HexRes): boolean =>
-      (r === 7 && tier === "guest") || (r === 8 && tier !== "account"),
-    [tier],
-  );
-  const effRes: HexRes = resLocked(res) ? "province" : res;
 
   const { from, to } = useMemo(() => filterQuery(filters), [filters]);
 
@@ -244,7 +216,7 @@ export default function DataDashboard() {
     };
   }, [locale]);
 
-  // Dữ liệu chính: snapshot cho mọi tầng; B4 (tỉnh) + B2 (ma trận) + B3
+  // Dữ liệu chính: snapshot cho mọi tầng; B4 (tỉnh) + B3
   // (đối tác) + timeseries + B1 (miền) theo metric=views fetch cho MỌI
   // tầng (views mở cho guest từ 2026-12-07). Chỉ venue_type (lead+)
   // vẫn gating theo tier. Chạy lại khi tier/locale/filters đổi. Việc
@@ -261,7 +233,7 @@ export default function DataDashboard() {
         // B3 chỉ có 3 cửa sổ đã sync (30/90/365) — map days của filter về cửa sổ gần nhất.
         const partnerWindow =
           filters.days <= 30 ? 30 : filters.days <= 90 ? 90 : 365;
-        // Snapshot/B2/B3/B4 theo filter region/province (2026-12-08): snapshot + B4 thu hẹp thật theo tỉnh; B2 chỉ thu hẹp cột miền theo region (province không có chiều tỉnh — BE trả note); B3 thu hẹp theo region/province như snapshot/B4 (BE cộng vie
+        // Snapshot/B3/B4 theo filter region/province (2026-12-08): snapshot + B4 thu hẹp thật theo tỉnh; B3 thu hẹp theo region/province như snapshot/B4 (BE cộng vie
         const snap = await fetchSnapshot(filters.days, {
           region: filters.region,
           province: filters.province,
@@ -271,15 +243,11 @@ export default function DataDashboard() {
         setVenueTypeError(null);
         setRegionError(null);
         setSnapshot(snap);
-        const [topProv, matrix, partners] = await Promise.all([
+        const [topProv, partners] = await Promise.all([
           fetchTopProvinces({
             from,
             to,
             limit: 34,
-            region: filters.region,
-            province: filters.province,
-          }),
-          fetchPlacesByCategoryMien(to, {
             region: filters.region,
             province: filters.province,
           }),
@@ -290,7 +258,6 @@ export default function DataDashboard() {
         ]);
         if (cancelled) return;
         setTopProvinces(topProv);
-        setCategoryMien(matrix);
         setTopPartners(partners);
         try {
           const [ts, regions] = await Promise.all([
@@ -372,8 +339,7 @@ export default function DataDashboard() {
     };
     // §8.1 mục 3: KHÔNG đưa `view` vào deps — dữ liệu fetch không phụ
     // thuộc view, chuyển view không được fetch lại 3-4 request vô ích
-    // (tránh dồn request về /v1, giới hạn 60/phút). Hexes theo view đã
-    // có effect riêng (needHexes).
+    // (tránh dồn request về /v1, giới hạn 60/phút).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     tierResolved,
@@ -387,42 +353,7 @@ export default function DataDashboard() {
     to,
   ]);
 
-  // Hexes: chỉ khi cần lớp H3/heatmap và res được phép (không fetch khi res bị khóa hoặc mode tỉnh — mode tỉnh dùng bubbles cho heatmap). Không xóa hexes cũ trong effect: dữ liệu chỉ hiện qua shownHexes (null khi không cần) — tránh setState đồn
-  const needHexes =
-    (view === "heatmap" || layers.hexes || layers.heatmap) && effRes !== "province";
-  const shownHexes = needHexes ? hexes : null;
-  useEffect(() => {
-    if (!needHexes) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const h = await fetchHexes({
-          res: effRes as 7 | 8,
-          date: to,
-          region: filters.region || undefined,
-          province: filters.province || undefined,
-        });
-        if (!cancelled) {
-          setHexes(h);
-          setHexError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setHexes(null);
-          setHexError(
-            err instanceof Error ? err.message : t("data.hexLoadFailed"),
-          );
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // t đổi identity mỗi render — không đưa vào deps (tránh refetch vô hạn).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needHexes, effRes, to, filters.region, filters.province]);
-
-  // Culture Points: chỉ khi layer bật (pattern như hexes — không fetch
+  // Culture Points: chỉ khi layer bật (không fetch
   // khi layer tắt). Không phụ thuộc days/view: endpoint không có cửa sổ
   // thời gian; region/province/culture_type thu hẹp theo filter. Mở cho
   // guest nên không gating theo tier. Không xóa points cũ trong effect:
@@ -463,8 +394,8 @@ export default function DataDashboard() {
   }, [tierResolved, needCulture, filters.region, filters.province, filters.culture_type]);
 
   // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
-  // ngưỡng như hexes/breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
-  // vào `other` ở 2 nguồn kia và biến khỏi bản đồ).
+  // ngưỡng như breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
+  // vào `other` ở nguồn kia và biến khỏi bản đồ).
   const totalTopViews = useMemo(
     () => (topProvinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
     [topProvinces],
@@ -490,18 +421,6 @@ export default function DataDashboard() {
       })
       .filter((b): b is BubbleDatum => b !== null);
   }, [topProvinces, totalTopViews]);
-
-  const hexData: HexDatum[] = useMemo(() => {
-    if (!shownHexes) return [];
-    return shownHexes.cells
-      .filter((c): c is Extract<typeof c, { h3: string }> => "h3" in c)
-      .map((c) => ({
-        h3: c.h3,
-        province: c.province,
-        connections: c.connections,
-        venues: c.venues,
-      }));
-  }, [shownHexes]);
 
   const setParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -536,11 +455,6 @@ export default function DataDashboard() {
     [setParams],
   );
 
-  const onResChange = useCallback(
-    (r: HexRes) => setParams({ res: r === "province" ? null : String(r) }),
-    [setParams],
-  );
-
   const onSelectProvince = useCallback(
     (b: BubbleDatum) => {
       select({
@@ -565,20 +479,6 @@ export default function DataDashboard() {
     [bubbles, onSelectProvince],
   );
 
-  const onSelectHex = useCallback(
-    (h: HexDatum) => {
-      select({
-        kind: "hex",
-        h3: h.h3,
-        province: h.province,
-        connections: h.connections,
-        venues: h.venues,
-        res: effRes as 7 | 8,
-      });
-    },
-    [select, effRes],
-  );
-
   // Bấm marker điểm văn hóa → mở panel chi tiết (tên, loại, tỉnh,
   // đơn vị hành chính, link Wikidata + attribution).
   const onSelectCulture = useCallback(
@@ -595,24 +495,11 @@ export default function DataDashboard() {
     [meta],
   );
 
-  // §8.1 mục 4 — chỉ hiện selection khi tier hiện tại được phép xem dữ
-  // liệu đó. Store Zustand là module-level, tồn tại qua logout và
-  // navigation: account chọn ô H3 res 8 rồi logout, guest quay lại
-  // /data sẽ vẫn thấy selection cũ (số liệu res 8 chỉ account được
-  // xem) nếu không chặn ở đây. Dẫn xuất thuần trong render (không
-  // mutate store, không flash: áp dụng ngay từ render đầu tiên, trước
-  // khi tier detection async chạy xong). Tỉnh MỞ với guest từ
-  // 2026-12-07 (B4 views mở) nên selection tỉnh hiện cho mọi tầng;
-  // chỉ ô H3 vẫn gating (res 7: lead+, res 8: account).
-  const shownSelection: MapSelection = useMemo(() => {
-    if (!selection) return null;
-    if (selection.kind === "province") return selection;
-    // Điểm văn hóa mở cho mọi tầng (guest cũng xem) — không gating.
-    if (selection.kind === "culture") return selection;
-    if (selection.res === 8) return tier === "account" ? selection : null;
-    if (tier === "guest") return null;
-    return selection;
-  }, [selection, tier]);
+  // Selection chỉ còn tỉnh + điểm văn hóa — cả hai mở cho mọi tầng
+  // nên không gating theo tier (store Zustand là module-level, tồn
+  // tại qua logout/navigation nhưng không còn số liệu khóa nào trong
+  // selection để rò).
+  const shownSelection: MapSelection = selection;
 
   // Deep link: selection đổi thì URL đổi theo, đóng panel thì param mất. — router call
   useEffect(() => {
@@ -743,9 +630,8 @@ export default function DataDashboard() {
           view={view}
           onViewChange={onViewChange}
           asOf={snapshot?.asOf.date ?? null}
-          res={res}
-          onResChange={onResChange}
-          resLocked={resLocked}
+          cultureType={filters.culture_type}
+          onCultureTypeChange={(v) => onFilterChange({ culture_type: v })}
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
         />
@@ -758,21 +644,6 @@ export default function DataDashboard() {
           ) : null}
 
           <>
-            {hexError ? (
-                <div
-                  role="status"
-                  className="mx-3 mt-2 flex items-start justify-between gap-3 rounded-lg border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
-                >
-                  <span>{hexError}</span>
-                  <button
-                    type="button"
-                    className="shrink-0 text-xs font-medium text-amber-300 underline underline-offset-2 hover:text-amber-100"
-                    onClick={() => setHexError(null)}
-                  >
-                    {t("data.dismissError")}
-                  </button>
-                </div>
-              ) : null}
               {cultureError ? (
                 <div
                   role="status"
@@ -791,17 +662,13 @@ export default function DataDashboard() {
               <div className="relative h-[420px] min-h-[360px] md:h-[44vh] md:min-h-[360px]">
                 <RadarMap
                   bubbles={bubbles}
-                  hexes={hexData}
-                  hexMode={effRes}
                   showNodes={layers.nodes}
                   showFill={layers.fill}
-                  showHexes={layers.hexes}
-                  showHeatmap={layers.heatmap}
                   culturePoints={shownCulturePoints}
                   showCulture={layers.culture}
                   flyToProvince={flyTo}
+                  selection={shownSelection}
                   onSelectProvince={onSelectProvince}
-                  onSelectHex={onSelectHex}
                   onSelectCulture={onSelectCulture}
                   labels={mapLabels}
                 />
@@ -830,11 +697,7 @@ export default function DataDashboard() {
               {view !== "explorer" && !loading ? (
                 <div className="px-3 pt-4">
                   <h2 className="text-lg font-bold tracking-tight text-neutral-100">
-                    {t(
-                      view === "heatmap"
-                        ? "data.heatmapTitle"
-                        : "data.title",
-                    )}
+                    {t("data.title")}
                   </h2>
                 </div>
               ) : null}
@@ -859,10 +722,7 @@ export default function DataDashboard() {
                   venueTypeError={venueTypeError}
                   regionBd={regionBd}
                   regionError={regionError}
-                  categoryMien={categoryMien}
                   topPartners={topPartners}
-                  hexes={shownHexes}
-                  view={view === "heatmap" ? "heatmap" : "overview"}
                   chartRef={chartRef}
                   onSelectProvinceByCode={onSelectProvinceByCode}
                 />

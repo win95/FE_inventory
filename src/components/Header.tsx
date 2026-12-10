@@ -181,11 +181,10 @@ export default function Header({
   const solutionHref = (productSlug: string, solutionSlug: string) =>
     withLocale(`/products/${productSlug}/${solutionSlug}`, locale);
 
-  // Network: 3 view của trang /network thống nhất.
+  // Network: 2 view của trang /network thống nhất.
   const dataLinks: MenuLink[] = [
     { label: t("nav.dataOverview"), href: withLocale("/network", locale) },
     { label: t("nav.dataExplorer"), href: withLocale("/network?view=explorer", locale) },
-    { label: t("nav.dataHeatmap"), href: withLocale("/network?view=heatmap", locale) },
   ];
   const insightsLinks: MenuLink[] = [
     { label: t("nav.resReports"), href: withLocale("/resources?type=report", locale) },

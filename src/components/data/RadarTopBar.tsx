@@ -8,14 +8,13 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Link2, Menu, Search, Share2 } from "lucide-react";
 import type { DataFilterValues } from "./DataFilters";
-import { CULTURE_TYPE_LABEL_KEYS } from "./DataFilters";
 import type {
   DataTier,
   MetaResponse,
   TimeseriesResponse,
   TopProvincesResponse,
 } from "@/lib/data-api";
-import { CULTURE_TYPES, TIER_MAX_DAYS } from "@/lib/data-api";
+import { TIER_MAX_DAYS } from "@/lib/data-api";
 import type { DashboardView } from "@/lib/data-dashboard-store";
 import { useLocale } from "../LocaleProvider";
 import { Button } from "@/components/shadcn-ui/button";
@@ -227,12 +226,11 @@ export default function RadarTopBar({
           onValueChange={(v) => onViewChange(v as DashboardView)}
           className="ml-1"
         >
-          {/* flex-wrap + h-auto: ở 390px 3 tab không vừa 1 hàng (TabsList
+          {/* flex-wrap + h-auto: ở 390px 2 tab không vừa 1 hàng (TabsList
               mặc định inline-flex w-fit không wrap → tràn). */}
           <TabsList className="h-auto flex-wrap justify-start bg-[#141414] p-0.5">
             {viewTab("overview", t("data.title"))}
             {viewTab("explorer", t("data.explorerTitle"))}
-            {viewTab("heatmap", t("data.heatmapTitle"))}
           </TabsList>
         </Tabs>
 
@@ -424,18 +422,6 @@ export default function RadarTopBar({
                 label: p.label,
               })),
               t("data.filterAllProvinces"),
-            )}
-            {/* Loại hình văn hóa (Wikidata, CC0) — taxonomy riêng, mở
-                cho mọi tầng (kể cả guest), khác venue_type (lead+). */}
-            {filterSelect(
-              t("data.filterCultureType"),
-              filters.culture_type,
-              (v) => onFilterChange({ culture_type: v }),
-              CULTURE_TYPES.map((ct) => ({
-                code: ct,
-                label: t(CULTURE_TYPE_LABEL_KEYS[ct]),
-              })),
-              t("data.filterAllCultureTypes"),
             )}
             {(filters.region || filters.venue_type || filters.province || filters.culture_type || filters.days !== 30) && (
               <button
