@@ -32,7 +32,7 @@ import {
   parseFilterValues,
   type DataFilterValues,
 } from "./DataFilters";
-import type { BubbleDatum } from "./RadarMap";
+import type { ProvinceDatum } from "./RadarMap";
 import { normalizeProvinceKey, provinceCentroidByName } from "@/lib/data/province-centroids";
 import {
   parseDashboardView,
@@ -104,8 +104,8 @@ export default function DataDashboard() {
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [trend, setTrend] = useState<TimeseriesResponse | null>(null);
-  // B4 — leaderboard tỉnh (mục 7): nguồn DUY NHẤT cho Top tỉnh + bong
-  // bóng bản đồ (mục 6, limit=34 lấy đủ 34 tỉnh — breakdown by=province
+  // B4 — leaderboard tỉnh (mục 7): nguồn DUY NHẤT cho Top tỉnh + tô
+  // tỉnh trên bản đồ (mục 6, limit=34 lấy đủ 34 tỉnh — breakdown by=province
   // gộp ngưỡng nên thiếu tỉnh nhỏ, B4 không gộp). Views mở cho guest
   // từ 2026-12-07 (đảo khóa 2026-12-04).
   const [topProvinces, setTopProvinces] =
@@ -393,14 +393,14 @@ export default function DataDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tierResolved, needCulture, filters.region, filters.province, filters.culture_type]);
 
-  // Bong bóng bản đồ (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
+  // Số liệu tô tỉnh (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
   // ngưỡng như breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
   // vào `other` ở nguồn kia và biến khỏi bản đồ).
   const totalTopViews = useMemo(
     () => (topProvinces?.provinces ?? []).reduce((s, p) => s + p.views, 0),
     [topProvinces],
   );
-  const bubbles: BubbleDatum[] = useMemo(() => {
+  const provinceData: ProvinceDatum[] = useMemo(() => {
     if (!topProvinces) return [];
     return topProvinces.provinces
       .map((p) => {
@@ -418,18 +418,33 @@ export default function DataDashboard() {
               : null,
           lng: c.lng,
           lat: c.lat,
-        } as BubbleDatum;
+        } as ProvinceDatum;
       })
-      .filter((b): b is BubbleDatum => b !== null);
+      .filter((p): p is ProvinceDatum => p !== null);
   }, [topProvinces, totalTopViews]);
+
+  // Giữ params mới nhất đã phát hành: patch liên tiếp (vd search ghi
+  // province rồi effect ghi selected) không ghi đè nhau khi router chưa commit.
+  const latestParamsRef = useRef<URLSearchParams | null>(null);
+  const lastIssuedParamsRef = useRef<string | null>(null);
+  useEffect(() => {
+    const current = searchParams.toString();
+    if (current !== lastIssuedParamsRef.current) {
+      latestParamsRef.current = new URLSearchParams(current);
+    }
+  }, [searchParams]);
 
   const setParams = useCallback(
     (patch: Record<string, string | null>) => {
-      const next = new URLSearchParams(searchParams.toString());
+      const next = new URLSearchParams(
+        latestParamsRef.current?.toString() ?? searchParams.toString(),
+      );
       for (const [k, v] of Object.entries(patch)) {
         if (v === null || v === "") next.delete(k);
         else next.set(k, v);
       }
+      latestParamsRef.current = new URLSearchParams(next.toString());
+      lastIssuedParamsRef.current = next.toString();
       router.replace(`${pathname}?${next.toString()}`, { scroll: false });
     },
     [pathname, router, searchParams],
@@ -457,27 +472,27 @@ export default function DataDashboard() {
   );
 
   const onSelectProvince = useCallback(
-    (b: BubbleDatum) => {
+    (province: ProvinceDatum) => {
       select({
         kind: "province",
-        code: b.code,
-        label: b.label,
-        views: b.views,
-        places: b.places,
-        sharePct: b.sharePct,
+        code: province.code,
+        label: province.label,
+        views: province.views,
+        places: province.places,
+        sharePct: province.sharePct,
       });
-      setFlyTo(b.code);
+      setFlyTo(province.code);
     },
     [select],
   );
 
   // Tra tỉnh theo mã số (province-100079) hay tên (province-Dak Lak): B4 trả mã số nhưng link cũ/bấm bản đồ ghi tên.
   const resolveProvince = useCallback(
-    (id: string): BubbleDatum | null => {
-      const byCode = bubbles.find((x) => x.code === id);
+    (id: string): ProvinceDatum | null => {
+      const byCode = provinceData.find((x) => x.code === id);
       if (byCode) return byCode;
       const want = normalizeProvinceKey(id);
-      const byName = bubbles.find(
+      const byName = provinceData.find(
         (x) => normalizeProvinceKey(x.label) === want,
       );
       if (byName) return byName;
@@ -513,10 +528,10 @@ export default function DataDashboard() {
         lat: c.lat,
       };
     },
-    [bubbles, topProvinces, totalTopViews],
+    [provinceData, topProvinces, totalTopViews],
   );
 
-  // Bấm hàng Top tỉnh → tìm bubble theo mã tỉnh rồi chọn + bay tới (giống hệt bấm bong bóng trên bản đồ).
+  // Bấm hàng Top tỉnh → tra tỉnh theo mã rồi chọn + bay tới (giống hệt bấm polygon tỉnh).
   const onSelectProvinceByCode = useCallback(
     (code: string) => {
       const b = resolveProvince(code);
@@ -707,9 +722,8 @@ export default function DataDashboard() {
               ) : null}
               <div className="relative h-[420px] min-h-[360px] md:h-[44vh] md:min-h-[360px]">
                 <RadarMap
-                  bubbles={bubbles}
-                  showNodes={layers.nodes}
-                  showFill={layers.fill}
+                  provinces={provinceData}
+                  showProvinceBubbles={false}
                   culturePoints={shownCulturePoints}
                   showCulture={layers.culture}
                   flyToProvince={flyTo}

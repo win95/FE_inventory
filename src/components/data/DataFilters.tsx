@@ -42,7 +42,7 @@ const DAY_LABEL_KEYS = {
   365: "data.filterDays365",
 } as const;
 
-/** Selector cửa sổ hiện đủ 7/30/90/365; mốc vượt tier hiện khóa, bấm mở form lead. */
+/** Selector khung D7/D30/D90/D365; mốc vượt tier hiện khóa, bấm mở form lead. */
 export function DayWindowSelector({
   tier,
   days,
@@ -68,17 +68,15 @@ export function DayWindowSelector({
       {DAY_OPTIONS.map((d) => {
         const locked = d > maxDays;
         const active = days === d && !locked;
+        const windowLabel = `D${d}`;
+        const description = `${windowLabel} — ${t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])}${locked ? ` (${t("data.locked")})` : ""}`;
         return (
           <button
             key={d}
             type="button"
             aria-pressed={active}
-            aria-label={
-              locked
-                ? `${t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])} (${t("data.locked")})`
-                : t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])
-            }
-            title={locked ? t("data.unlockCta") : undefined}
+            aria-label={description}
+            title={locked ? `${description}. ${t("data.unlockCta")}` : description}
             onClick={() =>
               locked ? openLead(`data-window-${d}`) : onChange(d)
             }
@@ -97,7 +95,7 @@ export function DayWindowSelector({
             }`}
           >
             {locked ? <LockIcon className="h-3 w-3" /> : null}
-            {t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])}
+            {windowLabel}
           </button>
         );
       })}

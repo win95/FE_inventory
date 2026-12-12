@@ -38,11 +38,8 @@ export interface CultureSelection {
 export type MapSelection = ProvinceSelection | CultureSelection | null;
 
 export interface LayerVisibility {
-  nodes: boolean;
-  /** Tô màu từng tỉnh theo lượt tiếp cận (choropleth, GeoJSON tĩnh). */
-  fill: boolean;
-  /** Điểm văn hóa (Wikidata, CC0) — marker riêng, không dùng bong bóng
-      tỉnh (dữ liệu cộng đồng, tọa độ từng điểm). */
+  /** Điểm văn hóa (Wikidata, CC0) — marker riêng theo tọa độ từng điểm.
+      Tô tỉnh + ranh giới luôn bật, không còn toggle riêng. */
   culture: boolean;
 }
 
@@ -60,7 +57,7 @@ interface DashboardState {
 }
 
 export const useDataDashboard = create<DashboardState>()((set) => ({
-  layers: { nodes: true, fill: true, culture: true },
+  layers: { culture: true },
   selection: null,
   sidebarOpen: true,
   detailOpen: false,

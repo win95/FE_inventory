@@ -22,7 +22,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import RadarMap, { type BubbleDatum } from "./RadarMap";
+import RadarMap, { type ProvinceDatum } from "./RadarMap";
 import TopRows from "./TopRows";
 import LockedCard from "./LockedCard";
 import { CHART_PALETTE, DataTable } from "./charts";
@@ -254,7 +254,7 @@ export default function RegionDetail({ slug }: { slug: string }) {
   const sharePct =
     totalViews > 0 ? (views * 100) / totalViews : null;
 
-  const bubbles: BubbleDatum[] = useMemo(() => {
+  const bubbles: ProvinceDatum[] = useMemo(() => {
     if (!provinces) return [];
     return provinces.provinces
       .map((p) => {
@@ -269,14 +269,14 @@ export default function RegionDetail({ slug }: { slug: string }) {
           sharePct: totalViews > 0 ? (p.views * 100) / totalViews : null,
           lng: c.lng,
           lat: c.lat,
-        } as BubbleDatum;
+        } as ProvinceDatum;
       })
-      .filter((b): b is BubbleDatum => b !== null);
+      .filter((b): b is ProvinceDatum => b !== null);
   }, [provinces, totalViews]);
 
   // Bấm bong bóng tỉnh khác trên map nhỏ → sang trang tỉnh đó.
   const onSelectProvince = useCallback(
-    (b: BubbleDatum) => {
+    (b: ProvinceDatum) => {
       router.push(`/${locale}/network/regions/${provinceSlug(b.code)}`);
     },
     [locale, router],
@@ -397,9 +397,8 @@ export default function RegionDetail({ slug }: { slug: string }) {
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
           <div className="relative h-[360px] overflow-hidden rounded-xl border border-[#222222]">
             <RadarMap
-              bubbles={bubbles}
-              showNodes
-              showFill
+              provinces={bubbles}
+              showProvinceBubbles
               flyToProvince={bubbles.length > 0 ? metaProvince.code : null}
               onSelectProvince={onSelectProvince}
               labels={{

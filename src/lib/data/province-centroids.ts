@@ -1,4 +1,4 @@
-// Tọa độ gần đúng của 34 tỉnh/thành (lat/lng) — CHỈ để đặt bong bóng trên bản đồ phía trình duyệt (FE 59). Nguồn: cùng file BE dùng để sinh dữ liệu tỉnh (`scripts/data/province_centroids.csv` trong repo BE_inventory). Đây là dữ liệu địa lý tĩnh
+// Tọa độ gần đúng của 34 tỉnh/thành (lat/lng) — để fly-to, khớp polygon tỉnh đang chọn và đặt bong bóng ở trang tỉnh phía trình duyệt. Nguồn: cùng file BE dùng để sinh dữ liệu tỉnh (`scripts/data/province_centroids.csv` trong repo BE_inventory). Đây là dữ liệu địa lý tĩnh
 
 export interface ProvinceCentroid {
   lat: number;

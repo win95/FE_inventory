@@ -91,25 +91,14 @@ export default function RadarSidebar({
             {t("data.radar.layers")}
           </p>
           <div className="mt-2 space-y-2.5">
-            {(
-              [
-                ["nodes", "data.radar.layerNodes"],
-                ["fill", "data.radar.layerFill"],
-                ["culture", "data.radar.layerCulture"],
-              ] as const
-            ).map(([key, labelKey]) => (
-              <label
-                key={key}
-                className="flex cursor-pointer items-center justify-between gap-2 px-1 text-xs text-neutral-300"
-              >
-                {t(labelKey)}
-                <Switch
-                  checked={layers[key]}
-                  onCheckedChange={() => toggleLayer(key)}
-                  aria-label={t(labelKey)}
-                />
-              </label>
-            ))}
+            <label className="flex cursor-pointer items-center justify-between gap-2 px-1 text-xs text-neutral-300">
+              {t("data.radar.layerCulture")}
+              <Switch
+                checked={layers.culture}
+                onCheckedChange={() => toggleLayer("culture")}
+                aria-label={t("data.radar.layerCulture")}
+              />
+            </label>
           </div>
 
           {/* Loại hình văn hóa — nhóm cùng layer Culture Points, chỉ hiện khi layer bật. */}

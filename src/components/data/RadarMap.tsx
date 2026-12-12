@@ -1,8 +1,8 @@
 // Bản đồ Radar cho trang /data thống nhất (P1).
 //
 // MapLibre GL JS qua react-map-gl + deck.gl (MapboxOverlay):
-// - ScatterplotLayer: bong bóng tỉnh (34), size theo views (sqrt),
-//   màu theo mật độ (d3 scaleSequentialLog, xanh lá sáng dần trên nền tối).
+// - GeoJsonLayer: tô tỉnh + ranh giới; /network click trực tiếp vào polygon.
+// - ScatterplotLayer: bong bóng tỉnh chỉ còn ở trang tỉnh (RegionDetail).
 // - ArcLayer: KHÔNG có (D2: arcs bỏ hẳn, không có dữ liệu OD thật).
 // Style nền: OpenFreeMap dark (https://tiles.openfreemap.org/styles/dark
 // — free, không key; đã verify JSON style v8 hợp lệ 2026-12-01).
@@ -44,7 +44,7 @@ export const VIETNAM_VIEW = {
   zoom: 5,
 } as const;
 
-export interface BubbleDatum {
+export interface ProvinceDatum {
   code: string;
   label: string;
   /** Lượt xem trong cửa sổ (B4) + số địa điểm ngày cuối cửa sổ. */
@@ -65,7 +65,7 @@ export interface RadarHover {
   note?: string;
 }
 
-/** Màu marker điểm văn hóa — hổ phách, khác thang xanh lá bong bóng tỉnh. */
+/** Màu marker điểm văn hóa — hổ phách, khác thang xanh lá tô tỉnh. */
 export const CULTURE_POINT_COLOR: [number, number, number, number] = [
   245, 158, 11, 230,
 ];
@@ -95,9 +95,8 @@ function DeckOverlay({ layers }: { layers: Layer[] }) {
 }
 
 export default function RadarMap({
-  bubbles,
-  showNodes,
-  showFill,
+  provinces,
+  showProvinceBubbles,
   culturePoints = [],
   showCulture = false,
   flyToProvince,
@@ -106,19 +105,18 @@ export default function RadarMap({
   onSelectCulture,
   labels,
 }: {
-  bubbles: BubbleDatum[];
-  showNodes: boolean;
-  /** Tô màu từng tỉnh theo lượt tiếp cận (lớp choropleth). */
-  showFill: boolean;
+  provinces: ProvinceDatum[];
+  /** Bong bóng tỉnh — /network tắt, trang tỉnh vẫn bật như cũ. */
+  showProvinceBubbles: boolean;
   /** Điểm văn hóa (Wikidata, CC0) — chỉ bản ghi API trả về, có tọa độ.
       Tùy chọn: trang tỉnh (RegionDetail) không dùng layer này. */
   culturePoints?: CulturePoint[];
   showCulture?: boolean;
   /** Mã tỉnh cần bay tới — đổi giá trị thì map flyTo. */
   flyToProvince: string | null;
-  /** Tỉnh/điểm đang chọn — vẽ vòng cam quanh nó (khác marker amber). */
+  /** Tỉnh/điểm đang chọn — bôi sáng polygon tỉnh hoặc vòng quanh điểm văn hóa. */
   selection?: MapSelection | null;
-  onSelectProvince: (b: BubbleDatum) => void;
+  onSelectProvince: (province: ProvinceDatum) => void;
   onSelectCulture?: (p: CulturePoint) => void;
   labels: { views: string; places: string };
 }) {
@@ -132,7 +130,7 @@ export default function RadarMap({
   const [hover, setHover] = useState<RadarHover | null>(null);
   const [mapError, setMapError] = useState(false);
   // Ranh giới tỉnh (GeoJSON tĩnh 131KB) — tải 1 lần, chỉ để tô màu;
-  // số liệu vẫn từ API (bubbles), không tọa độ thô nào đi qua BE.
+  // số liệu vẫn từ API (provinces), không tọa độ thô nào đi qua BE.
   const [provincesGeo, setProvincesGeo] = useState<ProvinceCollection | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -150,8 +148,8 @@ export default function RadarMap({
   }, []);
 
   const maxViews = useMemo(
-    () => maxOf(bubbles.map((b) => b.views), 1),
-    [bubbles],
+    () => maxOf(provinces.map((p) => p.views), 1),
+    [provinces],
   );
 
   const colorFor = useCallback(
@@ -160,7 +158,7 @@ export default function RadarMap({
     [maxViews],
   );
 
-  const handleHover = useCallback((info: PickingInfo<BubbleDatum>) => {
+  const handleBubbleHover = useCallback((info: PickingInfo<ProvinceDatum>) => {
     const obj = info.object;
     if (!obj) {
       setHover(null);
@@ -175,12 +173,27 @@ export default function RadarMap({
     });
   }, []);
 
-  // Tra cứu bubble theo tên tỉnh (chuẩn hóa) — lớp tô tỉnh chỉ vẽ màu, số liệu lấy từ bubbles đã tải qua API. Dùng Record vì `Map` trong file này là component Map của react-map-gl, không phải Map global.
+  // Tra cứu số liệu tỉnh theo tên (chuẩn hóa) cho lớp tô tỉnh. Dùng Record vì `Map` trong file này là component Map của react-map-gl, không phải Map global.
   const provinceByName = useMemo(() => {
-    const m: Record<string, BubbleDatum> = {};
-    for (const b of bubbles) m[normalizeProvinceKey(b.label)] = b;
+    const m: Record<string, ProvinceDatum> = {};
+    for (const p of provinces) m[normalizeProvinceKey(p.label)] = p;
     return m;
-  }, [bubbles]);
+  }, [provinces]);
+
+  // Tỉnh đang chọn được bôi sáng ngay trong lớp tô tỉnh (accessor theo feature).
+  const isSelectedProvinceFeature = useCallback(
+    (f: ProvinceFeature) => {
+      if (selection?.kind !== "province") return false;
+      const selected = provinces.find((p) => p.code === selection.code);
+      const centroid = selected
+        ? { lat: selected.lat, lng: selected.lng }
+        : (provinceCentroidByName(selection.label) ??
+          provinceCentroidByName(selection.code));
+      const c = provinceCentroid(f.properties.province);
+      return Boolean(centroid && c?.lat === centroid.lat && c.lng === centroid.lng);
+    },
+    [provinces, selection],
+  );
 
   const handleFillHover = useCallback(
     (info: PickingInfo<ProvinceFeature>) => {
@@ -222,7 +235,7 @@ export default function RadarMap({
 
   const layers = useMemo(() => {
     const out: Layer[] = [];
-    if (showFill && provincesGeo) {
+    if (provincesGeo) {
       out.push(
         new GeoJsonLayer<ProvinceProperties>({
           id: "province-fill",
@@ -231,6 +244,9 @@ export default function RadarMap({
           filled: true,
           stroked: true,
           getFillColor: (f) => {
+            if (isSelectedProvinceFeature(f)) {
+              return [SELECTION_COLOR[0], SELECTION_COLOR[1], SELECTION_COLOR[2], 150];
+            }
             const b =
               provinceByName[normalizeProvinceKey(f.properties.province)];
             // Tỉnh chưa có số liệu: tô mờ để đọc là "trống", không lẫn
@@ -238,8 +254,15 @@ export default function RadarMap({
             if (!b || b.views <= 0) return [24, 64, 40, 70];
             return colorFor(b.views);
           },
-          getLineColor: [255, 255, 255, 40],
-          lineWidthMinPixels: 1,
+          getLineColor: (f) =>
+            isSelectedProvinceFeature(f) ? SELECTION_COLOR : [255, 255, 255, 40],
+          getLineWidth: (f) => (isSelectedProvinceFeature(f) ? 3 : 1),
+          lineWidthUnits: "pixels",
+          updateTriggers: {
+            getFillColor: [selection],
+            getLineColor: [selection],
+            getLineWidth: [selection],
+          },
           onHover: handleFillHover,
           onClick: (info) => {
             const f = info.object;
@@ -266,11 +289,11 @@ export default function RadarMap({
         }),
       );
     }
-    if (showNodes && bubbles.length > 0) {
+    if (showProvinceBubbles && provinces.length > 0) {
       out.push(
-        new ScatterplotLayer<BubbleDatum>({
-          id: "province-nodes",
-          data: bubbles,
+        new ScatterplotLayer<ProvinceDatum>({
+          id: "province-bubbles",
+          data: provinces,
           pickable: true,
           stroked: true,
           filled: true,
@@ -281,7 +304,7 @@ export default function RadarMap({
           getRadius: (d) => Math.sqrt(d.views) * 30,
           getFillColor: (d) => colorFor(d.views),
           getLineColor: [255, 255, 255, 220],
-          onHover: handleHover,
+          onHover: handleBubbleHover,
           onClick: (info) => {
             if (info.object) onSelectProvince(info.object);
           },
@@ -296,7 +319,7 @@ export default function RadarMap({
           pickable: true,
           stroked: true,
           filled: true,
-          // Chấm cố định theo pixel (không theo views như bong bóng tỉnh):
+          // Chấm cố định theo pixel (không theo views):
           // dữ liệu cộng đồng, số lượng ít, cần thấy ở mọi mức zoom.
           radiusUnits: "pixels",
           getRadius: 6,
@@ -311,27 +334,7 @@ export default function RadarMap({
         }),
       );
     }
-    // Vòng cam quanh tỉnh/điểm đang chọn — vẽ sau (trên cùng) để không bị các lớp khác che.
-    if (selection?.kind === "province") {
-      const b = bubbles.find((x) => x.code === selection.code);
-      if (b) {
-        out.push(
-          new ScatterplotLayer<BubbleDatum>({
-            id: "selection-ring",
-            data: [b],
-            pickable: false,
-            stroked: true,
-            filled: false,
-            radiusMinPixels: 8,
-            radiusMaxPixels: 64,
-            lineWidthMinPixels: 3,
-            getPosition: (d) => [d.lng, d.lat],
-            getRadius: (d) => Math.sqrt(d.views) * 30,
-            getLineColor: SELECTION_COLOR,
-          }),
-        );
-      }
-    }
+    // Vòng cam quanh điểm văn hóa đang chọn — vẽ trên cùng để không bị che.
     if (selection?.kind === "culture") {
       out.push(
         new ScatterplotLayer<CulturePoint>({
@@ -350,16 +353,16 @@ export default function RadarMap({
     }
     return out;
   }, [
-    bubbles,
-    showNodes,
-    showFill,
+    provinces,
+    showProvinceBubbles,
     provincesGeo,
+    isSelectedProvinceFeature,
     provinceByName,
     culturePoints,
     showCulture,
     selection,
     colorFor,
-    handleHover,
+    handleBubbleHover,
     handleFillHover,
     handleCultureHover,
     onSelectProvince,
@@ -369,9 +372,9 @@ export default function RadarMap({
   useEffect(() => {
     if (!flyToProvince || !mapRef.current) return;
     // flyToProvince là mã số ("100079") hay tên ("Dak Lak") đều bay được.
-    const b = bubbles.find((x) => x.code === flyToProvince);
-    const centroid = b
-      ? { lng: b.lng, lat: b.lat }
+    const province = provinces.find((x) => x.code === flyToProvince);
+    const centroid = province
+      ? { lng: province.lng, lat: province.lat }
       : provinceCentroidByName(flyToProvince);
     if (!centroid) return;
     mapRef.current.flyTo({
@@ -379,7 +382,7 @@ export default function RadarMap({
       zoom: 7,
       duration: 1200,
     });
-    // bubbles chỉ đọc lúc flyToProvince đổi — không đưa vào deps (tránh bay lại khi B4 refetch).
+    // provinces chỉ đọc lúc flyToProvince đổi — không đưa vào deps (tránh bay lại khi B4 refetch).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyToProvince]);
 
