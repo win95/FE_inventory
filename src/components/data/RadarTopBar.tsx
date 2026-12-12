@@ -7,14 +7,13 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Link2, Menu, Search, Share2 } from "lucide-react";
-import type { DataFilterValues } from "./DataFilters";
+import { DayWindowSelector, type DataFilterValues } from "./DataFilters";
 import type {
   DataTier,
   MetaResponse,
   TimeseriesResponse,
   TopProvincesResponse,
 } from "@/lib/data-api";
-import { TIER_MAX_DAYS } from "@/lib/data-api";
 import type { DashboardView } from "@/lib/data-dashboard-store";
 import { useLocale } from "../LocaleProvider";
 import { Button } from "@/components/shadcn-ui/button";
@@ -40,14 +39,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/shadcn-ui/tooltip";
-
-const DAY_OPTIONS = [7, 30, 90, 365];
-const DAY_LABEL_KEYS = {
-  7: "data.filterDays7",
-  30: "data.filterDays30",
-  90: "data.filterDays90",
-  365: "data.filterDays365",
-} as const;
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -98,7 +89,6 @@ export default function RadarTopBar({
   const [copied, setCopied] = useState<"link" | "embed" | null>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const maxDays = TIER_MAX_DAYS[tier];
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
@@ -277,24 +267,12 @@ export default function RadarTopBar({
           ) : null}
         </div>
 
-        <Select
-          value={String(filters.days)}
-          onValueChange={(v) => onFilterChange({ days: Number(v) })}
-        >
-          <SelectTrigger
-            className="h-8 w-28 border-neutral-700 bg-neutral-900 text-xs text-neutral-200"
-            aria-label={t("data.filterTime")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {DAY_OPTIONS.filter((d) => d <= maxDays).map((d) => (
-              <SelectItem key={d} value={String(d)}>
-                {t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <DayWindowSelector
+          tier={tier}
+          days={filters.days}
+          onChange={(days) => onFilterChange({ days })}
+          dark
+        />
 
         <span className="hidden rounded-full border border-neutral-700 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-neutral-400 md:block">
           {tier}

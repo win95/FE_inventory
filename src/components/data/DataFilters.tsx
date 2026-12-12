@@ -9,7 +9,9 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { DataTier, MetaResponse } from "@/lib/data-api";
 import { CULTURE_TYPES, isCultureType, TIER_MAX_DAYS } from "@/lib/data-api";
+import { useOpenLead } from "../LeadContext";
 import { useLocale } from "../LocaleProvider";
+import { LockIcon } from "./LockedCard";
 
 export interface DataFilterValues {
   days: number;
@@ -39,6 +41,69 @@ const DAY_LABEL_KEYS = {
   90: "data.filterDays90",
   365: "data.filterDays365",
 } as const;
+
+/** Selector cửa sổ hiện đủ 7/30/90/365; mốc vượt tier hiện khóa, bấm mở form lead. */
+export function DayWindowSelector({
+  tier,
+  days,
+  onChange,
+  dark,
+}: {
+  tier: DataTier;
+  days: number;
+  onChange: (days: number) => void;
+  dark?: boolean;
+}) {
+  const { t } = useLocale();
+  const openLead = useOpenLead();
+  const maxDays = TIER_MAX_DAYS[tier];
+  return (
+    <div
+      role="group"
+      aria-label={t("data.filterTime")}
+      className={`inline-flex overflow-hidden rounded-md border ${
+        dark ? "border-neutral-700 bg-neutral-900" : "border-gray-300 bg-white"
+      }`}
+    >
+      {DAY_OPTIONS.map((d) => {
+        const locked = d > maxDays;
+        const active = days === d && !locked;
+        return (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={active}
+            aria-label={
+              locked
+                ? `${t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])} (${t("data.locked")})`
+                : t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])
+            }
+            title={locked ? t("data.unlockCta") : undefined}
+            onClick={() =>
+              locked ? openLead(`data-window-${d}`) : onChange(d)
+            }
+            className={`flex items-center gap-1 px-2 py-1.5 text-xs whitespace-nowrap ${
+              active
+                ? dark
+                  ? "bg-neutral-700 font-semibold text-neutral-100"
+                  : "bg-gray-900 font-semibold text-white"
+                : locked
+                  ? dark
+                    ? "border-dashed text-neutral-500 hover:bg-neutral-800 hover:text-neutral-300"
+                    : "text-gray-400 hover:bg-gray-50 hover:text-gray-600"
+                  : dark
+                    ? "text-neutral-300 hover:bg-neutral-800"
+                    : "text-gray-700 hover:bg-gray-50"
+            }`}
+          >
+            {locked ? <LockIcon className="h-3 w-3" /> : null}
+            {t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function parseFilterValues(
   search: URLSearchParams,
@@ -99,7 +164,6 @@ export default function DataFilters({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const maxDays = TIER_MAX_DAYS[tier];
 
   const set = (patch: Partial<DataFilterValues>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -122,21 +186,14 @@ export default function DataFilters({
     "rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+      <div className="flex flex-col gap-1 text-xs font-medium text-gray-600">
         {t("data.filterTime")}
-        <select
-          value={values.days}
-          onChange={(e) => set({ days: Number(e.target.value) })}
-          className={selectClass}
-          aria-label={t("data.filterTime")}
-        >
-          {DAY_OPTIONS.filter((d) => d <= maxDays).map((d) => (
-            <option key={d} value={d}>
-              {t(DAY_LABEL_KEYS[d as keyof typeof DAY_LABEL_KEYS])}
-            </option>
-          ))}
-        </select>
-      </label>
+        <DayWindowSelector
+          tier={tier}
+          days={values.days}
+          onChange={(days) => set({ days })}
+        />
+      </div>
       <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
         {t("data.filterRegion")}
         <select
