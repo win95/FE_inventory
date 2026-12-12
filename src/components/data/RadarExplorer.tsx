@@ -65,10 +65,13 @@ export default function RadarExplorer({
   tier,
   meta,
   filters,
+  onSelectProvinceByCode,
 }: {
   tier: DataTier;
   meta: MetaResponse | null;
   filters: DataFilterValues;
+  /** Bấm hàng tỉnh (by=province): chọn + lọc toàn bộ (phương án B). */
+  onSelectProvinceByCode?: (code: string) => void;
 }) {
   const { locale, t } = useLocale();
   const router = useRouter();
@@ -94,6 +97,23 @@ export default function RadarExplorer({
 
   const setParam = (patch: { metric?: string; by?: Dimension; chart?: ChartType }) => {
     const next = new URLSearchParams(searchParams.toString());
+    // Link cũ selected= gộp về province=/culture=, app không ghi lại.
+    const legacyRaw = next.get("selected");
+    if (legacyRaw) {
+      const dash = legacyRaw.indexOf("-");
+      const kind = dash > 0 ? legacyRaw.slice(0, dash) : "";
+      const id = dash > 0 ? legacyRaw.slice(dash + 1) : "";
+      next.delete("selected");
+      if (kind === "province" && id) {
+        next.set("province", id);
+        next.delete("culture");
+        next.delete("transport");
+      } else if (kind === "culture" && id) {
+        next.set("culture", id);
+      } else {
+        next.delete("province");
+      }
+    }
     if (patch.metric !== undefined) next.set("metric", patch.metric);
     if (patch.by !== undefined) next.set("by", patch.by);
     if (patch.chart !== undefined) next.set("chart", patch.chart);
@@ -161,6 +181,15 @@ export default function RadarExplorer({
         ? "border-green-500 bg-green-500/15 text-green-300"
         : "border-neutral-700 bg-neutral-900 text-neutral-300 hover:bg-neutral-800"
     }`;
+
+  // Breakdown by=province: BE label có thể là mã tỉnh (chưa có
+  // data_labels cho mã v2) — hiện tên tỉnh từ meta để hàng bấm được
+  // nhận diện đúng tỉnh; key vẫn là mã để chọn/lọc.
+  const rowLabel = (r: { key: string; label: string }) =>
+    by === "province"
+      ? (meta?.dimensions.provinces.find((p) => p.code === r.key)?.label ??
+        r.label)
+      : r.label;
 
   const lineData = (trend?.points ?? []).map((p) => ({
     label: p.period.slice(5),
@@ -333,10 +362,15 @@ export default function RadarExplorer({
                 caption={t("data.tableCaption", { title: breakdown.label })}
                 columns={[t(DIM_LABEL_KEYS[by]), breakdown.label, t("data.share")]}
                 rows={breakdown.rows.map((r) => [
-                  r.label,
+                  rowLabel(r),
                   formatNumber(r.value, locale),
                   `${formatNumber(r.share_pct, locale, 1)}%`,
                 ])}
+                onRowClick={
+                  by === "province" && onSelectProvinceByCode
+                    ? (i) => onSelectProvinceByCode(breakdown.rows[i].key)
+                    : undefined
+                }
               />
             ) : chart === "donut" ? (
               <ResponsiveContainer width="100%" height={300}>
@@ -349,7 +383,7 @@ export default function RadarExplorer({
                     ]}
                   />
                   <Pie
-                    data={breakdown.rows.map((r) => ({ label: r.label, value: r.value }))}
+                    data={breakdown.rows.map((r) => ({ label: rowLabel(r), value: r.value }))}
                     dataKey="value"
                     nameKey="label"
                     innerRadius={70}
@@ -366,7 +400,7 @@ export default function RadarExplorer({
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart
                   layout="vertical"
-                  data={breakdown.rows.map((r) => ({ label: r.label, value: r.value }))}
+                  data={breakdown.rows.map((r) => ({ label: rowLabel(r), value: r.value }))}
                   margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid stroke="#262626" horizontal={false} />
@@ -401,10 +435,15 @@ export default function RadarExplorer({
               caption={t("data.tableCaption", { title: breakdown.label })}
               columns={[t(DIM_LABEL_KEYS[by]), breakdown.label, t("data.share")]}
               rows={breakdown.rows.map((r) => [
-                r.label,
+                rowLabel(r),
                 formatNumber(r.value, locale),
                 `${formatNumber(r.share_pct, locale, 1)}%`,
               ])}
+              onRowClick={
+                by === "province" && onSelectProvinceByCode
+                  ? (i) => onSelectProvinceByCode(breakdown.rows[i].key)
+                  : undefined
+              }
             />
             {breakdown.other ? (
               <p className="mt-3 text-xs text-neutral-500">

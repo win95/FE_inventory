@@ -15,8 +15,15 @@ import type { MapSelection } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
 import { provinceSlug } from "@/lib/data/province-centroids";
 import type { TimeseriesResponse } from "@/lib/data-api";
-import { fetchTimeseries, isCultureType } from "@/lib/data-api";
-import { CULTURE_TYPE_LABEL_KEYS } from "./DataFilters";
+import {
+  fetchTimeseries,
+  isCultureType,
+  isTransportType,
+} from "@/lib/data-api";
+import {
+  CULTURE_TYPE_LABEL_KEYS,
+  TRANSPORT_TYPE_LABEL_KEYS,
+} from "./DataFilters";
 import { formatDate, formatNumber } from "@/lib/format";
 import { maxOf, minOf } from "@/lib/utils";
 import { useLocale } from "../LocaleProvider";
@@ -115,6 +122,13 @@ export default function RadarDetailPanel({
       ? t(CULTURE_TYPE_LABEL_KEYS[culturePoint.type])
       : culturePoint.type
     : null;
+  const transportPoint =
+    selection?.kind === "transport" ? selection.point : null;
+  const transportLabel = transportPoint
+    ? isTransportType(transportPoint.type)
+      ? t(TRANSPORT_TYPE_LABEL_KEYS[transportPoint.type])
+      : transportPoint.type
+    : null;
 
   const show = detailOpen && selection !== null;
   return (
@@ -136,7 +150,9 @@ export default function RadarDetailPanel({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
                 {selection.kind === "province"
                   ? t("data.province")
-                  : cultureLabel}
+                  : selection.kind === "transport"
+                    ? transportLabel
+                    : cultureLabel}
               </p>
               <h2 className="mt-0.5 text-base font-bold text-neutral-100">
                 {selection.kind === "province"
@@ -154,7 +170,7 @@ export default function RadarDetailPanel({
             </button>
           </div>
 
-          {selection.kind !== "culture" ? (
+          {selection.kind === "province" ? (
             <dl className="grid grid-cols-2 gap-3 px-4 pb-2">
               <div>
                 <dt className="text-[11px] text-neutral-500">
@@ -227,6 +243,52 @@ export default function RadarDetailPanel({
               </a>
               <p className="mt-2 text-xs text-neutral-500">
                 {t("data.cultureAttribution")}
+              </p>
+            </div>
+          ) : null}
+
+          {/* Điểm giao thông (OSM, ODbL): tên, loại, tỉnh nếu có, priority, link nguồn + attribution. */}
+          {selection.kind === "transport" ? (
+            <div className="px-4 pb-4">
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-neutral-500">
+                    {t("data.filterTransportType")}
+                  </dt>
+                  <dd className="text-right font-medium text-neutral-100">
+                    {transportLabel}
+                  </dd>
+                </div>
+                {selection.point.province || selection.point.province_code ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-neutral-500">{t("data.province")}</dt>
+                    <dd className="text-right font-medium text-neutral-100">
+                      {selection.point.province ??
+                        (provinceLabel && selection.point.province_code
+                          ? provinceLabel(selection.point.province_code)
+                          : selection.point.province_code)}
+                    </dd>
+                  </div>
+                ) : null}
+                <div className="flex justify-between gap-3">
+                  <dt className="text-neutral-500">
+                    {t("data.transportPriority")}
+                  </dt>
+                  <dd className="text-right font-medium text-neutral-100">
+                    {selection.point.priority}
+                  </dd>
+                </div>
+              </dl>
+              <a
+                href={selection.point.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 block text-xs font-medium text-green-400 underline underline-offset-2 hover:text-green-300"
+              >
+                {t("data.transportSourceLink")}
+              </a>
+              <p className="mt-2 text-xs text-neutral-500">
+                {t("data.transportAttribution")}
               </p>
             </div>
           ) : null}

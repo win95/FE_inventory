@@ -401,11 +401,11 @@ export default function RadarTopBar({
               })),
               t("data.filterAllProvinces"),
             )}
-            {(filters.region || filters.venue_type || filters.province || filters.culture_type || filters.days !== 30) && (
+            {(filters.region || filters.venue_type || filters.province || filters.culture_type || filters.transport_type || filters.days !== 30) && (
               <button
                 type="button"
                 onClick={() =>
-                  onFilterChange({ days: 30, region: "", venue_type: "", province: "", culture_type: "" })
+                  onFilterChange({ days: 30, region: "", venue_type: "", province: "", culture_type: "", transport_type: "" })
                 }
                 className="rounded-md border border-neutral-700 px-2 py-1.5 text-xs text-neutral-300 hover:bg-neutral-800"
               >

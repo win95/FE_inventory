@@ -8,7 +8,7 @@
 // không đưa vào store — tránh lưu response lớn vào global state.
 
 import { create } from "zustand";
-import type { CulturePoint } from "@/lib/data-api";
+import type { CulturePoint, TransportPoint } from "@/lib/data-api";
 
 export type DashboardView = "overview" | "explorer";
 
@@ -35,12 +35,24 @@ export interface CultureSelection {
   point: CulturePoint;
 }
 
-export type MapSelection = ProvinceSelection | CultureSelection | null;
+/** Điểm giao thông (OpenStreetMap, ODbL) — mở cho mọi tầng. */
+export interface TransportSelection {
+  kind: "transport";
+  point: TransportPoint;
+}
+
+export type MapSelection =
+  | ProvinceSelection
+  | CultureSelection
+  | TransportSelection
+  | null;
 
 export interface LayerVisibility {
   /** Điểm văn hóa (Wikidata, CC0) — marker riêng theo tọa độ từng điểm.
       Tô tỉnh + ranh giới luôn bật, không còn toggle riêng. */
   culture: boolean;
+  /** Điểm giao thông (OSM, ODbL) — mặc định TẮT tránh clutter (~1,4k điểm); deep link transport= tự bật. */
+  transport: boolean;
 }
 
 interface DashboardState {
@@ -57,7 +69,7 @@ interface DashboardState {
 }
 
 export const useDataDashboard = create<DashboardState>()((set) => ({
-  layers: { culture: true },
+  layers: { culture: true, transport: false },
   selection: null,
   sidebarOpen: true,
   detailOpen: false,

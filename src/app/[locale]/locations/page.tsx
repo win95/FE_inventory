@@ -55,7 +55,7 @@ function LocationsPageContent() {
       if (cancelled) return;
       setTier(detected);
       try {
-        const { from, to } = filterQuery({ days: 7, region: "", venue_type: "", province: "", culture_type: "" });
+        const { from, to } = filterQuery({ days: 7, region: "", venue_type: "", province: "", culture_type: "", transport_type: "" });
         const snap = await fetchSnapshot(7);
         if (cancelled) return;
         setSnapshot(snap);

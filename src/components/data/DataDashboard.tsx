@@ -49,6 +49,7 @@ import {
   fetchTimeseries,
   fetchTopPartners,
   fetchTopProvinces,
+  fetchTransportPoints,
   getDataTier,
   isForbidden,
   type BreakdownResponse,
@@ -60,6 +61,8 @@ import {
   type TimeseriesResponse,
   type TopPartnersResponse,
   type TopProvincesResponse,
+  type TransportPoint,
+  type TransportPointsResponse,
 } from "@/lib/data-api";
 import { AUTH_CHANGE_EVENT } from "@/lib/auth";
 import { useLocale } from "../LocaleProvider";
@@ -73,11 +76,16 @@ const RadarMap = dynamic(() => import("./RadarMap"), {
   ),
 });
 
-// Deep link kiểu Radar (?selected=province-<mã>|culture-<qid>) — mã ngữ nghĩa, không tọa độ thô.
-type SelectedParam =
+// URL một param duy nhất: province=<mã> là nguồn sự thật cho lọc +
+// panel + bôi sáng + fly-to; culture=<QID>/transport=<source_id> mở
+// panel điểm và không đụng province. selected=province-<mã>|culture-<QID> chỉ còn được
+// ĐỌC để chuẩn hoá link cũ đã chia sẻ, app không ghi selected nữa.
+type LegacySelectedParam =
   | { kind: "province"; id: string }
   | { kind: "culture"; id: string };
-function parseSelectedParam(raw: string | null): SelectedParam | null {
+function parseLegacySelectedParam(
+  raw: string | null,
+): LegacySelectedParam | null {
   if (!raw) return null;
   const dash = raw.indexOf("-");
   if (dash <= 0) return null;
@@ -86,10 +94,13 @@ function parseSelectedParam(raw: string | null): SelectedParam | null {
   if (!id || (kind !== "province" && kind !== "culture")) return null;
   return { kind, id };
 }
-function encodeSelectedParam(sel: MapSelection): string | null {
-  if (!sel) return null;
-  if (sel.kind === "province") return `province-${sel.code}`;
-  if (sel.kind === "culture") return `culture-${sel.point.qid}`;
+
+/** Chuẩn hoá mã/tên miền về Bac/Trung/Nam; giá trị khác (vd "Đông Nam Bộ") -> null = chưa rõ. */
+function regionKey(value: string | null | undefined): string | null {
+  const key = normalizeProvinceKey(value ?? "");
+  if (key === "bac" || key === "mienbac") return "Bac";
+  if (key === "trung" || key === "mientrung") return "Trung";
+  if (key === "nam" || key === "miennam") return "Nam";
   return null;
 }
 
@@ -102,6 +113,7 @@ export default function DataDashboard() {
   const [tier, setTier] = useState<DataTier>("guest");
   const [tierResolved, setTierResolved] = useState(false);
   const [meta, setMeta] = useState<MetaResponse | null>(null);
+  const [metaResolved, setMetaResolved] = useState(false);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [trend, setTrend] = useState<TimeseriesResponse | null>(null);
   // B4 — leaderboard tỉnh (mục 7): nguồn DUY NHẤT cho Top tỉnh + tô
@@ -120,9 +132,13 @@ export default function DataDashboard() {
   // trả về (có tọa độ); không bịa dữ liệu/tọa độ.
   const [culturePoints, setCulturePoints] =
     useState<CulturePointsResponse | null>(null);
+  // Transport Points (OSM, ODbL) — mở cho mọi tầng, chỉ bản ghi API trả về.
+  const [transportPoints, setTransportPoints] =
+    useState<TransportPointsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cultureError, setCultureError] = useState<string | null>(null);
+  const [transportError, setTransportError] = useState<string | null>(null);
   const [venueTypeError, setVenueTypeError] = useState<string | null>(null);
   const [regionError, setRegionError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(true);
@@ -133,10 +149,15 @@ export default function DataDashboard() {
   const [flyTo, setFlyTo] = useState<string | null>(null);
   // Deep link đã thử restore cho giá trị param nào (chống mở lại panel vừa đóng).
   const restoredFor = useRef<string | null>(null);
+  // Restore/handler xóa selection cũ trong lúc chờ dữ liệu tỉnh mới:
+  // không để selection effect hiểu nhầm là đóng panel rồi xóa province=.
+  const suppressSelectionClearUrlRef = useRef(false);
 
   const selection = useDataDashboard((s) => s.selection);
   const select = useDataDashboard((s) => s.select);
+  const clearSelection = useDataDashboard((s) => s.clearSelection);
   const layers = useDataDashboard((s) => s.layers);
+  const setLayer = useDataDashboard((s) => s.setLayer);
   const sidebarOpen = useDataDashboard((s) => s.sidebarOpen);
   const setSidebarOpen = useDataDashboard((s) => s.setSidebarOpen);
 
@@ -159,8 +180,10 @@ export default function DataDashboard() {
     setRegionBd(null);
     setTopPartners(null);
     setCulturePoints(null);
+    setTransportPoints(null);
     setError(null);
     setCultureError(null);
+    setTransportError(null);
     setVenueTypeError(null);
     setRegionError(null);
     setLoading(true);
@@ -168,10 +191,37 @@ export default function DataDashboard() {
 
   // ?view=methodology cũ (đã bỏ) rớt về overview nhờ parseDashboardView.
   const view = parseDashboardView(searchParams.get("view"));
-  const filters: DataFilterValues = useMemo(
-    () => parseFilterValues(searchParams, tier),
-    [searchParams, tier],
-  );
+  const regionParam = searchParams.get("region") ?? "";
+  // Link cũ selected=province-<mã> thắng province lệch ngay ở tầng
+  // filters hiệu dụng, nên KPI/Explorer/dropdown không render phạm
+  // vi tỉnh khác panel trong lúc chờ effect gộp về province=<mã>.
+  // Văn hóa giữ nguyên bộ lọc tỉnh đi kèm.
+  const filters: DataFilterValues = useMemo(() => {
+    const parsed = parseFilterValues(searchParams, tier);
+    const selected = parseLegacySelectedParam(searchParams.get("selected"));
+    const scopeProvince =
+      selected?.kind === "province" ? selected.id : parsed.province;
+    if (!scopeProvince) return parsed;
+    const metaItem = (meta?.dimensions.provinces ?? []).find(
+      (p) =>
+        p.code === scopeProvince ||
+        normalizeProvinceKey(p.label) === normalizeProvinceKey(scopeProvince),
+    );
+    let province = parsed.province;
+    if (selected?.kind === "province") {
+      if (metaItem) province = metaItem.code;
+      else if (!meta)
+        province = /^\d+$/.test(selected.id) ? selected.id : parsed.province;
+      else if (provinceCentroidByName(selected.id)) province = selected.id;
+      else province = ""; // Selected sai: không fetch theo province lệch/rác.
+    }
+    const itemRegion = regionKey(metaItem?.region);
+    const region =
+      parsed.region && itemRegion && itemRegion !== regionKey(parsed.region)
+        ? ""
+        : parsed.region;
+    return { ...parsed, province, region };
+  }, [searchParams, tier, meta]);
 
   const { from, to } = useMemo(() => filterQuery(filters), [filters]);
 
@@ -208,6 +258,8 @@ export default function DataDashboard() {
         if (!cancelled) setMeta(m);
       } catch {
         // Meta lỗi → trang vẫn chạy với filter rỗng.
+      } finally {
+        if (!cancelled) setMetaResolved(true);
       }
     })();
     return () => {
@@ -393,6 +445,55 @@ export default function DataDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tierResolved, needCulture, filters.region, filters.province, filters.culture_type]);
 
+  // Transport Points: chỉ khi layer bật (mặc định tắt), lọc theo
+  // region/province/transport_type như culture. Lỗi riêng, không phá dashboard.
+  const needTransport = layers.transport;
+  const shownTransportPoints: TransportPoint[] = useMemo(
+    () => (needTransport ? (transportPoints?.points ?? []) : []),
+    [needTransport, transportPoints],
+  );
+  useEffect(() => {
+    if (!tierResolved || !needTransport) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const tp = await fetchTransportPoints({
+          type: filters.transport_type || undefined,
+          region: filters.region || undefined,
+          province: filters.province || undefined,
+        });
+        if (!cancelled) {
+          setTransportPoints(tp);
+          setTransportError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setTransportPoints(null);
+          setTransportError(
+            err instanceof Error ? err.message : t("data.transportLoadFailed"),
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // t đổi identity mỗi render — không đưa vào deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tierResolved, needTransport, filters.region, filters.province, filters.transport_type]);
+
+  // Deep link transport=<source_id>: tự bật layer (mặc định tắt) để fetch + restore panel.
+  // Chỉ chạy khi param đổi — user tắt layer lúc panel đang mở không bị bật lại.
+  const transportParamForLayer = searchParams.get("transport");
+  useEffect(() => {
+    if (
+      transportParamForLayer &&
+      !useDataDashboard.getState().layers.transport
+    ) {
+      setLayer("transport", true);
+    }
+  }, [transportParamForLayer, setLayer]);
+
   // Số liệu tô tỉnh (mục 6) từ B4 limit=34: đủ 34 tỉnh, không gộp
   // ngưỡng như breakdown (tỉnh views<1000 hoặc places<5 sẽ rơi
   // vào `other` ở nguồn kia và biến khỏi bản đồ).
@@ -423,8 +524,28 @@ export default function DataDashboard() {
       .filter((p): p is ProvinceDatum => p !== null);
   }, [topProvinces, totalTopViews]);
 
+  // Tỉnh có thuộc miền không: true/false khi biết chắc từ B4/meta,
+  // null khi dữ liệu miền chưa rõ (region_name ACM không phải mã miền).
+  const provinceInRegion = useCallback(
+    (code: string, region: string): boolean | null => {
+      if (!region) return true;
+      const want = regionKey(region);
+      if (!want) return null;
+      const row = topProvinces?.provinces.find((p) => p.province_code === code);
+      const rowRegion = regionKey(row?.mien) ?? regionKey(row?.region_name);
+      if (rowRegion) return rowRegion === want;
+      const item = (meta?.dimensions.provinces ?? []).find((p) => p.code === code);
+      const itemRegion = regionKey(item?.region);
+      if (itemRegion) return itemRegion === want;
+      if (regionParam === region && provinceData.some((x) => x.code === code))
+        return true;
+      return null;
+    },
+    [topProvinces, meta, provinceData, regionParam],
+  );
+
   // Giữ params mới nhất đã phát hành: patch liên tiếp (vd search ghi
-  // province rồi effect ghi selected) không ghi đè nhau khi router chưa commit.
+  // province rồi effect ghi param khác) không ghi đè nhau khi router chưa commit.
   const latestParamsRef = useRef<URLSearchParams | null>(null);
   const lastIssuedParamsRef = useRef<string | null>(null);
   useEffect(() => {
@@ -443,9 +564,30 @@ export default function DataDashboard() {
         if (v === null || v === "") next.delete(k);
         else next.set(k, v);
       }
-      latestParamsRef.current = new URLSearchParams(next.toString());
-      lastIssuedParamsRef.current = next.toString();
-      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+      // Điểm ghi URL duy nhất của dashboard: link cũ selected= luôn bị
+      // gộp về province=/culture= tại đây, app không ghi selected nữa.
+      // Patch province/culture tường minh thắng link cũ; không có patch
+      // tương ứng thì selected cũ thắng province lệch.
+      const legacyRaw = next.get("selected");
+      if (legacyRaw) {
+        const legacy = parseLegacySelectedParam(legacyRaw);
+        next.delete("selected");
+        if (legacy?.kind === "province" && !("province" in patch)) {
+          next.set("province", legacy.id);
+          next.delete("culture");
+          next.delete("transport");
+        } else if (legacy?.kind === "culture" && !("culture" in patch)) {
+          next.set("culture", legacy.id);
+        } else if (!legacy && !("province" in patch)) {
+          next.delete("province");
+        }
+      }
+      const nextStr = next.toString();
+      // Replace trùng URL đã phát hành chỉ gây vòng effect/render thừa.
+      if (nextStr === latestParamsRef.current?.toString()) return;
+      latestParamsRef.current = new URLSearchParams(nextStr);
+      lastIssuedParamsRef.current = nextStr;
+      router.replace(`${pathname}?${nextStr}`, { scroll: false });
     },
     [pathname, router, searchParams],
   );
@@ -453,37 +595,6 @@ export default function DataDashboard() {
   const onViewChange = useCallback(
     (v: DashboardView) => setParams({ view: v === "overview" ? null : v }),
     [setParams],
-  );
-
-  const onFilterChange = useCallback(
-    (patch: Partial<DataFilterValues>) => {
-      // Chỉ đụng tới key có trong patch — key không có giữ nguyên trên URL
-      // (đổi số ngày không được xóa region/venue_type/province và ngược lại).
-      const next: Record<string, string | null> = {};
-      if ("days" in patch) next.days = patch.days != null ? String(patch.days) : null;
-      if ("region" in patch) next.region = patch.region ?? null;
-      if ("venue_type" in patch) next.venue_type = patch.venue_type ?? null;
-      if ("province" in patch) next.province = patch.province ?? null;
-      if ("culture_type" in patch)
-        next.culture_type = patch.culture_type ?? null;
-      setParams(next);
-    },
-    [setParams],
-  );
-
-  const onSelectProvince = useCallback(
-    (province: ProvinceDatum) => {
-      select({
-        kind: "province",
-        code: province.code,
-        label: province.label,
-        views: province.views,
-        places: province.places,
-        sharePct: province.sharePct,
-      });
-      setFlyTo(province.code);
-    },
-    [select],
   );
 
   // Tra tỉnh theo mã số (province-100079) hay tên (province-Dak Lak): B4 trả mã số nhưng link cũ/bấm bản đồ ghi tên.
@@ -515,6 +626,24 @@ export default function DataDashboard() {
           lat: c.lat,
         };
       }
+      // Tỉnh hợp lệ nhưng bị filter hiện tại loại khỏi B4 (vd deep link
+      // tỉnh ngoài miền đang lọc): meta có đủ mã + nhãn tỉnh — dựng
+      // panel 0 theo mã chuẩn, số thật về sau khi refetch theo tỉnh.
+      const metaItem = (meta?.dimensions.provinces ?? []).find(
+        (p) => p.code === id || normalizeProvinceKey(p.label) === want,
+      );
+      if (metaItem) {
+        const c = provinceCentroidByName(metaItem.label);
+        return {
+          code: metaItem.code,
+          label: metaItem.label,
+          views: 0,
+          places: 0,
+          sharePct: 0,
+          lng: c?.lng ?? 0,
+          lat: c?.lat ?? 0,
+        };
+      }
       // Tỉnh không có hàng B4 nhưng khớp tên (vd bấm vùng chưa có số liệu): mở panel 0.
       const c = provinceCentroidByName(id);
       if (!c) return null;
@@ -528,25 +657,178 @@ export default function DataDashboard() {
         lat: c.lat,
       };
     },
-    [provinceData, topProvinces, totalTopViews],
+    [provinceData, topProvinces, totalTopViews, meta],
   );
 
-  // Bấm hàng Top tỉnh → tra tỉnh theo mã rồi chọn + bay tới (giống hệt bấm polygon tỉnh).
+  // Phương án B (tran chốt 2026-12-12): chọn tỉnh = lọc luôn toàn bộ
+  // dữ liệu — province=<mã> là param duy nhất cho bộ lọc + panel +
+  // bôi sáng + fly-to, Overview lẫn Explorer cùng thu hẹp. Phạm vi tỉnh
+  // thắng miền: đang lọc miền mà tỉnh ngoài miền (hoặc chưa rõ thuộc
+  // miền) thì dọn param region, tránh BE giao hai phạm vi thành rỗng;
+  // tỉnh thuộc miền thì giữ region.
+  const onSelectProvince = useCallback(
+    (province: ProvinceDatum) => {
+      const canonical = resolveProvince(province.code) ?? province;
+      const code = canonical.code;
+      select({
+        kind: "province",
+        code,
+        label: canonical.label,
+        views: canonical.views,
+        places: canonical.places,
+        sharePct: canonical.sharePct,
+      });
+      setFlyTo(code);
+      restoredFor.current = `province:${code}`;
+      const dropRegion =
+        Boolean(regionParam) && provinceInRegion(code, regionParam) !== true;
+      setParams({
+        province: code,
+        selected: null,
+        culture: null,
+        transport: null,
+        ...(dropRegion ? { region: null } : {}),
+      });
+    },
+    [resolveProvince, select, regionParam, provinceInRegion, setParams],
+  );
+
+  // Bấm hàng xếp hạng / Explorer / tìm kiếm: tra tỉnh theo mã rồi chọn
+  // + lọc (giống hệt bấm polygon tỉnh). Chưa tra được (meta/B4 chưa
+  // tải): ghi province=<mã>, restore effect mở panel khi dữ liệu về.
   const onSelectProvinceByCode = useCallback(
     (code: string) => {
       const b = resolveProvince(code);
-      if (b) onSelectProvince(b);
+      if (b) {
+        onSelectProvince(b);
+        return;
+      }
+      if (!(selection?.kind === "province" && selection.code === code)) {
+        if (selection) suppressSelectionClearUrlRef.current = true;
+        clearSelection();
+      }
+      restoredFor.current = null;
+      setFlyTo(code);
+      setParams({
+        province: code,
+        selected: null,
+        culture: null,
+        transport: null,
+        ...(regionParam && provinceInRegion(code, regionParam) !== true
+          ? { region: null }
+          : {}),
+      });
     },
-    [resolveProvince, onSelectProvince],
+    [
+      resolveProvince,
+      onSelectProvince,
+      selection,
+      clearSelection,
+      regionParam,
+      provinceInRegion,
+      setParams,
+    ],
   );
 
-  // Bấm marker điểm văn hóa → mở panel chi tiết (tên, loại, tỉnh,
-  // đơn vị hành chính, link Wikidata + attribution).
+  const onFilterChange = useCallback(
+    (patch: Partial<DataFilterValues>) => {
+      // Chỉ đụng tới key có trong patch — key không có giữ nguyên trên URL
+      // (đổi số ngày không được xóa region/venue_type/province và ngược lại).
+      const next: Record<string, string | null> = {};
+      if ("days" in patch) next.days = patch.days != null ? String(patch.days) : null;
+      if ("venue_type" in patch) next.venue_type = patch.venue_type ?? null;
+      if ("culture_type" in patch)
+        next.culture_type = patch.culture_type ?? null;
+      if ("transport_type" in patch)
+        next.transport_type = patch.transport_type ?? null;
+      if ("province" in patch) {
+        // Dropdown tỉnh ghi cùng param province= với panel/highlight:
+        // chọn tỉnh = lọc + panel; xóa tỉnh = xóa province + panel tỉnh.
+        const code = patch.province ?? "";
+        if (code) {
+          if ("region" in patch) {
+            // Patch đồng thời tỉnh + miền: tỉnh thắng nếu miền loại trừ
+            // tỉnh (hoặc chưa rõ thuộc miền), không ghi URL mâu thuẫn.
+            const finalRegion = patch.region ?? "";
+            next.region =
+              finalRegion && provinceInRegion(code, finalRegion) !== true
+                ? null
+                : finalRegion || null;
+          }
+          const b = resolveProvince(code);
+          if (b) onSelectProvince(b);
+          else onSelectProvinceByCode(code);
+          if (Object.keys(next).length) setParams(next);
+          return;
+        }
+        next.province = null;
+        next.selected = null;
+        if ("region" in patch) next.region = patch.region ?? null;
+        const legacy = parseLegacySelectedParam(searchParams.get("selected"));
+        if (legacy?.kind === "culture" && !searchParams.get("culture")) {
+          next.culture = legacy.id;
+        }
+        if (selection?.kind === "province") clearSelection();
+        setParams(next);
+        return;
+      }
+      if ("region" in patch) {
+        next.region = patch.region ?? null;
+        // Đổi miền loại trừ tỉnh đang chọn (hoặc chưa rõ thuộc miền)
+        // thì xóa province=, giữ miền mới. Tỉnh thuộc miền mới thì giữ
+        // province=; xóa miền cũng giữ tỉnh. Panel văn hóa không bị
+        // xóa theo: chỉ bỏ bộ lọc tỉnh mâu thuẫn.
+        const currentCode =
+          selection?.kind === "province" ? selection.code : filters.province;
+        if (
+          patch.region &&
+          patch.region !== regionParam &&
+          currentCode &&
+          provinceInRegion(currentCode, patch.region) !== true
+        ) {
+          next.province = null;
+          next.selected = null;
+          const legacy = parseLegacySelectedParam(searchParams.get("selected"));
+          if (legacy?.kind === "culture" && !searchParams.get("culture")) {
+            next.culture = legacy.id;
+          }
+          if (selection?.kind === "province") clearSelection();
+        }
+      }
+      setParams(next);
+    },
+    [
+      resolveProvince,
+      onSelectProvince,
+      onSelectProvinceByCode,
+      setParams,
+      searchParams,
+      selection,
+      clearSelection,
+      regionParam,
+      filters.province,
+      provinceInRegion,
+    ],
+  );
+
+  // Bấm marker điểm văn hóa → culture=<QID>, không đụng province=
+  // (giữ bộ lọc tỉnh nếu đang có, chỉ mở panel văn hóa).
   const onSelectCulture = useCallback(
     (p: CulturePoint) => {
       select({ kind: "culture", point: p });
+      setParams({ culture: p.qid, selected: null, transport: null });
     },
-    [select],
+    [select, setParams],
+  );
+
+  // Bấm marker giao thông -> transport=<source_id>, không đụng province=
+  // (giữ bộ lọc tỉnh nếu đang có, chỉ mở panel giao thông, đóng panel văn hóa).
+  const onSelectTransport = useCallback(
+    (p: TransportPoint) => {
+      select({ kind: "transport", point: p });
+      setParams({ transport: p.source_id, selected: null, culture: null });
+    },
+    [select, setParams],
   );
 
   // Nhãn tỉnh cho panel điểm văn hóa (meta) — fallback là mã tỉnh.
@@ -562,79 +844,278 @@ export default function DataDashboard() {
   // selection để rò).
   const shownSelection: MapSelection = selection;
 
-  // Deep link: selection đổi thì URL đổi theo, đóng panel thì param mất. — router call
+  // Selection ĐỔI thì URL đổi theo một param duy nhất: tỉnh ->
+  // province=<mã> (xóa culture), văn hóa -> culture=<QID> (giữ
+  // province). Đóng panel tỉnh xóa province; đóng panel văn hóa chỉ
+  // xóa culture, province còn đó thì panel tỉnh mở lại. URL đổi từ
+  // bên ngoài không bị effect này ghi đè — restore effect xử lý.
+  const prevSelectionRef = useRef<MapSelection>(selection);
   useEffect(() => {
-    const current = searchParams.get("selected");
-    const next = encodeSelectedParam(shownSelection);
-    if (current === next) return;
-    // Chưa restore xong thì đừng xóa param (dữ liệu chưa tải, xóa rồi không mở lại được). — router call
-    if (next === null && current !== null && restoredFor.current !== current)
-      return;
-    setParams({ selected: next });
-  }, [shownSelection, searchParams, setParams]);
-
-  // Mở link deep link: dữ liệu tải xong thì chọn + bay tới tỉnh / mở panel điểm văn hóa.
-  useEffect(() => {
-    const raw = searchParams.get("selected");
-    if (!raw || raw === restoredFor.current) return;
-    if (encodeSelectedParam(selection) === raw) {
-      restoredFor.current = raw;
-      return;
-    }
-    const parsed = parseSelectedParam(raw);
-    if (!parsed) {
-      restoredFor.current = raw;
-      setParams({ selected: null }); // Param sai định dạng — dọn khỏi URL. — router call
-      return;
-    }
-    if (parsed.kind === "province") {
-      if (!topProvinces) return; // Chưa tải B4 — chờ, không dọn vội.
-      const b = resolveProvince(parsed.id);
-      if (!b) {
-        restoredFor.current = raw; // Mã/tên tỉnh không khớp dữ liệu — bỏ qua.
-        setParams({ selected: null }); // Dọn param không khôi phục được khỏi URL. — router call
+    const prev = prevSelectionRef.current;
+    if (shownSelection === prev) return;
+    prevSelectionRef.current = shownSelection;
+    if (shownSelection) suppressSelectionClearUrlRef.current = false;
+    if (!shownSelection) {
+      setFlyTo(null);
+      if (suppressSelectionClearUrlRef.current) {
+        suppressSelectionClearUrlRef.current = false;
         return;
       }
-      restoredFor.current = raw;
+      if (prev?.kind === "province") {
+        setParams({ province: null, selected: null });
+      } else if (prev?.kind === "culture") {
+        setParams({ culture: null, selected: null });
+      } else if (prev?.kind === "transport") {
+        // Đóng panel giao thông chỉ xóa transport; province còn đó thì
+        // restore effect mở lại panel tỉnh.
+        setParams({ transport: null, selected: null });
+      }
+      return;
+    }
+    if (shownSelection.kind === "province") {
+      if (
+        searchParams.get("province") !== shownSelection.code ||
+        searchParams.get("selected") !== null ||
+        searchParams.get("culture") !== null ||
+        searchParams.get("transport") !== null
+      ) {
+        setParams({
+          province: shownSelection.code,
+          selected: null,
+          culture: null,
+          transport: null,
+        });
+      }
+      return;
+    }
+    if (shownSelection.kind === "transport") {
+      if (
+        searchParams.get("transport") !== shownSelection.point.source_id ||
+        searchParams.get("selected") !== null ||
+        searchParams.get("culture") !== null
+      ) {
+        setParams({
+          transport: shownSelection.point.source_id,
+          selected: null,
+          culture: null,
+        });
+      }
+      return;
+    }
+    if (
+      searchParams.get("culture") !== shownSelection.point.qid ||
+      searchParams.get("selected") !== null ||
+      searchParams.get("transport") !== null
+    ) {
+      setParams({
+        culture: shownSelection.point.qid,
+        selected: null,
+        transport: null,
+      });
+    }
+  }, [shownSelection, searchParams, setParams]);
+
+  // Restore từ URL một param duy nhất + chuẩn hoá link cũ:
+  // province=<mã> mở panel/bôi sáng/fly-to; culture=<QID> mở panel
+  // văn hóa (giữ province); selected= cũ được gộp về hai param này
+  // bằng router.replace, selected tỉnh thắng province lệch, selected
+  // sai thì dọn selected + province. Không còn province/culture thì
+  // selection store cũng bị xóa — URL là nguồn sự thật.
+  useEffect(() => {
+    // SearchParams cũ chưa commit sau khi handler đã phát hành URL mới:
+    // không restore từ URL cũ (sẽ ghi đè thao tác chọn tỉnh vừa bấm).
+    if (
+      latestParamsRef.current &&
+      searchParams.toString() !== latestParamsRef.current.toString()
+    ) {
+      return;
+    }
+    const rawSelected = searchParams.get("selected");
+    const provinceParam = searchParams.get("province");
+    const cultureParam = searchParams.get("culture");
+    const legacy = parseLegacySelectedParam(rawSelected);
+    const clearForRestore = () => {
+      if (!selection) return;
+      suppressSelectionClearUrlRef.current = true;
+      clearSelection();
+    };
+
+    const cleanLegacyProvince = () => {
+      restoredFor.current = rawSelected;
+      if (selection?.kind === "province") clearForRestore();
+      if (selection?.kind === "culture" && !cultureParam) clearForRestore();
+      setParams({ selected: null, province: null });
+    };
+
+    if (rawSelected && !legacy) {
+      cleanLegacyProvince();
+      return;
+    }
+
+    if (legacy?.kind === "province") {
+      const b = resolveProvince(legacy.id);
+      if (!b && meta) {
+        cleanLegacyProvince();
+        return;
+      }
+      if (b && selection?.kind === "province" && selection.code === b.code) {
+        restoredFor.current = `province:${b.code}`;
+        setParams({
+          province: b.code,
+          selected: null,
+          culture: null,
+          transport: null,
+          ...(regionParam && provinceInRegion(b.code, regionParam) !== true
+            ? { region: null }
+            : {}),
+        });
+        return;
+      }
+      if (!topProvinces) {
+        if (selection) clearForRestore();
+        return; // Tỉnh hợp lệ: chờ B4 để panel có số thật.
+      }
+      if (!b) {
+        if (!metaResolved) return;
+        cleanLegacyProvince();
+        return;
+      }
+      restoredFor.current = `province:${b.code}`;
       onSelectProvince(b);
       return;
     }
-    const p = (culturePoints?.points ?? []).find((x) => x.qid === parsed.id);
-    if (!p) {
-      if (culturePoints) {
-        restoredFor.current = raw; // QID không có trong dữ liệu đã tải — bỏ qua.
-        setParams({ selected: null }); // Dọn param không khôi phục được khỏi URL. — router call
+
+    // transport=<source_id> thắng culture= nếu cả hai cùng có (panel loại trừ);
+    // param sai chỉ dọn sau khi fetch xong (transportPoints non-null), giữ province.
+    const transportParam = searchParams.get("transport");
+    if (transportParam) {
+      if (
+        provinceParam &&
+        regionParam &&
+        provinceInRegion(provinceParam, regionParam) === false
+      ) {
+        setParams({ region: null });
+      }
+      const point = (transportPoints?.points ?? []).find(
+        (x) => x.source_id === transportParam,
+      );
+      if (!point) {
+        if (transportPoints) {
+          if (selection?.kind === "transport") clearForRestore();
+          setParams({ transport: null, selected: null });
+        } else if (selection?.kind !== "transport") {
+          clearForRestore();
+        }
+        return;
+      }
+      restoredFor.current = `transport:${point.source_id}`;
+      if (
+        !(
+          selection?.kind === "transport" &&
+          selection.point.source_id === point.source_id
+        )
+      ) {
+        onSelectTransport(point);
+      } else if (cultureParam || rawSelected) {
+        setParams({ culture: null, selected: null });
       }
       return;
     }
-    restoredFor.current = raw;
-    onSelectCulture(p);
+
+    const cultureId = legacy?.kind === "culture" ? legacy.id : cultureParam;
+    if (cultureId) {
+      if (legacy?.kind === "culture" && cultureParam !== cultureId) {
+        setParams({ culture: cultureId, selected: null });
+      }
+      if (
+        provinceParam &&
+        regionParam &&
+        provinceInRegion(provinceParam, regionParam) === false
+      ) {
+        setParams({ region: null });
+      }
+      const point = (culturePoints?.points ?? []).find(
+        (x) => x.qid === cultureId,
+      );
+      if (!point) {
+        if (culturePoints) {
+          if (selection?.kind === "culture") clearForRestore();
+          setParams({ culture: null, selected: null });
+        } else if (selection?.kind !== "culture") {
+          clearForRestore();
+        }
+        return;
+      }
+      restoredFor.current = `culture:${point.qid}`;
+      if (!(selection?.kind === "culture" && selection.point.qid === point.qid)) {
+        onSelectCulture(point);
+      }
+      return;
+    }
+
+    if (provinceParam) {
+      const b = resolveProvince(provinceParam);
+      if (b) {
+        restoredFor.current = `province:${b.code}`;
+        if (selection?.kind === "province" && selection.code === b.code) {
+          const dropRegion =
+            Boolean(regionParam) &&
+            provinceInRegion(b.code, regionParam) !== true;
+          if (provinceParam !== b.code || dropRegion) {
+            setParams({
+              province: b.code,
+              selected: null,
+              ...(dropRegion ? { region: null } : {}),
+            });
+          }
+        } else if (topProvinces) {
+          onSelectProvince(b);
+        } else if (selection) {
+          clearForRestore();
+        }
+        return;
+      }
+      if (meta || (topProvinces && metaResolved)) {
+        if (selection?.kind === "province") clearForRestore();
+        setParams({ province: null, selected: null });
+      }
+      return;
+    }
+
+    if (selection) {
+      setFlyTo(null);
+      clearForRestore();
+    }
   }, [
     searchParams,
+    regionParam,
     topProvinces,
+    meta,
+    metaResolved,
     resolveProvince,
+    provinceInRegion,
     culturePoints,
+    transportPoints,
     selection,
+    clearSelection,
     onSelectProvince,
     onSelectCulture,
+    onSelectTransport,
     setParams,
   ]);
 
+  // Tìm kiếm tỉnh: chọn + lọc toàn bộ như click polygon (phương án B).
   const onSearchProvince = useCallback(
-    (code: string) => {
-      const b = resolveProvince(code);
-      if (b) onSelectProvince(b);
-      onFilterChange({ province: code });
-    },
-    [resolveProvince, onSelectProvince, onFilterChange],
+    (code: string) => onSelectProvinceByCode(code),
+    [onSelectProvinceByCode],
   );
 
   const onFilterProvince = useCallback(
     (code: string) => {
-      onFilterChange({ province: code });
+      onSelectProvinceByCode(code);
       if (view !== "overview") onViewChange("overview");
     },
-    [onFilterChange, onViewChange, view],
+    [onSelectProvinceByCode, onViewChange, view],
   );
 
   const onToggleSidebar = useCallback(() => {
@@ -693,6 +1174,10 @@ export default function DataDashboard() {
           asOf={snapshot?.asOf.date ?? null}
           cultureType={filters.culture_type}
           onCultureTypeChange={(v) => onFilterChange({ culture_type: v })}
+          transportType={filters.transport_type}
+          onTransportTypeChange={(v) =>
+            onFilterChange({ transport_type: v })
+          }
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
         />
@@ -720,16 +1205,34 @@ export default function DataDashboard() {
                   </button>
                 </div>
               ) : null}
+              {transportError ? (
+                <div
+                  role="status"
+                  className="mx-3 mt-2 flex items-start justify-between gap-3 rounded-lg border border-amber-900/60 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"
+                >
+                  <span>{transportError}</span>
+                  <button
+                    type="button"
+                    className="shrink-0 text-xs font-medium text-amber-300 underline underline-offset-2 hover:text-amber-100"
+                    onClick={() => setTransportError(null)}
+                  >
+                    {t("data.dismissError")}
+                  </button>
+                </div>
+              ) : null}
               <div className="relative h-[420px] min-h-[360px] md:h-[44vh] md:min-h-[360px]">
                 <RadarMap
                   provinces={provinceData}
                   showProvinceBubbles={false}
                   culturePoints={shownCulturePoints}
                   showCulture={layers.culture}
+                  transportPoints={shownTransportPoints}
+                  showTransport={layers.transport}
                   flyToProvince={flyTo}
                   selection={shownSelection}
                   onSelectProvince={onSelectProvince}
                   onSelectCulture={onSelectCulture}
+                  onSelectTransport={onSelectTransport}
                   labels={mapLabels}
                 />
                 <RadarDetailPanel
@@ -769,7 +1272,12 @@ export default function DataDashboard() {
                 </div>
               ) : view === "explorer" ? (
                 <div className="border-t border-dashed border-[#222222]">
-                  <RadarExplorer tier={tier} meta={meta} filters={filters} />
+                  <RadarExplorer
+                    tier={tier}
+                    meta={meta}
+                    filters={filters}
+                    onSelectProvinceByCode={onSelectProvinceByCode}
+                  />
                 </div>
               ) : (
                 <RadarPanels

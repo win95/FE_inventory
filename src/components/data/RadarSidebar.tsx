@@ -7,8 +7,11 @@
 import { Compass, LayoutDashboard, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import type { DashboardView } from "@/lib/data-dashboard-store";
 import { useDataDashboard } from "@/lib/data-dashboard-store";
-import { CULTURE_TYPES } from "@/lib/data-api";
-import { CULTURE_TYPE_LABEL_KEYS } from "./DataFilters";
+import { CULTURE_TYPES, TRANSPORT_TYPES } from "@/lib/data-api";
+import {
+  CULTURE_TYPE_LABEL_KEYS,
+  TRANSPORT_TYPE_LABEL_KEYS,
+} from "./DataFilters";
 import { useLocale } from "../LocaleProvider";
 import { Switch } from "@/components/shadcn-ui/switch";
 import { formatDate } from "@/lib/format";
@@ -29,6 +32,8 @@ export default function RadarSidebar({
   asOf,
   cultureType,
   onCultureTypeChange,
+  transportType,
+  onTransportTypeChange,
   mobileOpen,
   onCloseMobile,
 }: {
@@ -39,6 +44,9 @@ export default function RadarSidebar({
   /** Loại hình văn hóa đang lọc ("" = tất cả) — taxonomy riêng, mở cho mọi tầng. */
   cultureType: string;
   onCultureTypeChange: (v: string) => void;
+  /** Loại hình giao thông đang lọc ("" = tất cả) — taxonomy riêng, mở cho mọi tầng. */
+  transportType: string;
+  onTransportTypeChange: (v: string) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }) {
@@ -99,6 +107,14 @@ export default function RadarSidebar({
                 aria-label={t("data.radar.layerCulture")}
               />
             </label>
+            <label className="flex cursor-pointer items-center justify-between gap-2 px-1 text-xs text-neutral-300">
+              {t("data.radar.layerTransport")}
+              <Switch
+                checked={layers.transport}
+                onCheckedChange={() => toggleLayer("transport")}
+                aria-label={t("data.radar.layerTransport")}
+              />
+            </label>
           </div>
 
           {/* Loại hình văn hóa — nhóm cùng layer Culture Points, chỉ hiện khi layer bật. */}
@@ -115,6 +131,26 @@ export default function RadarSidebar({
                 {CULTURE_TYPES.map((ct) => (
                   <option key={ct} value={ct}>
                     {t(CULTURE_TYPE_LABEL_KEYS[ct])}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          {/* Loại hình giao thông — nhóm cùng layer Transport, chỉ hiện khi layer bật. */}
+          {layers.transport ? (
+            <label className="mt-3 block px-1 text-xs text-neutral-300">
+              <span className="mb-1 block">{t("data.filterTransportType")}</span>
+              <select
+                value={transportType}
+                onChange={(e) => onTransportTypeChange(e.target.value)}
+                className="h-8 w-full rounded-md border border-neutral-700 bg-neutral-900 px-2 text-xs text-neutral-200"
+                aria-label={t("data.filterTransportType")}
+              >
+                <option value="">{t("data.filterAllTransportTypes")}</option>
+                {TRANSPORT_TYPES.map((tt) => (
+                  <option key={tt} value={tt}>
+                    {t(TRANSPORT_TYPE_LABEL_KEYS[tt])}
                   </option>
                 ))}
               </select>

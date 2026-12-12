@@ -8,7 +8,13 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { DataTier, MetaResponse } from "@/lib/data-api";
-import { CULTURE_TYPES, isCultureType, TIER_MAX_DAYS } from "@/lib/data-api";
+import {
+  CULTURE_TYPES,
+  isCultureType,
+  isTransportType,
+  TRANSPORT_TYPES,
+  TIER_MAX_DAYS,
+} from "@/lib/data-api";
 import { useOpenLead } from "../LeadContext";
 import { useLocale } from "../LocaleProvider";
 import { LockIcon } from "./LockedCard";
@@ -21,6 +27,8 @@ export interface DataFilterValues {
   /** Loại hình văn hóa (Wikidata) — taxonomy riêng, KHÔNG dùng
       venue_type. Mở cho mọi tầng, kể cả guest. */
   culture_type: string;
+  /** Loại hình giao thông (OSM) — taxonomy riêng, mở cho mọi tầng. */
+  transport_type: string;
 }
 
 const DAY_OPTIONS = [7, 30, 90, 365];
@@ -34,6 +42,14 @@ export const CULTURE_TYPE_LABEL_KEYS = {
   craft_village: "data.cultureType.craft_village",
   festival: "data.cultureType.festival",
   community: "data.cultureType.community",
+} as const;
+/** Nhãn i18n cho 5 slug loại hình giao thông (dùng chung Sidebar, Map, DetailPanel). */
+export const TRANSPORT_TYPE_LABEL_KEYS = {
+  airport: "data.transportType.airport",
+  port: "data.transportType.port",
+  railway_station: "data.transportType.railway_station",
+  metro_station: "data.transportType.metro_station",
+  bus_rest: "data.transportType.bus_rest",
 } as const;
 const DAY_LABEL_KEYS = {
   7: "data.filterDays7",
@@ -124,10 +140,14 @@ export function parseFilterValues(
     culture_type: isCultureType(search.get("culture_type") ?? "")
       ? (search.get("culture_type") as string)
       : "",
+    // Loại hình giao thông mở cho mọi tầng; slug lạ -> bỏ.
+    transport_type: isTransportType(search.get("transport_type") ?? "")
+      ? (search.get("transport_type") as string)
+      : "",
   };
 }
 
-/** Query string đồng bộ với URL /data và /data/embed (?days=&region=&venue_type=&province=&culture_type=). */
+/** Query string đồng bộ với URL /data và /data/embed (?days=&region=&venue_type=&province=&culture_type=&transport_type=). */
 export function filterSearchParams(values: DataFilterValues): string {
   const next = new URLSearchParams();
   if (values.days !== 30) next.set("days", String(values.days));
@@ -135,6 +155,7 @@ export function filterSearchParams(values: DataFilterValues): string {
   if (values.venue_type) next.set("venue_type", values.venue_type);
   if (values.province) next.set("province", values.province);
   if (values.culture_type) next.set("culture_type", values.culture_type);
+  if (values.transport_type) next.set("transport_type", values.transport_type);
   return next.toString();
 }
 
@@ -166,16 +187,53 @@ export default function DataFilters({
   const set = (patch: Partial<DataFilterValues>) => {
     const next = new URLSearchParams(searchParams.toString());
     const merged: DataFilterValues = { ...values, ...patch };
+    // Một param duy nhất: province=<mã> cho tỉnh, culture=<QID> cho
+    // văn hóa. Link cũ selected= được gộp tại đây và không ghi lại.
+    const legacyRaw = next.get("selected");
+    const legacyDash = legacyRaw?.indexOf("-") ?? -1;
+    const legacyKind =
+      legacyRaw && legacyDash > 0 ? legacyRaw.slice(0, legacyDash) : "";
+    const legacyId =
+      legacyRaw && legacyDash > 0 ? legacyRaw.slice(legacyDash + 1) : "";
+    if (legacyKind === "province" && legacyId && !("province" in patch)) {
+      merged.province = legacyId;
+      next.delete("culture");
+    } else if (legacyKind === "culture" && legacyId) {
+      next.set("culture", legacyId);
+    } else if (legacyRaw && !("province" in patch)) {
+      merged.province = "";
+    }
+    next.delete("selected");
+    // Đổi miền mà không đổi tỉnh thì bỏ phạm vi tỉnh cũ (component này
+    // không biết tỉnh thuộc miền nào); dashboard chính giữ tỉnh nếu
+    // biết chắc thuộc miền mới.
+    if (
+      "region" in patch &&
+      !("province" in patch) &&
+      patch.region !== values.region &&
+      merged.province
+    ) {
+      merged.province = "";
+    }
     if (merged.days !== 30) next.set("days", String(merged.days));
     else next.delete("days");
     if (merged.region) next.set("region", merged.region);
     else next.delete("region");
     if (merged.venue_type) next.set("venue_type", merged.venue_type);
     else next.delete("venue_type");
-    if (merged.province) next.set("province", merged.province);
-    else next.delete("province");
+    if (merged.province) {
+      next.set("province", merged.province);
+      if ("province" in patch) {
+        next.delete("culture");
+        next.delete("transport");
+      }
+    } else {
+      next.delete("province");
+    }
     if (merged.culture_type) next.set("culture_type", merged.culture_type);
     else next.delete("culture_type");
+    if (merged.transport_type) next.set("transport_type", merged.transport_type);
+    else next.delete("transport_type");
     const query = next.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
@@ -256,10 +314,26 @@ export default function DataFilters({
           ))}
         </select>
       </label>
-      {(values.region || values.venue_type || values.province || values.culture_type || values.days !== 30) && (
+      <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
+        {t("data.filterTransportType")}
+        <select
+          value={values.transport_type}
+          onChange={(e) => set({ transport_type: e.target.value })}
+          className={selectClass}
+          aria-label={t("data.filterTransportType")}
+        >
+          <option value="">{t("data.filterAllTransportTypes")}</option>
+          {TRANSPORT_TYPES.map((tt) => (
+            <option key={tt} value={tt}>
+              {t(TRANSPORT_TYPE_LABEL_KEYS[tt])}
+            </option>
+          ))}
+        </select>
+      </label>
+      {(values.region || values.venue_type || values.province || values.culture_type || values.transport_type || values.days !== 30) && (
         <button
           type="button"
-          onClick={() => set({ days: 30, region: "", venue_type: "", province: "", culture_type: "" })}
+          onClick={() => set({ days: 30, region: "", venue_type: "", province: "", culture_type: "", transport_type: "" })}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
         >
           {t("data.filterReset")}

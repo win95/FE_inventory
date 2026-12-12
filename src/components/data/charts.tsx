@@ -29,11 +29,14 @@ export function DataTable({
   columns,
   rows,
   dark,
+  onRowClick,
 }: {
   caption: string;
   columns: string[];
   rows: (string | number)[][];
   dark?: boolean;
+  /** Hàng bấm được (Explorer by=province): ô đầu thành nút chọn tỉnh. */
+  onRowClick?: (rowIndex: number) => void;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -65,7 +68,17 @@ export function DataTable({
               {row.map((cell, c) =>
                 c === 0 ? (
                   <th key={c} scope="row" className="px-2 py-1.5 text-left font-normal">
-                    {cell}
+                    {onRowClick ? (
+                      <button
+                        type="button"
+                        onClick={() => onRowClick(r)}
+                        className="text-left font-medium text-green-400 underline-offset-2 hover:underline"
+                      >
+                        {cell}
+                      </button>
+                    ) : (
+                      cell
+                    )}
                   </th>
                 ) : (
                   <td key={c} className="px-2 py-1.5 text-right tabular-nums">

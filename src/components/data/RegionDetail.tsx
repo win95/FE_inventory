@@ -154,7 +154,7 @@ export default function RegionDetail({ slug }: { slug: string }) {
   }, []);
 
   const { from, to } = useMemo(
-    () => filterQuery({ days: 30, region: "", venue_type: "", province: "", culture_type: "" }),
+    () => filterQuery({ days: 30, region: "", venue_type: "", province: "", culture_type: "", transport_type: "" }),
     [],
   );
 

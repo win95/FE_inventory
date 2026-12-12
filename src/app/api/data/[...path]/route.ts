@@ -6,7 +6,7 @@
 // `awing_session` (= BE JWT 24h) phía server rồi gắn Bearer; không có
 // gì cả thì gọi guest. Trình duyệt không bao giờ thấy BE JWT.
 // Chỉ GET, chỉ forward /v1/{meta,snapshot,timeseries,breakdown,etl/*,
-// partners/*, provinces/*, culture-points}.
+// partners/*, provinces/*, culture-points, transport-points}.
 // /v1/* trả theo tầng/người dùng nên KHÔNG cache (no-store) — xem R1
 // §10: dữ liệu theo tầng không vào shared Next cache.
 
@@ -26,6 +26,8 @@ const ALLOWED_RESOURCES = new Set([
   "provinces",
   // Culture Points (Wikidata, CC0) — GET /v1/culture-points, mở cho guest.
   "culture-points",
+  // Transport Points (OpenStreetMap, ODbL) — GET /v1/transport-points, mở cho guest.
+  "transport-points",
 ]);
 // Mỗi segment chỉ chữ/số/-/_ — Next đã decode params nên "..%2f" thành "../" trong segment; chặn để không thoát khỏi allowlist (path traversal).
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;

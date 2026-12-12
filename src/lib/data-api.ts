@@ -210,6 +210,8 @@ export function isCultureType(value: string): value is CultureType {
   return (CULTURE_TYPES as readonly string[]).includes(value);
 }
 
+export type CulturePriorityTier = "large" | "medium" | "small";
+
 export interface CulturePoint {
   qid: string;
   name: string;
@@ -219,6 +221,46 @@ export interface CulturePoint {
   lng: number;
   admin_unit: string;
   source_url: string;
+  /** Bổ sung 2026-12-12 (sitelinks + UNESCO -> priority_tier). Optional để FE không vỡ khi BE cũ chưa trả; thiếu thì marker cỡ medium. */
+  sitelinks?: number;
+  unesco?: boolean;
+  priority_tier?: CulturePriorityTier;
+}
+
+/** Transport Points (OpenStreetMap, ODbL) — GET /v1/transport-points?type=&province=&region=, mở cho guest, attribution bắt buộc. */
+export const TRANSPORT_TYPES = [
+  "airport",
+  "port",
+  "railway_station",
+  "metro_station",
+  "bus_rest",
+] as const;
+
+export type TransportType = (typeof TRANSPORT_TYPES)[number];
+
+export function isTransportType(value: string): value is TransportType {
+  return (TRANSPORT_TYPES as readonly string[]).includes(value);
+}
+
+export interface TransportPoint {
+  /** "osm:node/123" | "osm:way/123" | "osm:relation/123". */
+  source_id: string;
+  type: TransportType;
+  name: string;
+  province: string | null;
+  province_code: string | null;
+  /** 5 (sân bay) -> 1 (bến xe/trạm dừng nghỉ); kích thước marker theo priority. */
+  priority: number;
+  lat: number;
+  lng: number;
+  source_url: string;
+}
+
+export interface TransportPointsResponse {
+  asOf: DataAsOf;
+  total: number;
+  points: TransportPoint[];
+  attribution: string;
 }
 
 export interface CulturePointsResponse {
@@ -380,6 +422,17 @@ export function fetchCulturePoints(params: {
 }): Promise<CulturePointsResponse> {
   return fetchData<CulturePointsResponse>(
     `/v1/culture-points${qs(params)}`,
+  );
+}
+
+/** Transport Points (OSM, ODbL) — chỉ bản ghi API trả về; type là 1 trong 5 slug TRANSPORT_TYPES (bỏ trống = tất cả). */
+export function fetchTransportPoints(params: {
+  type?: string;
+  province?: string;
+  region?: string;
+}): Promise<TransportPointsResponse> {
+  return fetchData<TransportPointsResponse>(
+    `/v1/transport-points${qs(params)}`,
   );
 }
 
