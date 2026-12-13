@@ -1249,11 +1249,6 @@ export default function DataDashboard() {
                   Explore cùng lọt 1 màn hình 1440x900). */}
               <div className="bg-[#0f0f0f] px-3 py-3">
                 <KpiStrip meta={meta} snapshot={snapshot} />
-                {snapshot?.note ? (
-                  <p className="mt-2 text-xs text-neutral-500">
-                    {snapshot.note}
-                  </p>
-                ) : null}
               </div>
 
               {/* Tiêu đề mục Explore (view explorer đã có h1 riêng). */}

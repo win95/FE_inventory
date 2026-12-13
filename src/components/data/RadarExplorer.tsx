@@ -348,7 +348,6 @@ export default function RadarExplorer({
                 p.prev_value !== null ? formatNumber(p.prev_value, locale) : "—",
               ])}
             />
-            {trend.note ? <p className="mt-2 text-xs text-neutral-500">{trend.note}</p> : null}
           </section>
         ) : breakdown ? (
           <section className="rounded-xl border border-neutral-800 bg-neutral-900/70 p-4">
@@ -449,9 +448,6 @@ export default function RadarExplorer({
               <p className="mt-3 text-xs text-neutral-500">
                 {breakdown.other.label}: {formatNumber(breakdown.other.value, locale)}
               </p>
-            ) : null}
-            {breakdown.note ? (
-              <p className="mt-2 text-xs text-neutral-500">{breakdown.note}</p>
             ) : null}
           </section>
         ) : null}

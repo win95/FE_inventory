@@ -220,7 +220,6 @@ export default function RadarPanels({
           {t("data.updatedAt", {
             date: formatDate(snapshot.asOf.updated_at ?? snapshot.asOf.date, locale),
           })}
-          {snapshot.clamped ? ` · ${t("data.clampedNote")}` : ""}
         </p>
       ) : null}
 
@@ -330,10 +329,6 @@ export default function RadarPanels({
                   />
                 </AreaChart>
               </ResponsiveContainer>
-              {trend.note ? <p className="mt-2 text-xs text-neutral-500">{trend.note}</p> : null}
-              {trend.clamped ? (
-                <p className="mt-1 text-xs text-amber-400">{t("data.clampedNote")}</p>
-              ) : null}
             </RadarPanel>
           </div>
         ) : null}
@@ -388,9 +383,6 @@ export default function RadarPanels({
                 onSelectProvinceByCode?.(row.code ?? row.label)
               }
             />
-            {topProvinces.note ? (
-              <p className="mt-2 text-xs text-neutral-500">{topProvinces.note}</p>
-            ) : null}
           </RadarPanel>
         ) : null}
       </div>
@@ -479,9 +471,6 @@ export default function RadarPanels({
                 color: CHART_PALETTE[i % CHART_PALETTE.length],
               }))}
             />
-            {regionBd.note ? (
-              <p className="mt-2 text-xs text-neutral-500">{regionBd.note}</p>
-            ) : null}
           </RadarPanel>
         ) : null}
 
@@ -562,9 +551,6 @@ export default function RadarPanels({
                 color: CHART_PALETTE[i % CHART_PALETTE.length],
               }))}
             />
-            {venueTypes.note ? (
-              <p className="mt-2 text-xs text-neutral-500">{venueTypes.note}</p>
-            ) : null}
           </RadarPanel>
         ) : null}
       </div>
@@ -634,9 +620,6 @@ export default function RadarPanels({
                 ))}
               </ol>
             )}
-            {topPartners.note ? (
-              <p className="mt-2 text-xs text-neutral-500">{topPartners.note}</p>
-            ) : null}
           </RadarPanel>
         ) : null}
 

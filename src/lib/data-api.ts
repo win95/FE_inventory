@@ -55,7 +55,6 @@ export interface SnapshotResponse {
   per_minute: number;
   labels: Record<string, string>;
   clamped?: boolean;
-  note?: string;
 }
 
 export interface TimeseriesPoint {
@@ -74,7 +73,6 @@ export interface TimeseriesResponse {
   to: string;
   points: TimeseriesPoint[];
   clamped?: boolean;
-  note?: string;
 }
 
 export interface BreakdownRow {
@@ -114,7 +112,6 @@ export interface BreakdownResponse {
   other: BreakdownOther | null;
   total: number;
   clamped?: boolean;
-  note?: string;
 }
 
 /** B3 — top đối tác hạ tầng (mục 12 bảng chuẩn). */
@@ -133,9 +130,6 @@ export interface TopPartnersResponse {
   window_days: number;
   as_of: string;
   partners: TopPartner[];
-  /** B3 thu hẹp theo region/province (BE cộng views/places theo tỉnh, */
-
-  note?: string;
 }
 
 /** B4 — leaderboard tỉnh theo tổng views cửa sổ (mục 7 bảng chuẩn: */
@@ -158,7 +152,6 @@ export interface TopProvincesResponse {
   to: string;
   provinces: TopProvince[];
   clamped?: boolean;
-  note?: string;
 }
 
 export interface MetaMetric {
@@ -186,7 +179,6 @@ export interface MetaResponse {
     formats: MetaDimensionItem[];
   };
   thresholds: { min_venues: number; min_connections: number };
-  matrix_note: string;
 }
 
 export interface EtlStatusResponse {
@@ -436,7 +428,7 @@ export function fetchTransportPoints(params: {
   );
 }
 
-/** Server có thể clamp cửa sổ thời gian (trả `clamped: true` + note). */
+/** Server có thể clamp cửa sổ thời gian (trả `clamped: true`). */
 export function isClamped(response: { clamped?: boolean }): boolean {
   return response.clamped === true;
 }

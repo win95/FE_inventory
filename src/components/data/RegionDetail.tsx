@@ -482,14 +482,6 @@ export default function RegionDetail({ slug }: { slug: string }) {
                   />
                 </AreaChart>
               </ResponsiveContainer>
-              {trend.note ? (
-                <p className="mt-2 text-xs text-neutral-500">{trend.note}</p>
-              ) : null}
-              {trend.clamped ? (
-                <p className="mt-1 text-xs text-amber-400">
-                  {t("data.clampedNote")}
-                </p>
-              ) : null}
             </Panel>
           ) : null}
         </div>
