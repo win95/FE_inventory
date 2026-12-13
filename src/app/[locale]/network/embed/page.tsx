@@ -8,23 +8,25 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { filterQuery, parseFilterValues } from "@/components/data/DataFilters";
-import { ChartCard, DataTable, LineChart } from "@/components/data/charts";
+import { ChartCard, DataTable, filterQuery, LineChart, parseFilterValues } from "@awing/network/ui";
 import type {
   DataTier,
   SnapshotResponse,
   TimeseriesResponse,
-} from "@/lib/data-api";
+} from "@awing/network/data-api";
 import {
   fetchSnapshot,
   fetchTimeseries,
   getDataTier,
-} from "@/lib/data-api";
+} from "@awing/network/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useLocale } from "@/components/LocaleProvider";
+import NetworkHostProvider from "@/components/NetworkHostProvider";
+import { translateNetwork } from "@awing/network/i18n";
 
 function EmbedPageContent() {
   const { locale, t } = useLocale();
+  const td = (key: Parameters<typeof translateNetwork>[1], vars?: Record<string, string>) => translateNetwork(locale, key, vars);
   const searchParams = useSearchParams();
   const [tier, setTier] = useState<DataTier | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
@@ -78,33 +80,33 @@ function EmbedPageContent() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-4">
-      <p className="text-sm font-semibold text-green-700">{t("data.embedTitle")}</p>
+      <p className="text-sm font-semibold text-green-700">{td("data.embedTitle")}</p>
       {error ? (
-        <p className="mt-4 text-sm text-red-700">{t("data.loadFailed")}</p>
+        <p className="mt-4 text-sm text-red-700">{td("data.loadFailed")}</p>
       ) : !snapshot ? (
-        <p className="mt-4 text-sm text-gray-600">{t("data.loading")}</p>
+        <p className="mt-4 text-sm text-gray-600">{td("data.loading")}</p>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               [
-                snapshot.labels.views ?? t("data.metric"),
+                snapshot.labels.views ?? td("data.metric"),
                 snapshot.views !== undefined
                   ? formatNumber(snapshot.views, locale)
                   : "—",
               ],
               [
-                snapshot.labels.places ?? t("data.metric"),
+                snapshot.labels.places ?? td("data.metric"),
                 formatNumber(snapshot.places, locale),
               ],
               [
-                snapshot.labels.partners ?? t("data.metric"),
+                snapshot.labels.partners ?? td("data.metric"),
                 snapshot.partners === null
                   ? "—"
                   : formatNumber(snapshot.partners, locale),
               ],
               [
-                t("data.provincesCovered"),
+                td("data.provincesCovered"),
                 `${formatNumber(snapshot.provinces_covered, locale)}/${formatNumber(snapshot.provinces_total, locale)}`,
               ],
             ].map(([label, value]) => (
@@ -117,7 +119,7 @@ function EmbedPageContent() {
             ))}
           </div>
           <p className="mt-2 text-xs text-gray-500">
-            {t("data.updatedAt", {
+            {td("data.updatedAt", {
               date: formatDate(snapshot.asOf.updated_at ?? snapshot.asOf.date, locale),
             })}
           </p>
@@ -126,12 +128,12 @@ function EmbedPageContent() {
       {trend ? (
         <div className="mt-4">
           <ChartCard
-            title={t("data.trendTitle")}
+            title={td("data.trendTitle")}
             subtitle={trend.label}
             table={
               <DataTable
-                caption={t("data.tableCaption", { title: t("data.trendTitle") })}
-                columns={[t("data.filterTime"), trend.label, t("data.prevPeriod")]}
+                caption={td("data.tableCaption", { title: td("data.trendTitle") })}
+                columns={[td("data.filterTime"), trend.label, td("data.prevPeriod")]}
                 rows={trend.points.map((p) => [
                   p.period,
                   formatNumber(p.value, locale),
@@ -148,8 +150,8 @@ function EmbedPageContent() {
               }))}
               locale={locale}
               currentLabel={trend.label}
-              prevLabel={t("data.prevPeriod")}
-              title={t("data.trendTitle")}
+              prevLabel={td("data.prevPeriod")}
+              title={td("data.trendTitle")}
             />
           </ChartCard>
         </div>
@@ -161,7 +163,9 @@ function EmbedPageContent() {
 export default function DataEmbedPage() {
   return (
     <Suspense>
-      <EmbedPageContent />
+      <NetworkHostProvider>
+        <EmbedPageContent />
+      </NetworkHostProvider>
     </Suspense>
   );
 }

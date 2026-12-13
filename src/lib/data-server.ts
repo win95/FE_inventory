@@ -5,7 +5,7 @@
 // chỉ hiện M1–M4 công khai; views (Lead) không đưa lên Home.
 
 import { BACKEND_URL, isBackendConfigured } from "./backend";
-import type { SnapshotResponse } from "./data-api";
+import type { SnapshotResponse } from "@awing/network/data-api";
 
 /** GET /v1/snapshot dạng guest; lỗi / BE chưa cấu hình → null (Home hiện "—"). */
 export async function fetchSnapshotServer(

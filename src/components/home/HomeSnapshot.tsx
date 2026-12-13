@@ -5,7 +5,8 @@
 // chạy thì snapshot = null → empty state gọn, không số giả.
 // Nhãn lấy từ snapshot.labels khi BE trả, thiếu thì key i18n home.snapshot*.
 import Link from "next/link";
-import type { SnapshotResponse } from "@/lib/data-api";
+import type { SnapshotResponse } from "@awing/network/data-api";
+import { translateNetwork } from "@awing/network/i18n";
 import { formatDate, formatNumber } from "@/lib/format";
 import { translate, withLocale, type Locale } from "@/lib/i18n";
 
@@ -68,7 +69,7 @@ export default function HomeSnapshot({
             <>
               <StatCell
                 value={`${formatNumber(snapshot.provinces_covered, locale)}/${formatNumber(snapshot.provinces_total, locale)}`}
-                label={beLabels.provinces_covered ?? translate(locale, "data.provincesCovered")}
+                label={beLabels.provinces_covered ?? translateNetwork(locale, "data.provincesCovered")}
               />
               <StatCell
                 value={formatNumber(snapshot.places, locale)}
@@ -81,7 +82,7 @@ export default function HomeSnapshot({
                     : translate(locale, "home.metricPending")
                 }
                 label={beLabels.views ?? translate(locale, "home.snapshotConnections")}
-                note={translate(locale, "data.perDay", { value: formatNumber(snapshot.per_day, locale) })}
+                note={translateNetwork(locale, "data.perDay", { value: formatNumber(snapshot.per_day, locale) })}
               />
               <StatCell
                 value={
@@ -94,7 +95,7 @@ export default function HomeSnapshot({
             </>
           ) : (
             <>
-              <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "data.provincesCovered")} />
+              <StatCell value={translate(locale, "home.metricPending")} label={translateNetwork(locale, "data.provincesCovered")} />
               <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "home.snapshotVenues")} />
               <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "home.snapshotConnections")} />
               <StatCell value={translate(locale, "home.metricPending")} label={translate(locale, "home.snapshotPartners")} note={translate(locale, "home.snapshotEmpty")} />

@@ -10,7 +10,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchSnapshot, type SnapshotResponse } from "@/lib/data-api";
+import { fetchSnapshot, type SnapshotResponse } from "@awing/network/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
 

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../../Design FE/Design System/tokens/awing.css";
+@import "@awing/network/styles.css";
+@source "../../node_modules/@awing/network/src";
 
 /* AWING Figma tokens (generated — see Design FE/Design System/README.md) */
 @theme inline {

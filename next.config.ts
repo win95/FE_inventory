@@ -112,6 +112,8 @@ const nextConfig: NextConfig = {
   // Output standalone để chạy trong Docker (xem Dockerfile): server Node
   // gọn nhẹ, chỉ cần .next/standalone + .next/static + public.
   output: "standalone",
+  // @awing/network ship source TS/TSX (phương án D) — Next tự biên dịch.
+  transpilePackages: ["@awing/network"],
   // BE 9 (tạm, R1): media Strapi local upload + next/image tối ưu
   // AVIF/WebP. Chưa có object storage/CDN riêng — khi có thì đổi
   // remotePatterns sang host CDN. Host Strapi đọc từ env lúc build/chạy.

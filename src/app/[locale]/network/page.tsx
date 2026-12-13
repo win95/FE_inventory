@@ -18,7 +18,8 @@
 // ArcLayer: KHÔNG có (D2 arcs bỏ hẳn — không có dữ liệu OD thật).
 
 import { Suspense } from "react";
-import DataDashboard from "@/components/data/DataDashboard";
+import { NetworkDashboard } from "@awing/network";
+import NetworkHostProvider from "@/components/NetworkHostProvider";
 
 export default function DataPage() {
   return (
@@ -29,7 +30,9 @@ export default function DataPage() {
         </div>
       }
     >
-      <DataDashboard />
+      <NetworkHostProvider>
+        <NetworkDashboard />
+      </NetworkHostProvider>
     </Suspense>
   );
 }

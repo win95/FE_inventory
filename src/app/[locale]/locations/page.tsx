@@ -14,32 +14,34 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { filterQuery } from "@/components/data/DataFilters";
-import LockedCard from "@/components/data/LockedCard";
+import { filterQuery, LockedCard } from "@awing/network/ui";
 import {
   BarChart,
   ChartCard,
   DataTable,
   DonutChart,
-} from "@/components/data/charts";
+} from "@awing/network/ui";
 import type {
   BreakdownResponse,
   DataTier,
   SnapshotResponse,
   TopProvincesResponse,
-} from "@/lib/data-api";
+} from "@awing/network/data-api";
 import {
   fetchBreakdown,
   fetchSnapshot,
   fetchTopProvinces,
   getDataTier,
-} from "@/lib/data-api";
+} from "@awing/network/data-api";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useLocale } from "@/components/LocaleProvider";
+import NetworkHostProvider from "@/components/NetworkHostProvider";
+import { translateNetwork } from "@awing/network/i18n";
 import { withLocale } from "@/lib/i18n";
 
 function LocationsPageContent() {
   const { locale, t } = useLocale();
+  const td = (key: Parameters<typeof translateNetwork>[1], vars?: Record<string, string>) => translateNetwork(locale, key, vars);
   const [tier, setTier] = useState<DataTier | null>(null);
   const [snapshot, setSnapshot] = useState<SnapshotResponse | null>(null);
   const [provinces, setProvinces] = useState<TopProvincesResponse | null>(
@@ -95,7 +97,7 @@ function LocationsPageContent() {
       <p className="mt-2 text-gray-600">{t("locations.subtitle")}</p>
       {snapshot ? (
         <p className="mt-1 text-sm text-gray-500">
-          {t("data.updatedAt", {
+          {td("data.updatedAt", {
             date: formatDate(snapshot.asOf.updated_at ?? snapshot.asOf.date, locale),
           })}
         </p>
@@ -109,7 +111,7 @@ function LocationsPageContent() {
             onClick={() => window.location.reload()}
             className="font-semibold underline underline-offset-2"
           >
-            {t("data.retry")}
+            {td("data.retry")}
           </button>
         </div>
       ) : null}
@@ -119,23 +121,23 @@ function LocationsPageContent() {
         <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[
             [
-              snapshot.labels.views ?? t("data.metric"),
+              snapshot.labels.views ?? td("data.metric"),
               snapshot.views !== undefined
                 ? formatNumber(snapshot.views, locale)
                 : "—",
             ],
             [
-              snapshot.labels.places ?? t("data.metric"),
+              snapshot.labels.places ?? td("data.metric"),
               formatNumber(snapshot.places, locale),
             ],
             [
-              snapshot.labels.partners ?? t("data.metric"),
+              snapshot.labels.partners ?? td("data.metric"),
               snapshot.partners === null
                 ? "—"
                 : formatNumber(snapshot.partners, locale),
             ],
             [
-              t("data.provincesCovered"),
+              td("data.provincesCovered"),
               `${formatNumber(snapshot.provinces_covered, locale)}/${formatNumber(snapshot.provinces_total, locale)}`,
             ],
           ].map(([label, value]) => (
@@ -153,15 +155,15 @@ function LocationsPageContent() {
         {provinces ? (
           <ChartCard
             title={t("locations.topProvincesTitle")}
-            subtitle={t("data.topProvincesSubtitle")}
+            subtitle={td("data.topProvincesSubtitle")}
             table={
               <DataTable
-                caption={t("data.tableCaption", { title: t("locations.topProvincesTitle") })}
+                caption={td("data.tableCaption", { title: t("locations.topProvincesTitle") })}
                 columns={[
-                  t("data.rank"),
-                  t("data.province"),
-                  snapshot?.labels.views ?? t("data.metric"),
-                  snapshot?.labels.places ?? t("data.filterVenueType"),
+                  td("data.rank"),
+                  td("data.province"),
+                  snapshot?.labels.views ?? td("data.metric"),
+                  snapshot?.labels.places ?? td("data.filterVenueType"),
                 ]}
                 rows={provinces.provinces.map((p) => [
                   String(p.rank),
@@ -187,7 +189,7 @@ function LocationsPageContent() {
         {tier === "guest" ? (
           <LockedCard
             title={t("locations.venueTypeTitle")}
-            message={t("data.lockedVenueType")}
+            message={td("data.lockedVenueType")}
             source="locations-venue-type"
           />
         ) : venueTypes ? (
@@ -196,8 +198,8 @@ function LocationsPageContent() {
             subtitle={venueTypes.label}
             table={
               <DataTable
-                caption={t("data.tableCaption", { title: t("locations.venueTypeTitle") })}
-                columns={[t("data.filterVenueType"), venueTypes.label, t("data.share")]}
+                caption={td("data.tableCaption", { title: t("locations.venueTypeTitle") })}
+                columns={[td("data.filterVenueType"), venueTypes.label, td("data.share")]}
                 rows={venueTypes.rows.map((r) => [
                   r.label,
                   formatNumber(r.value, locale),
@@ -225,7 +227,9 @@ function LocationsPageContent() {
 export default function LocationsPage() {
   return (
     <Suspense>
-      <LocationsPageContent />
+      <NetworkHostProvider>
+        <LocationsPageContent />
+      </NetworkHostProvider>
     </Suspense>
   );
 }

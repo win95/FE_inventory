@@ -5,7 +5,8 @@
 // theo tier. params là Promise ở Next 16 — phải await.
 
 import { Suspense } from "react";
-import RegionDetail from "@/components/data/RegionDetail";
+import { NetworkRegionDetail } from "@awing/network";
+import NetworkHostProvider from "@/components/NetworkHostProvider";
 
 export default async function RegionPage({
   params,
@@ -21,7 +22,9 @@ export default async function RegionPage({
         </div>
       }
     >
-      <RegionDetail slug={province} />
+      <NetworkHostProvider>
+        <NetworkRegionDetail slug={province} />
+      </NetworkHostProvider>
     </Suspense>
   );
 }

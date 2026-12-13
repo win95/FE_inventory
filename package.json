@@ -10,6 +10,7 @@
     "test:redirects": "node scripts/test-redirects.mjs"
   },
   "dependencies": {
+    "@awing/network": "github:win95/awing-network#54148c50bc53a9d6d8122440c3c28dd8cecf916a",
     "@deck.gl/aggregation-layers": "^9.4.2",
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/geo-layers": "^9.4.2",
