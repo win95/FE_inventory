@@ -7,7 +7,7 @@
 #   Tag `r2-<sha>` đi kèm để truy vết đúng commit. Deploy KHÔNG cần thay
 #   số build cho Strapi nữa (chỉ FE còn dùng `$BUILD_NUMBER`).
 #   Pod kéo image bằng `imagePullSecrets: registry-dev-secret`
-#   (Secret tạo tay bằng kubectl, cùng namespace pmo).
+#   (Secret tạo tay bằng kubectl, cùng namespace pmo-dev).
 # - KHÔNG đặt runAsNonRoot cho Strapi: cms/Dockerfile KHÔNG có USER
 #   (node:24-alpine, WORKDIR /opt/app, CMD `npm run start`) nên image
 #   mặc định chạy root như compose; /opt/app + .tmp thuộc root, chạy
@@ -26,7 +26,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: strapi-uploads
-  namespace: pmo
+  namespace: pmo-dev
   labels:
     app: strapi
 spec:
@@ -40,7 +40,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: strapi
-  namespace: pmo
+  namespace: pmo-dev
   labels:
     app: strapi
 spec:
@@ -187,7 +187,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: strapi
-  namespace: pmo
+  namespace: pmo-dev
   labels:
     app: strapi
 spec:

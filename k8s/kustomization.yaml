@@ -2,10 +2,9 @@
 #   kubectl apply -k k8s/
 #
 # Single-file (deploy K8s chỉ hỗ trợ 1 file) — phương án CHÍNH:
-#   python3 k8s/render.py        # sinh k8s/all-prod.yaml + all-staging.yaml
-#   kubectl apply -f k8s/all-prod.yaml      # production
-#   kubectl apply -f k8s/all-staging.yaml   # staging
-# all-prod.yaml / all-staging.yaml là file GENERATED, không sửa tay (xem header file đó).
+#   python3 k8s/render.py        # sinh k8s/all-staging.yaml (file duy nhất)
+#   kubectl apply -f k8s/all-staging.yaml   # staging, namespace pmo-dev
+# all-staging.yaml là file GENERATED, không sửa tay (xem header file đó).
 # kubectl apply -k k8s/ ở trên chỉ là phương án thay thế.
 #
 # Lưu ý — đọc TRƯỚC khi apply:
@@ -23,12 +22,13 @@
 #   apply (xem header frontend.yaml / strapi.yaml); CI thay
 #   `$BUILD_NUMBER` bằng số thật sau render.py. Pod kéo image bằng
 #   imagePullSecrets `registry-dev-secret` (tạo tay trước khi apply).
-# - DNS: awing.cloud + cms.awing.cloud trỏ về IP public của Ingress
-#   controller (xem ingress.yaml). Host auth.awing.cloud / api.awing.cloud
+# - DNS: home.awifi.vn + cms.awifi.vn trỏ về IP public của Ingress
+#   controller (xem ingress.yaml; bundle staging: home.awifi.vn +
+#   cms.awifi.vn). Host auth.awifi.vn / api.awifi.vn
 #   thuộc Ingress BÊN BE repo — không claim ở đây.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: pmo
+namespace: pmo-dev
 resources:
   - namespace.yaml
   - configmap.yaml

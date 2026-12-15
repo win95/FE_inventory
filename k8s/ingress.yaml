@@ -19,7 +19,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: frontend
-  namespace: pmo
+  namespace: pmo-dev
   labels:
     app: awing-fe
   annotations:

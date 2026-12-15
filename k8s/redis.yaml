@@ -19,7 +19,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: redis
-  namespace: pmo
+  namespace: pmo-dev
   labels:
     app: redis
 spec:
@@ -89,7 +89,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: redis
-  namespace: pmo
+  namespace: pmo-dev
   labels:
     app: redis
 spec:
