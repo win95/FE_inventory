@@ -1,6 +1,8 @@
 # FILE K8S DUY NHAT (tran 2026-12-16: 1 file all, xoa file le).
 # Sua truc tiep file nay. STAGING home.awifi.vn, namespace `pmo-dev`.
 # Deploy: kubectl apply -f k8s/all-staging.yaml
+# Redis DUNG CHUNG redis-be (BE_inventory): BE API DB 0, Strapi DB 1,
+# FE PNCH DB 2; password redis-secret/REDIS_BE_PASSWORD. Khong Redis rieng.
 # TRUOC KHI APPLY: tao Secret fe-secret + registry-dev-secret bang
 # kubectl create secret (khong co trong file nay), cert-manager
 # ClusterIssuer letsencrypt-prod, image pmo-web-fe:$BUILD_NUMBER (CI thay)
@@ -23,7 +25,6 @@ metadata:
 data:
   STRAPI_INTERNAL_URL: http://strapi:1337
   BACKEND_URL: http://be:8000
-  PNCH_REDIS_URL: redis://redis:6379
   DATABASE_CLIENT: postgres
   DATABASE_HOST: postgres
   DATABASE_PORT: '5432'
@@ -141,103 +142,6 @@ spec:
   - name: postgres
     port: 5432
     targetPort: 5432
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: redis
-  namespace: pmo-dev
-  labels:
-    app: redis
-spec:
-  serviceName: redis
-  replicas: 1
-  selector:
-    matchLabels:
-      app: redis
-  template:
-    metadata:
-      labels:
-        app: redis
-    spec:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 999
-        runAsGroup: 999
-        fsGroup: 999
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-      - name: redis
-        image: redis:7-alpine
-        command:
-        - redis-server
-        - --appendonly
-        - 'yes'
-        - --maxmemory
-        - 2gb
-        - --maxmemory-policy
-        - allkeys-lru
-        ports:
-        - containerPort: 6379
-          name: redis
-        readinessProbe:
-          exec:
-            command:
-            - redis-cli
-            - ping
-          initialDelaySeconds: 5
-          periodSeconds: 5
-        livenessProbe:
-          exec:
-            command:
-            - redis-cli
-            - ping
-          initialDelaySeconds: 10
-          periodSeconds: 10
-        resources:
-          requests:
-            cpu: 100m
-            memory: 256Mi
-          limits:
-            cpu: 250m
-            memory: 2.5Gi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-        volumeMounts:
-        - name: redis-data
-          mountPath: /data
-  volumeClaimTemplates:
-  - metadata:
-      name: redis-data
-      labels:
-        app: redis
-    spec:
-      accessModes:
-      - ReadWriteOnce
-      storageClassName: csi-cephfs-sc
-      resources:
-        requests:
-          storage: 2Gi
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: redis
-  namespace: pmo-dev
-  labels:
-    app: redis
-spec:
-  selector:
-    app: redis
-  ports:
-  - name: redis
-    port: 6379
-    targetPort: 6379
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -461,11 +365,13 @@ spec:
             configMapKeyRef:
               name: fe-config
               key: BACKEND_URL
-        - name: PNCH_REDIS_URL
+        - name: REDIS_PASSWORD
           valueFrom:
-            configMapKeyRef:
-              name: fe-config
-              key: PNCH_REDIS_URL
+            secretKeyRef:
+              name: redis-secret
+              key: REDIS_BE_PASSWORD
+        - name: PNCH_REDIS_URL
+          value: redis://:$(REDIS_PASSWORD)@redis-be:6379/2
         - name: REVALIDATE_SECRET
           valueFrom:
             secretKeyRef:
