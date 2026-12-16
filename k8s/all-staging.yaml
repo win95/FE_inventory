@@ -1,25 +1,10 @@
-# GENERATED FILE — KHONG SUA TAY.
-# Sinh tu cac manifest goc trong k8s/ bang:
-#     python3 k8s/render.py
-# Sua manifest goc roi chay lai script de cap nhat file nay.
-#
-# BIEN THE: STAGING (home.awifi.vn) — namespace `pmo-dev`.
-#
-# TRUOC KHI `kubectl apply -f k8s/all-staging.yaml`:
-# - Secret that `fe-secret` tao RIENG bang `kubectl create secret`
-#   (xem huong dan trong k8s/secret.yaml) — file nay KHONG chua Secret.
-# - cert-manager da CAI trong cluster + ClusterIssuer `letsencrypt-prod`
-#   da tao (Ingress dung annotation nay).
-# - Image FE `registry.awing.vn/awing-dev/pmo-web-fe`, tag `$BUILD_NUMBER`,
-#   phai TON TAI (build + push truoc khi apply; CI thay `$BUILD_NUMBER`
-#   bang so that sau khi render). Image Strapi
-#   `registry.awing.vn/awing-dev/pmo-web-strapi:r2` do workflow
-#   build-strapi-image build + push tu dong (tag `r2` = ban moi nhat tu r2).
-# - Secret `registry-dev-secret` tao RIENG bang `kubectl create secret
-#   docker-registry` (server registry.awing.vn, namespace pmo-dev) —
-#   pod keo image qua imagePullSecrets nay.
-# - DNS: home.awifi.vn + cms.awifi.vn tro ve IP public cua Ingress controller.
-#
+# FILE K8S DUY NHAT (tran 2026-12-16: 1 file all, xoa file le).
+# Sua truc tiep file nay. STAGING home.awifi.vn, namespace `pmo-dev`.
+# Deploy: kubectl apply -f k8s/all-staging.yaml
+# TRUOC KHI APPLY: tao Secret fe-secret + registry-dev-secret bang
+# kubectl create secret (khong co trong file nay), cert-manager
+# ClusterIssuer letsencrypt-prod, image pmo-web-fe:$BUILD_NUMBER (CI thay)
+# + pmo-web-strapi:r2 ton tai, DNS home/cms.awifi.vn.
 ---
 apiVersion: v1
 kind: Namespace
