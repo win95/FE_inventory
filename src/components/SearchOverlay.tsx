@@ -116,11 +116,11 @@ export default function SearchOverlay({
       {
         label: locale === "vi" ? "Liên hệ" : "Contact",
         hint: "contact@awing.vn",
-        href: withLocale("/contact", locale),
+        href: withLocale("/about/contact", locale),
         keywords: "contact lien he",
         type: "page",
         slug: "contact",
-        path: "/contact",
+        path: "/about/contact",
       },
     );
     return list;
@@ -128,8 +128,7 @@ export default function SearchOverlay({
 
   const q = query.trim();
 
-  // Xóa query thì dọn luôn kết quả ngay trong handler — không setState
-  // đồng bộ trong effect (luật react-hooks/set-state-in-effect).
+  // Xóa query thì dọn luôn kết quả ngay trong handler — không setState đồng bộ trong effect (luật react-hooks/set-state-in-effect).
   const onQueryChange = (value: string) => {
     setQuery(value);
     if (value.trim() === "") {

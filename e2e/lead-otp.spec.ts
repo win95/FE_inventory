@@ -41,10 +41,21 @@ test("lead + OTP flow", async ({ page }) => {
   await brand.fill("E2E Brand");
   await dialog.locator('button[type="submit"]').click();
 
-  // Xong: dialog có nút đóng (nút "Đóng" ở bước xong — nút × góc dialog
-  // cũng mang aria-label "Đóng" nên phải chọn theo text, không theo role).
+  // Pipeline R2-3 đã convert lead thành tài khoản lúc verify nên PATCH
+  // lead ở bước 3 sẽ 409 LEAD_CONVERTED → dialog hiện thông báo tài khoản
+  // đã tạo + link đặt mật khẩu (chỉ khi Keycloak chết lúc verify thì lưu
+  // hồ sơ mới thành công). Cả hai kết thúc đều có nút đóng — chờ nút đóng
+  // rồi mới phân biệt (không dùng .or(): khi cả hai đều hiện, locator
+  // .or() vi phạm strict mode vì match 2 phần tử).
+  const notice = dialog.getByText("Tài khoản đã được tạo");
   const close = dialog.getByText("Đóng", { exact: true });
   await expect(close).toBeVisible({ timeout: 10_000 });
+  if (await notice.isVisible()) {
+    await expect(dialog.getByText("Đặt mật khẩu ngay")).toBeVisible();
+  }
+
+  // Xong: nút "Đóng" ở bước xong — nút × góc dialog cũng mang
+  // aria-label "Đóng" nên phải chọn theo text, không theo role.
   await close.click();
   await expect(dialog).toHaveCount(0);
 });

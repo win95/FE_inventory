@@ -39,7 +39,7 @@ export default function Drawer({ open, onClose, title, side = "right", children 
             type="button"
             onClick={onClose}
             aria-label={t("common.close")}
-            className="rounded-lg px-2 py-1 text-lg leading-none text-muted hover:bg-surface hover:text-ink"
+            className="rounded-lg px-2 py-1 text-lg leading-none text-neutral-500 hover:bg-surface hover:text-ink"
           >
             ×
           </button>

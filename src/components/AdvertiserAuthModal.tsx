@@ -50,7 +50,7 @@ export default function AdvertiserAuthModal({
             className={`rounded-lg px-4 py-2 text-sm font-medium ${
               mode === m
                 ? "bg-ink text-white"
-                : "border border-outline text-muted hover:border-muted"
+                : "border border-outline text-neutral-500 hover:border-muted"
             }`}
           >
             {m === "signin" ? t("modal.signIn") : t("modal.register")}

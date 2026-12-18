@@ -1,0 +1,77 @@
+# Override production cho FE compose — dùng KÈM docker-compose.yml gốc:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# KHÔNG sửa docker-compose.yml gốc để khỏi phá dev local.
+#
+# Thay đổi so với dev:
+# - Thêm service `caddy` (cửa công khai duy nhất 80/443, TLS tự động).
+# - Xóa toàn bộ port publish của frontend/strapi/postgres/redis — chỉ Caddy
+#   mở 80/443 ra host; mọi service khác chỉ nói chuyện trong mạng Docker.
+# - `NEXT_PUBLIC_STRAPI_URL` cho build production: https://cms.awing.cloud
+#   (xem ghi chú dưới service frontend).
+#
+# LƯU Ý: `ports: !override []` cần Compose v2.12+. TRÊN MÁY DEPLOY, chạy
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml config
+# để xác nhận ports đã bị xóa trước khi up (xem ke-hoach-deploy.md §6);
+# firewall VPS (ufw) chỉ mở 22/80/443 là lớp chặn ngoài cùng.
+
+services:
+  # Caddy cần gặp frontend + strapi qua mạng `awing` (FE compose join
+  # external, BE compose định nghĩa) và keycloak qua mạng default của BE
+  # compose (tên thật `be_inventory_default`). Không cần mạng default của FE.
+  # BE compose PHẢI up trước (tạo mạng `awing` + `be_inventory_default`
+  # và chạy keycloak) thì Caddy mới phân giải được `keycloak`.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - awing
+      - be-default
+    depends_on:
+      - frontend
+      - strapi
+
+  frontend:
+    ports: !override []
+    build:
+      args:
+        # NEXT_PUBLIC_STRAPI_URL nhúng vào bundle lúc build; dùng ở
+        # src/lib/strapi.ts:19 (base URL Strapi) và next.config.ts:121
+        # (remotePatterns cho next/image). Giá trị production PHẢI là URL
+        # trình duyệt tới được, vì trang /advertisers gọi API Strapi trực
+        # tiếp từ trình duyệt (src/app/[locale]/advertisers/page.tsx —
+        # "use client", fetchCaseStudies trong useEffect) và URL media
+        # dựng từ base này. TUYỆT ĐỐI không dùng http://localhost:1337
+        # (mặc định compose dev): optimizer trong container frontend
+        # fetch localhost:1337 sẽ trỏ vào chính container frontend.
+        # Fetch phía server vẫn đi nội bộ qua STRAPI_INTERNAL_URL
+        # (http://strapi:1337, đã có trong docker-compose.yml gốc).
+        # VPS override được bằng biến cùng tên trong .env.
+        NEXT_PUBLIC_STRAPI_URL: ${NEXT_PUBLIC_STRAPI_URL:-https://cms.awing.cloud}
+
+  strapi:
+    ports: !override []
+
+  postgres:
+    ports: !override []
+
+  redis:
+    ports: !override []
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+networks:
+  awing:
+    external: true
+    name: awing
+  be-default:
+    external: true
+    name: be_inventory_default

@@ -1,0 +1,36 @@
+/* Auto-generated from seed/Light.tokens.json — do not edit by hand */
+@layer figma-tokens {
+  :root {
+    --seed-border-radius: 6px;
+    --seed-color-bg-base: #FFFFFF;
+    --seed-color-error: #FF4D4F;
+    --seed-color-info: #3496FF;
+    --seed-color-primary: #1F4DB6;
+    --seed-color-success: #52C41A;
+    --seed-color-text-base: #000000;
+    --seed-color-warning: #FAAD14;
+    --seed-control-height: 32px;
+    --seed-font-family: SF Pro;
+    --seed-font-family-code: SFMono-Regular;
+    --seed-font-size: 14px;
+    --seed-line-type: solid;
+    --seed-line-width: 1px;
+    --seed-motion: 1px;
+    --seed-motion-base: 0px;
+    --seed-motion-ease-in-back: cubic-bezier(0.71, -0.46, 0.88, 0.6);
+    --seed-motion-ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+    --seed-motion-ease-in-out-circ: cubic-bezier(0.78, 0.14, 0.15, 0.86);
+    --seed-motion-ease-in-quint: cubic-bezier(0.755, 0.05, 0.855, 0.06);
+    --seed-motion-ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --seed-motion-ease-out-back: cubic-bezier(0.12, 0.4, 0.29, 1.46);
+    --seed-motion-ease-out-circ: cubic-bezier(0.08, 0.82, 0.17, 1);
+    --seed-motion-ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+    --seed-motion-unit: 0.10000000149011612px;
+    --seed-opacity-image: 100px;
+    --seed-size-popup-arrow: 16px;
+    --seed-size-step: 4px;
+    --seed-size-unit: 4px;
+    --seed-wireframe: 0px;
+    --seed-z-index-popup-base: 1000px;
+  }
+}

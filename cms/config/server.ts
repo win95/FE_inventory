@@ -3,6 +3,13 @@ import type { Core } from '@strapi/strapi';
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Server => ({
   host: env('HOST', '0.0.0.0'),
   port: env.int('PORT', 1337),
+  // Production sau Caddy (HTTPS kết thúc ở proxy): PUBLIC_URL=https://cms.awing.cloud
+  // + IS_PROXIED=true để Koa tin X-Forwarded-Proto — cookie phiên admin
+  // Secure mới gửi được, link admin/media đúng domain. Local giữ mặc định.
+  url: env('PUBLIC_URL', ''),
+  proxy: {
+    koa: env.bool('IS_PROXIED', false),
+  },
   app: {
     keys: env.array('APP_KEYS')!,
   },

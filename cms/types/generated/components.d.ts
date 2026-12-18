@@ -1,5 +1,52 @@
 import type { Schema, Struct } from '@strapi/strapi';
 
+export interface BlocksBlockChart extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_block_charts';
+  info: {
+    description: 'Block Chart \u2014 bi\u1EC3u \u0111\u1ED3 % ngang (ch\u01B0\u01A1ng 03 report story, template 15).';
+    displayName: 'block-chart';
+  };
+  attributes: {
+    bars: Schema.Attribute.Component<'blocks.block-chart-bar-item', true>;
+    note: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+  };
+}
+
+export interface BlocksBlockChartBarItem extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_block_chart_bar_items';
+  info: {
+    description: 'M\u1ED9t c\u1ED9t % trong block Chart (ch\u01B0\u01A1ng 03 report story).';
+    displayName: 'block-chart-bar-item';
+  };
+  attributes: {
+    label: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    percent: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 100;
+          min: 0;
+        },
+        number
+      >;
+  };
+}
+
 export interface BlocksBlockCta extends Struct.ComponentSchema {
   collectionName: 'components_blocks_block_ctas';
   info: {
@@ -129,6 +176,53 @@ export interface BlocksBlockMedia extends Struct.ComponentSchema {
         };
       }>;
     file: Schema.Attribute.Media<'images'>;
+  };
+}
+
+export interface BlocksBlockMomentItem extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_block_moment_items';
+  info: {
+    description: 'M\u1ED9t khung gi\u1EDD trong ng\u00E0y (block Moments \u2014 ch\u01B0\u01A1ng 02 report story, template 15). Minh h\u1ECDa t\u0129nh qua image; ch\u01B0a d\u00F9ng Lottie.';
+    displayName: 'block-moment-item';
+  };
+  attributes: {
+    image: Schema.Attribute.Media<'images'>;
+    name: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    text: Schema.Attribute.Text &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    time: Schema.Attribute.String;
+    where: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+  };
+}
+
+export interface BlocksBlockMoments extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_block_moments';
+  info: {
+    description: 'Block Moments \u2014 ch\u1ECDn khung gi\u1EDD trong ng\u00E0y, hi\u1EC7n chi ti\u1EBFt moment (ch\u01B0\u01A1ng 02 report story, template 15).';
+    displayName: 'block-moments';
+  };
+  attributes: {
+    moments: Schema.Attribute.Component<'blocks.block-moment-item', true>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
   };
 }
 
@@ -339,6 +433,46 @@ export interface SharedHowItWorksStep extends Struct.ComponentSchema {
   };
 }
 
+export interface SharedJobBenefitItem extends Struct.ComponentSchema {
+  collectionName: 'components_shared_job_benefit_items';
+  info: {
+    description: 'M\u1ED9t quy\u1EC1n l\u1EE3i c\u1EE7a v\u1ECB tr\u00ED tuy\u1EC3n d\u1EE5ng (hi\u1EC3n th\u1ECB d\u1EA1ng list \u1EDF /careers/{slug}, template 22).';
+    displayName: 'job-benefit-item';
+  };
+  attributes: {
+    text: Schema.Attribute.Text &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+  };
+}
+
+export interface SharedOffice extends Struct.ComponentSchema {
+  collectionName: 'components_shared_offices';
+  info: {
+    description: 'V\u0103n ph\u00F2ng trong Global (footer) \u2014 th\u00E0nh ph\u1ED1, \u0111\u1ECBa ch\u1EC9, \u0111i\u1EC7n tho\u1EA1i.';
+    displayName: 'office';
+  };
+  attributes: {
+    address: Schema.Attribute.Text &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    city: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: true;
+        };
+      }>;
+    phone: Schema.Attribute.String;
+  };
+}
+
 export interface SharedSeo extends Struct.ComponentSchema {
   collectionName: 'components_shared_seos';
   info: {
@@ -385,12 +519,16 @@ export interface SharedSocialLink extends Struct.ComponentSchema {
 declare module '@strapi/strapi' {
   export namespace Public {
     export interface ComponentSchemas {
+      'blocks.block-chart': BlocksBlockChart;
+      'blocks.block-chart-bar-item': BlocksBlockChartBarItem;
       'blocks.block-cta': BlocksBlockCta;
       'blocks.block-hero': BlocksBlockHero;
       'blocks.block-how-to-plan': BlocksBlockHowToPlan;
       'blocks.block-how-to-plan-step': BlocksBlockHowToPlanStep;
       'blocks.block-lead-form': BlocksBlockLeadForm;
       'blocks.block-media': BlocksBlockMedia;
+      'blocks.block-moment-item': BlocksBlockMomentItem;
+      'blocks.block-moments': BlocksBlockMoments;
       'blocks.block-opportunity': BlocksBlockOpportunity;
       'blocks.block-opportunity-item': BlocksBlockOpportunityItem;
       'blocks.block-rich-text': BlocksBlockRichText;
@@ -403,6 +541,8 @@ declare module '@strapi/strapi' {
       'shared.event-agenda-item': SharedEventAgendaItem;
       'shared.event-speaker': SharedEventSpeaker;
       'shared.how-it-works-step': SharedHowItWorksStep;
+      'shared.job-benefit-item': SharedJobBenefitItem;
+      'shared.office': SharedOffice;
       'shared.seo': SharedSeo;
       'shared.social-link': SharedSocialLink;
     }

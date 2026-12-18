@@ -13,7 +13,7 @@ export default function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
   const { t } = useLocale();
   return (
     <nav aria-label={t("ui.breadcrumb")}>
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-neutral-500">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           return (

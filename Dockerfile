@@ -18,6 +18,14 @@ ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ARG NEXT_PUBLIC_STRAPI_URL=http://localhost:1337
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_PUBLIC_STRAPI_URL=$NEXT_PUBLIC_STRAPI_URL
+# Production: site key Turnstile (public) + GTM + domain phải nhúng lúc build
+# (.env bị .dockerignore loại khỏi build context). Mặc định rỗng = như cũ.
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+ARG NEXT_PUBLIC_GTM_ID=
+ARG NEXT_PUBLIC_SITE_URL=https://awing.cloud
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ENV NEXT_PUBLIC_GTM_ID=$NEXT_PUBLIC_GTM_ID
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # P0 K8s FE + cache: GIT_SHA/IMAGE_TAG cho generateBuildId (BUILD_ID ổn định
 # theo commit). CI truyền --build-arg GIT_SHA=<commit>; không truyền thì "dev".
 ARG GIT_SHA

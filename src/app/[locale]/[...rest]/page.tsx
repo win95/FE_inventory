@@ -3,8 +3,7 @@
 // trang 404 gốc ngoài [locale].
 import { notFound } from "next/navigation";
 
-// Trang này luôn notFound() nên không kiểm tra instant navigation được
-// (giống các trang chi tiết khác trong [locale]).
+// Trang này luôn notFound() nên không kiểm tra instant navigation được (giống các trang chi tiết khác trong [locale]).
 export const instant = false;
 
 export default function CatchAllNotFound() {

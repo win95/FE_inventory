@@ -1,0 +1,1 @@
+{"attributes":{"label":{"pluginOptions":{"i18n":{"localized":true}},"type":"string"},"percent":{"max":100,"min":0,"type":"integer"}},"collectionName":"components_blocks_block_chart_bar_items","info":{"description":"Một cột % trong block Chart (chương 03 report story).","displayName":"block-chart-bar-item"}}

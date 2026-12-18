@@ -9,7 +9,7 @@ import { useLocale } from "./LocaleProvider";
 export default function ContactInfo() {
   const { t } = useLocale();
   return (
-    <ul className="space-y-3 text-sm leading-6 text-muted">
+    <ul className="space-y-3 text-sm leading-6 text-neutral-500">
       <li>
         <span className="font-medium text-ink">{t("contact.hq")}</span>
         Tầng 21, tòa VCCI, số 9 Đào Duy Anh, Phường Kim Liên, Hà Nội

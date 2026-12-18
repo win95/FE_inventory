@@ -1,0 +1,8 @@
+/* AWING Design System — entry for HTML templates */
+@import "./generated/colors.css";
+@import "./generated/seed.css";
+@import "./generated/map.css";
+@import "./generated/static.css";
+@import "./generated/alias.css";
+@import "./generated/components.css";
+@import "./semantic/awing-website.css";

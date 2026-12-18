@@ -1,5 +1,5 @@
 // CTA cố định dưới màn hình mobile (FE 17, Docs §4.1): chỉ hiện dưới
-// breakpoint md. Nút Get data mở dialog lead; Talk to us sang /contact.
+// breakpoint md. Nút Get data mở dialog lead; Talk to us sang /about/contact.
 // Layout chừa padding-bottom tương ứng trên mobile để thanh này không che
 // nội dung (xem [locale]/layout.tsx).
 "use client";
@@ -19,7 +19,7 @@ export default function MobileBottomBar({
       <button type="button" onClick={() => onOpenLead("mobile-bar")}>
         {t("nav.getData")}
       </button>
-      <Link href={withLocale("/contact", locale)}>{t("nav.talkToUs")}</Link>
+      <Link href={withLocale("/about/contact", locale)}>{t("nav.talkToUs")}</Link>
     </div>
   );
 }

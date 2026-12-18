@@ -41,7 +41,7 @@ export default function Select({ id, label, options, hint, error, className = ""
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1 text-xs text-neutral-500">
           {hint}
         </p>
       ) : null}

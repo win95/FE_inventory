@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import LeadForm from "@/components/LeadForm";
 import RichText from "@/components/RichText";
 import type { Block } from "@/lib/blocks";
@@ -96,10 +97,12 @@ function renderBlock(block: Block, index: number) {
         </Section>
       );
     case "media":
+      // block.src đã qua cmsImageSrc ở mapStrapiBlocks (xem src/lib/strapi.ts).
       return (
         <Section key={index}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={block.src} alt={block.alt} />
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl">
+            <Image src={block.src} alt={block.alt} fill sizes="(min-width: 1024px) 48rem, 100vw" className="object-cover" />
+          </div>
           {block.caption ? <p>{block.caption}</p> : null}
         </Section>
       );

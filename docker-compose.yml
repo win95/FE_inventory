@@ -3,9 +3,19 @@
 # Chạy:  cp .env.example .env   (sửa các secret)  rồi  docker compose up --build -d
 # Dừng:  docker compose down
 #
-# FastAPI + SQLite KHÔNG nằm trong Compose — chạy riêng trên host (xem SETUP.md
-# mục 5, repo win95/BE_inventory). `docker compose up` thành công không có
-# nghĩa là FastAPI đang chạy, và ngược lại.
+# BE (FastAPI + SQLite) + Redis BE + Keycloak KHÔNG còn ở đây — chúng
+# thuộc compose riêng của repo win95/BE_inventory
+# (BE_inventory/docker-compose.yml: be + redis-be + keycloak +
+# keycloak-db). FE compose chỉ còn: redis (FE cache), postgres,
+# strapi, frontend.
+#
+# MẠNG CHUNG `awing` với BE compose (bỏ host.docker.internal):
+# BE compose ĐỊNH NGHĨA network `awing`; file này join dạng external.
+# Chạy BE compose trước (nó tạo network), hoặc chạy 1 lần
+# `docker network create awing`. Nhờ đó frontend gọi BE bằng
+# BACKEND_URL=http://be:8000 (tên service) và Strapi webhook gọi
+# http://be:8000/api/webhooks/strapi — không còn extra_hosts
+# host-gateway ở bên nào nữa.
 services:
   # P0 K8s FE + cache: Redis dùng chung cho Next Data Cache (L2). Chỉ là
   # cache — mất dữ liệu = cache miss, FE tự build lại từ Strapi, không cần
@@ -38,12 +48,13 @@ services:
       retries: 10
 
   strapi:
-    # Linux: host.docker.internal không có sẵn, map tới gateway của host
-    # để container gọi được FastAPI chạy trên máy (cổng 8000).
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     build: ./cms
     restart: unless-stopped
+    # Mạng: default (gặp postgres trong compose này) + awing (gặp
+    # service `be` bên BE compose — webhook báo cho BE khi publish).
+    networks:
+      - default
+      - awing
     environment:
       DATABASE_CLIENT: postgres
       DATABASE_HOST: postgres
@@ -59,7 +70,7 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Đặt ENCRYPTION_KEY trong .env}
       HOST: 0.0.0.0
       PORT: 1337
-      STRAPI_WEBHOOK_URL: ${STRAPI_WEBHOOK_URL:-http://host.docker.internal:8000/api/webhooks/strapi}
+      STRAPI_WEBHOOK_URL: ${STRAPI_WEBHOOK_URL:-http://be:8000/api/webhooks/strapi}
       STRAPI_WEBHOOK_SECRET: ${STRAPI_WEBHOOK_SECRET:-}
     volumes:
       - strapi-uploads:/opt/app/public/uploads
@@ -70,10 +81,6 @@ services:
         condition: service_healthy
 
   frontend:
-    # Linux: host.docker.internal không có sẵn, map tới gateway của host
-    # để container gọi được FastAPI chạy trên máy (cổng 8000).
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     build:
       context: .
       args:
@@ -82,12 +89,17 @@ services:
         # localhost ở đây vẫn đúng khi build trong Compose.
         NEXT_PUBLIC_STRAPI_URL: ${NEXT_PUBLIC_STRAPI_URL:-http://localhost:1337}
         GIT_SHA: ${GIT_SHA:-dev}
+    # Mạng: default (gặp strapi/redis trong compose này) + awing (gặp
+    # service `be` bên BE compose).
+    networks:
+      - default
+      - awing
     environment:
       # SSR trong container gọi Strapi qua tên service (localhost là chính container).
       STRAPI_INTERNAL_URL: http://strapi:1337
-      # Backend FastAPI chạy trên host (ngoài Compose) — FE gọi qua proxy
+      # Backend FastAPI ở BE compose (cùng mạng `awing`) — FE gọi qua proxy
       # /api/backend/* phía server. Không còn NEXT_PUBLIC_API_BASE_URL.
-      BACKEND_URL: http://host.docker.internal:8000
+      BACKEND_URL: http://be:8000
       # P0 K8s FE + cache: Redis dùng chung cho Next Data Cache (L2).
       # Trong Compose thì gọi qua tên service redis; local không Compose
       # thì để redis://localhost:6379 (xem .env.example).
@@ -106,3 +118,11 @@ volumes:
   postgres-data:
   strapi-uploads:
   redis-data:
+
+# Mạng dùng chung với BE compose (repo BE_inventory) — BE compose ĐỊNH
+# NGHĨA network này, file này chỉ join dạng external. Chạy BE compose
+# trước (network tự có) hoặc tạo tay 1 lần: docker network create awing
+networks:
+  awing:
+    external: true
+    name: awing

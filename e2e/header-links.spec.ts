@@ -23,15 +23,15 @@ test("header: no dead menu items, product links resolve", async ({ page }) => {
 
 test("header: dropdown links resolve + arrow-key navigation", async ({ page }) => {
   await page.goto("/vi");
-  // Insights → Sự kiện (link thật tới /events).
-  await page.getByRole("button", { name: "Insights & Tài nguyên" }).click();
+  // Resources → Sự kiện (link thật tới /events).
+  await page.getByRole("button", { name: "Tài nguyên" }).click();
   const eventsLink = page.getByRole("menuitem", { name: "Sự kiện" });
   await expect(eventsLink).toBeVisible();
   await eventsLink.click();
   await expect(page).toHaveURL(/\/vi\/events$/);
 
-  // Điều hướng bằng phím mũi tên trong dropdown Company.
-  await page.getByRole("button", { name: "Công ty" }).click();
+  // Điều hướng bằng phím mũi tên trong dropdown Who is.
+  await page.getByRole("button", { name: "Về chúng tôi" }).click();
   const menu = page.getByRole("menu").first();
   await expect(menu).toBeVisible();
   const first = menu.getByRole("menuitem").first();

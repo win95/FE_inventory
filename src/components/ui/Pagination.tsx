@@ -33,7 +33,7 @@ export default function Pagination({ page, totalPages, onChange }: PaginationPro
       </button>
       {pageWindow(page, totalPages).map((p, i) =>
         p === "…" ? (
-          <span key={`gap-${i}`} className="px-1 text-xs text-muted" aria-hidden="true">
+          <span key={`gap-${i}`} className="px-1 text-xs text-neutral-500" aria-hidden="true">
             …
           </span>
         ) : (

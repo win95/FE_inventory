@@ -1,10 +1,4 @@
-// Địa chỉ backend FastAPI — CHỈ phía server (route handler proxy
-// /api/backend/* + server component). Không có tiền tố NEXT_PUBLIC_ nên
-// không lọt vào bundle trình duyệt; trong trình duyệt module này trả "".
-//
-// Kiến trúc BFF: trình duyệt chỉ nói chuyện với Next.js; Next.js gọi các
-// dịch vụ phía sau (FastAPI, Strapi). Trình duyệt gọi nghiệp vụ qua
-// same-origin /api/backend/*, server gọi thẳng BACKEND_URL.
+// Địa chỉ backend FastAPI — CHỈ phía server (route handler proxy /api/backend/* + server component). Không có tiền tố NEXT_PUBLIC_ nên không lọt vào bundle trình duyệt; trong trình duyệt module này trả "". Kiến trúc BFF: trình duyệt chỉ nói c
 const raw =
   typeof window === "undefined"
     ? (process.env.BACKEND_URL?.replace(/\/$/, "") ??
